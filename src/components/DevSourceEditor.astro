@@ -1,0 +1,550 @@
+---
+import type { Locale } from '../i18n/config'
+import { defaultLocale } from '../i18n/config'
+
+interface Props {
+  filePath: string
+  locale?: Locale
+}
+
+const { filePath, locale = defaultLocale } = Astro.props
+const copy = locale === 'zh-CN'
+  ? {
+      trigger: '编辑原文件',
+      triggerAria: `编辑源文件 ${filePath}`,
+      loading: '正在读取源文件…',
+      save: '保存 (⌘S)',
+      saving: '保存中…',
+      saved: '已保存到原文件',
+      unsaved: '未保存',
+      close: '关闭编辑器',
+      confirmDiscard: '当前还有未保存的修改，确定放弃并关闭吗？',
+      stats: (lines: number, chars: number) => `${lines} 行 · ${chars} 字符`,
+    }
+  : {
+      trigger: 'Edit source',
+      triggerAria: `Edit source file ${filePath}`,
+      loading: 'Loading source file…',
+      save: 'Save (⌘S)',
+      saving: 'Saving…',
+      saved: 'Saved to source file',
+      unsaved: 'Unsaved',
+      close: 'Close editor',
+      confirmDiscard: 'You have unsaved changes. Discard and close?',
+      stats: (lines: number, chars: number) => `${lines} lines · ${chars} chars`,
+    }
+---
+
+<span class="dev-source-root not-prose">
+  <button
+    type="button"
+    class="dev-source-trigger"
+    data-dev-source-open={filePath}
+    aria-haspopup="dialog"
+    aria-label={copy.triggerAria}
+    title={copy.triggerAria}
+  >
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 20h9"></path>
+      <path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"></path>
+    </svg>
+    <span>{copy.trigger}</span>
+  </button>
+
+  <dialog
+    id="dev-source-dialog"
+    class="dev-source-dialog"
+    aria-labelledby="dev-source-filepath"
+    data-loading-label={copy.loading}
+    data-save-label={copy.save}
+    data-saving-label={copy.saving}
+    data-saved-label={copy.saved}
+    data-confirm-discard={copy.confirmDiscard}
+    data-locale={locale}
+  >
+    <div class="dev-source-panel">
+      <header class="dev-source-header">
+        <div class="dev-source-meta">
+          <code id="dev-source-filepath" class="dev-source-filepath">{filePath}</code>
+          <span id="dev-source-dirty" class="dev-source-dirty" hidden>{copy.unsaved}</span>
+        </div>
+
+        <div class="dev-source-actions">
+          <button type="button" id="dev-source-save" class="dev-source-btn dev-source-btn--primary" disabled>
+            {copy.save}
+          </button>
+          <button type="button" id="dev-source-close" class="dev-source-close" aria-label={copy.close} title={copy.close}>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <textarea
+        id="dev-source-textarea"
+        class="dev-source-textarea"
+        spellcheck="false"
+        aria-label={copy.triggerAria}
+      />
+
+      <footer class="dev-source-footer">
+        <span id="dev-source-stats" class="dev-source-stats">{copy.stats(0, 0)}</span>
+        <span id="dev-source-feedback" class="dev-source-feedback" aria-live="polite"></span>
+      </footer>
+    </div>
+  </dialog>
+</span>
+
+<script>
+let disposeDevSourceEditor = () => {}
+
+function initDevSourceEditor() {
+  disposeDevSourceEditor()
+  if (!import.meta.env.DEV)
+    return
+
+  const dialog = document.querySelector<HTMLDialogElement>('#dev-source-dialog')
+  const openBtn = document.querySelector<HTMLButtonElement>('[data-dev-source-open]')
+  if (!dialog || !openBtn)
+    return
+
+  const filepathEl = dialog.querySelector<HTMLElement>('#dev-source-filepath')
+  const dirtyEl = dialog.querySelector<HTMLElement>('#dev-source-dirty')
+  const saveBtn = dialog.querySelector<HTMLButtonElement>('#dev-source-save')
+  const closeBtn = dialog.querySelector<HTMLButtonElement>('#dev-source-close')
+  const textarea = dialog.querySelector<HTMLTextAreaElement>('#dev-source-textarea')
+  const statsEl = dialog.querySelector<HTMLElement>('#dev-source-stats')
+  const feedbackEl = dialog.querySelector<HTMLElement>('#dev-source-feedback')
+
+  if (!filepathEl || !dirtyEl || !saveBtn || !closeBtn || !textarea || !statsEl || !feedbackEl)
+    return
+
+  const controller = new AbortController()
+  const { signal } = controller
+  const filePath = openBtn.dataset.devSourceOpen ?? ''
+  const locale = dialog.dataset.locale ?? 'zh-CN'
+  let originalContent = ''
+  let isDirty = false
+  let isSaving = false
+
+  function updateStats() {
+    const text = textarea!.value
+    const lines = text ? text.split('\n').length : 0
+    const chars = text.length
+    statsEl!.textContent = locale === 'zh-CN'
+      ? `${lines} 行 · ${chars} 字符`
+      : `${lines} lines · ${chars} chars`
+  }
+
+  function setDirty(nextDirty: boolean) {
+    isDirty = nextDirty
+    dirtyEl!.hidden = !nextDirty
+    saveBtn!.disabled = !nextDirty || isSaving
+  }
+
+  async function openEditor() {
+    filepathEl!.textContent = filePath
+    feedbackEl!.textContent = dialog!.dataset.loadingLabel ?? '正在读取源文件…'
+    feedbackEl!.dataset.state = ''
+    textarea!.value = ''
+    textarea!.disabled = true
+    saveBtn!.disabled = true
+    dirtyEl!.hidden = true
+
+    if (!dialog!.open) {
+      dialog!.showModal()
+      document.documentElement.style.overflow = 'hidden'
+    }
+
+    try {
+      const response = await fetch(`/__dev/content-source?file=${encodeURIComponent(filePath)}`)
+      const result = await response.json() as { ok?: boolean, content?: string, error?: string }
+      if (!response.ok || !result.ok || typeof result.content !== 'string')
+        throw new Error(result.error || `HTTP ${response.status}`)
+
+      originalContent = result.content
+      textarea!.value = result.content
+      textarea!.disabled = false
+      feedbackEl!.textContent = ''
+      setDirty(false)
+      updateStats()
+      textarea!.focus()
+      textarea!.setSelectionRange(0, 0)
+      textarea!.scrollTop = 0
+    }
+    catch (error) {
+      feedbackEl!.textContent = error instanceof Error ? error.message : '读取源文件失败'
+      feedbackEl!.dataset.state = 'error'
+    }
+  }
+
+  async function saveSource() {
+    if (isSaving || textarea!.disabled)
+      return
+
+    isSaving = true
+    saveBtn!.disabled = true
+    saveBtn!.textContent = dialog!.dataset.savingLabel ?? '保存中…'
+    feedbackEl!.textContent = ''
+    feedbackEl!.dataset.state = ''
+
+    try {
+      const response = await fetch('/__dev/content-source', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          file: filePath,
+          content: textarea!.value,
+        }),
+      })
+      const result = await response.json() as { ok?: boolean, error?: string }
+      if (!response.ok || !result.ok)
+        throw new Error(result.error || `HTTP ${response.status}`)
+
+      originalContent = textarea!.value
+      setDirty(false)
+      feedbackEl!.textContent = dialog!.dataset.savedLabel ?? '已保存到原文件'
+      feedbackEl!.dataset.state = 'ok'
+    }
+    catch (error) {
+      feedbackEl!.textContent = error instanceof Error ? error.message : '保存失败'
+      feedbackEl!.dataset.state = 'error'
+    }
+    finally {
+      isSaving = false
+      saveBtn!.textContent = dialog!.dataset.saveLabel ?? '保存 (⌘S)'
+      saveBtn!.disabled = !isDirty
+    }
+  }
+
+  function requestClose() {
+    if (isDirty) {
+      const message = dialog!.dataset.confirmDiscard ?? '当前还有未保存的修改，确定放弃并关闭吗？'
+      // eslint-disable-next-line no-alert
+      if (!window.confirm(message))
+        return
+    }
+    if (dialog!.open)
+      dialog!.close()
+  }
+
+  openBtn.addEventListener('click', () => {
+    void openEditor()
+  }, { signal })
+
+  saveBtn.addEventListener('click', () => {
+    void saveSource()
+  }, { signal })
+
+  closeBtn.addEventListener('click', requestClose, { signal })
+
+  textarea.addEventListener('input', () => {
+    updateStats()
+    setDirty(textarea.value !== originalContent)
+    if (feedbackEl.dataset.state === 'ok')
+      feedbackEl.textContent = ''
+  }, { signal })
+
+  textarea.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault()
+      if (isDirty)
+        void saveSource()
+      return
+    }
+
+    if (event.key === 'Tab') {
+      event.preventDefault()
+      const start = textarea.selectionStart
+      const end = textarea.selectionEnd
+      textarea.value = `${textarea.value.slice(0, start)}  ${textarea.value.slice(end)}`
+      textarea.selectionStart = textarea.selectionEnd = start + 2
+      updateStats()
+      setDirty(textarea.value !== originalContent)
+    }
+  }, { signal })
+
+  dialog.addEventListener('cancel', (event) => {
+    if (isDirty) {
+      event.preventDefault()
+      requestClose()
+    }
+  }, { signal })
+
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog)
+      requestClose()
+  }, { signal })
+
+  dialog.addEventListener('close', () => {
+    document.documentElement.style.overflow = ''
+    if (openBtn.isConnected)
+      openBtn.focus()
+  }, { signal })
+
+  disposeDevSourceEditor = () => {
+    controller.abort()
+    if (dialog.open)
+      dialog.close()
+    document.documentElement.style.overflow = ''
+  }
+}
+
+initDevSourceEditor()
+document.addEventListener('astro:page-load', initDevSourceEditor)
+document.addEventListener('astro:before-swap', () => disposeDevSourceEditor())
+</script>
+
+<style>
+  .dev-source-root {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .dev-source-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    padding: 0.14rem 0.56rem;
+    border-radius: 9999px;
+    border: 1px dashed rgb(var(--color-border-card));
+    background-color: rgb(var(--color-bg-card));
+    color: rgb(var(--color-text-muted));
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    font-weight: 500;
+    line-height: 1.45;
+    cursor: pointer;
+    transition:
+      color 150ms ease,
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .dev-source-trigger:hover {
+    color: rgb(var(--color-brand));
+    border-color: rgb(var(--color-brand) / 0.6);
+    background-color: rgb(var(--color-brand) / 0.06);
+  }
+
+  .dev-source-trigger:focus-visible {
+    outline: 2px solid rgb(var(--color-brand));
+    outline-offset: 2px;
+  }
+
+  .dev-source-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    width: min(calc(100vw - 2rem), 920px);
+    height: min(88dvh, 820px);
+    max-width: none;
+    max-height: none;
+    border: 1px solid rgb(var(--color-border-card) / 0.9);
+    border-radius: 16px;
+    background-color: rgb(var(--color-bg-card));
+    color: rgb(var(--color-text-main));
+    box-shadow:
+      0 24px 60px -12px rgba(0, 0, 0, 0.24),
+      0 4px 16px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+  }
+
+  :global(html.dark) .dev-source-dialog {
+    box-shadow:
+      0 28px 70px -12px rgb(11 11 18 / 0.75),
+      0 4px 18px rgb(11 11 18 / 0.45);
+  }
+
+  .dev-source-dialog::backdrop {
+    background-color: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  :global(html.dark) .dev-source-dialog::backdrop {
+    background-color: rgba(11, 11, 18, 0.7);
+  }
+
+  .dev-source-panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+  }
+
+  .dev-source-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.85rem 1.15rem;
+    border-bottom: 1px solid rgb(var(--color-border-card) / 0.8);
+    background-color: rgb(var(--color-bg-main));
+  }
+
+  .dev-source-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .dev-source-filepath {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: rgb(var(--color-text-main));
+    background: transparent;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dev-source-dirty {
+    flex-shrink: 0;
+    padding: 0.04rem 0.4rem;
+    border-radius: 9999px;
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: rgb(180 83 9);
+    background-color: rgb(245 158 11 / 0.14);
+  }
+
+  :global(html.dark) .dev-source-dirty {
+    color: rgb(250 179 135);
+    background-color: rgb(250 179 135 / 0.16);
+  }
+
+  .dev-source-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .dev-source-btn {
+    padding: 0.38rem 0.88rem;
+    border-radius: 9999px;
+    border: 1px solid rgb(var(--color-border-card));
+    background-color: rgb(var(--color-bg-card));
+    color: rgb(var(--color-text-main));
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 150ms ease, background-color 150ms ease;
+  }
+
+  .dev-source-btn--primary {
+    border-color: rgb(var(--color-brand));
+    background-color: rgb(var(--color-brand));
+    color: #fff;
+  }
+
+  :global(html.dark) .dev-source-btn--primary {
+    color: #181825;
+  }
+
+  .dev-source-btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .dev-source-close {
+    width: 2.25rem;
+    height: 2.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1px solid rgb(var(--color-border-card) / 0.85);
+    background-color: rgb(var(--color-bg-card));
+    color: rgb(var(--color-text-muted));
+    cursor: pointer;
+    transition: color 150ms ease, background-color 150ms ease;
+  }
+
+  .dev-source-close:hover {
+    color: rgb(var(--color-text-main));
+    background-color: rgb(var(--color-bg-muted));
+  }
+
+  .dev-source-close:focus-visible,
+  .dev-source-btn:focus-visible {
+    outline: 2px solid rgb(var(--color-brand));
+    outline-offset: 2px;
+  }
+
+  .dev-source-textarea {
+    flex: 1;
+    width: 100%;
+    padding: 1rem 1.2rem;
+    border: 0;
+    outline: none;
+    resize: none;
+    background-color: rgb(var(--color-bg-card));
+    color: rgb(var(--color-text-main));
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    line-height: 1.7;
+    tab-size: 2;
+  }
+
+  .dev-source-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 1.15rem;
+    border-top: 1px solid rgb(var(--color-border-card) / 0.8);
+    background-color: rgb(var(--color-bg-main));
+    font-size: 0.75rem;
+    color: rgb(var(--color-text-muted));
+  }
+
+  .dev-source-stats {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dev-source-feedback[data-state='ok'] {
+    color: rgb(22 163 74);
+  }
+
+  :global(html.dark) .dev-source-feedback[data-state='ok'] {
+    color: rgb(166 227 161);
+  }
+
+  .dev-source-feedback[data-state='error'] {
+    color: rgb(220 38 38);
+  }
+
+  :global(html.dark) .dev-source-feedback[data-state='error'] {
+    color: rgb(243 139 168);
+  }
+</style>

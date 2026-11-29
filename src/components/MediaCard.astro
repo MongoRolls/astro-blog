@@ -12,7 +12,9 @@ interface Props {
   rating?: number
   status?: string
   note: string
+  noteBadge?: string
   href?: string
+  modalId?: string
   headingLevel?: 'h3' | 'h4'
   locale?: Locale
 }
@@ -26,7 +28,9 @@ const {
   rating,
   status,
   note,
+  noteBadge,
   href,
+  modalId,
   headingLevel = 'h3',
   locale = defaultLocale,
 } = Astro.props
@@ -44,6 +48,10 @@ const clampedRating = typeof rating === 'number'
   ? Math.max(0, Math.min(5, Math.round(rating * 2) / 2))
   : undefined
 
+const formattedRating = clampedRating === undefined
+  ? undefined
+  : clampedRating.toFixed(1)
+
 const stars = clampedRating === undefined
   ? []
   : Array.from({ length: 5 }, (_, index) => {
@@ -55,86 +63,136 @@ const stars = clampedRating === undefined
       return 'empty' as const
     })
 
-const ratingLabel = locale === 'zh-CN' ? '个人评分：' : 'Rating:'
 const ratingAriaLabel = clampedRating === undefined
   ? undefined
   : locale === 'zh-CN'
     ? `个人评分 ${clampedRating} 分（满分 5 分）`
     : `Personal rating: ${clampedRating} out of 5`
 
-const safeHref = href && /^https?:\/\//.test(href) ? href : undefined
+const safeHref = !modalId && href && /^https?:\/\//.test(href) ? href : undefined
+const isInteractive = Boolean(safeHref || modalId)
+const openModalLabel = locale === 'zh-CN' ? `查看《${title}》详情与评价` : `View details and reviews for ${title}`
 ---
 
-<article class:list={['media-card', `media-card--${kind}`, { 'media-card--interactive': Boolean(safeHref) }]}>
-  <span class="media-card-badge" aria-hidden="true">{badgeText}</span>
+<article
+  class:list={['media-card', `media-card--${kind}`, { 'media-card--interactive': isInteractive }]}
+  data-media-card={modalId}
+>
+  <div class="media-card-main">
+    <div class="media-card-cover">
+      <img
+        src={cover}
+        alt={coverAlt || title}
+        width="300"
+        height="450"
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
 
-  <div class="media-card-cover">
-    <img
-      src={cover}
-      alt={coverAlt || title}
-      width="300"
-      height="450"
-      loading="lazy"
-      decoding="async"
-    />
+    <div class="media-card-content">
+      <div class="media-card-header">
+        <HeadingTag class="media-card-title font-serif">
+          {modalId
+? (
+            <button
+              type="button"
+              class="media-card-link media-card-trigger"
+              data-media-trigger={modalId}
+              aria-haspopup="dialog"
+              aria-label={openModalLabel}
+              title={title}
+            >
+              {title}
+            </button>
+          )
+: safeHref
+? (
+            <a
+              class="media-card-link"
+              href={safeHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={title}
+            >
+              {title}
+            </a>
+          )
+: (
+            <span title={title}>{title}</span>
+          )}
+        </HeadingTag>
+
+        {modalId
+? (
+          <svg
+            class="media-card-arrow media-card-expand"
+            xmlns="http://www.w3.org/2000/svg"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 3h6v6"></path>
+            <path d="m21 3-7 7"></path>
+            <path d="M9 21H3v-6"></path>
+            <path d="m3 21 7-7"></path>
+          </svg>
+        )
+: safeHref && (
+          <svg
+            class="media-card-arrow"
+            xmlns="http://www.w3.org/2000/svg"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M7 17 17 7"></path>
+            <path d="M7 7h10v10"></path>
+          </svg>
+        )}
+      </div>
+
+      <p class="media-card-note">
+        {noteBadge && <span class="media-card-note-badge">{noteBadge}</span>}
+        <span data-media-card-note>{note}</span>
+      </p>
+    </div>
   </div>
 
-  <div class="media-card-body">
-    <HeadingTag class="media-card-title font-serif">
-      {safeHref
-? (
-        <a
-          class="media-card-link"
-          href={safeHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={title}
-        >
-          {title}
-        </a>
-      )
-: (
-        <span title={title}>{title}</span>
-      )}
-    </HeadingTag>
-
-    {(clampedRating !== undefined || status) && (
-      <div class="media-card-meta">
-        {clampedRating !== undefined && (
-          <div class="media-card-rating" role="img" aria-label={ratingAriaLabel}>
-            <span class="media-card-rating-label">{ratingLabel}</span>
-            <span class="media-card-stars" aria-hidden="true">
-              {stars.map(state => (
-                <svg
-                  class:list={['media-card-star', `media-card-star--${state}`]}
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  {state === 'full' && (
-                    <path
-                      fill="currentColor"
-                      d="M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.51L12 17.16l-5.84 3.07 1.11-6.51-4.72-4.6 6.53-.95L12 2.25z"
-                    />
-                  )}
-                  {state === 'half' && (
-                    <>
-                      <path
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linejoin="round"
-                        d="M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.51L12 17.16l-5.84 3.07 1.11-6.51-4.72-4.6 6.53-.95L12 2.25z"
-                      />
-                      <path
-                        fill="currentColor"
-                        d="M12 2.25L9.08 8.17l-6.53.95 4.72 4.6-1.11 6.51L12 17.16V2.25z"
-                      />
-                    </>
-                  )}
-                  {state === 'empty' && (
+  <footer class="media-card-footer">
+    <div class="media-card-rating-group">
+      {clampedRating !== undefined && (
+        <div class="media-card-rating" role="img" aria-label={ratingAriaLabel}>
+          <span class="media-card-stars" aria-hidden="true">
+            {stars.map(state => (
+              <svg
+                class:list={['media-card-star', `media-card-star--${state}`]}
+                xmlns="http://www.w3.org/2000/svg"
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                {state === 'full' && (
+                  <path
+                    fill="currentColor"
+                    d="M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.51L12 17.16l-5.84 3.07 1.11-6.51-4.72-4.6 6.53-.95L12 2.25z"
+                  />
+                )}
+                {state === 'half' && (
+                  <>
                     <path
                       fill="none"
                       stroke="currentColor"
@@ -142,37 +200,53 @@ const safeHref = href && /^https?:\/\//.test(href) ? href : undefined
                       stroke-linejoin="round"
                       d="M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.51L12 17.16l-5.84 3.07 1.11-6.51-4.72-4.6 6.53-.95L12 2.25z"
                     />
-                  )}
-                </svg>
-              ))}
-            </span>
-          </div>
-        )}
-        {status && <span class="media-card-status">{status}</span>}
-      </div>
-    )}
+                    <path
+                      fill="currentColor"
+                      d="M12 2.25L9.08 8.17l-6.53.95 4.72 4.6-1.11 6.51L12 17.16V2.25z"
+                    />
+                  </>
+                )}
+                {state === 'empty' && (
+                  <path
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linejoin="round"
+                    d="M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.51L12 17.16l-5.84 3.07 1.11-6.51-4.72-4.6 6.53-.95L12 2.25z"
+                  />
+                )}
+              </svg>
+            ))}
+          </span>
+          <span class="media-card-score" aria-hidden="true">{formattedRating}</span>
+        </div>
+      )}
+    </div>
 
-    <p class="media-card-note">{note}</p>
-  </div>
+    <div class="media-card-tags">
+      {status && <span class="media-card-status">{status}</span>}
+      <span class="media-card-kind" aria-hidden="true">
+        <span class="media-card-dot"></span>
+        <span>{badgeText}</span>
+      </span>
+    </div>
+  </footer>
 </article>
 
 <style>
   .media-card {
     --media-accent: 64 118 82;
-    --media-badge-bg: rgb(76 126 91);
-    --media-badge-fg: #f8faf9;
-    --media-badge-border: transparent;
 
     position: relative;
     display: flex;
-    align-items: stretch;
-    gap: 0.8rem;
-    padding: 0.78rem;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.72rem;
+    padding: 0.9rem 0.95rem 0.78rem;
     border-radius: 12px;
     border: 1px solid rgb(var(--color-border-card) / 0.85);
     background-color: rgb(var(--color-bg-card));
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.035);
     transition:
       transform 220ms cubic-bezier(0.165, 0.84, 0.44, 1),
       border-color 180ms ease,
@@ -181,42 +255,41 @@ const safeHref = href && /^https?:\/\//.test(href) ? href : undefined
 
   .media-card--book {
     --media-accent: 66 91 197;
-    --media-badge-bg: rgb(66 91 197);
-    --media-badge-fg: #f8fafc;
   }
 
   .media-card--movie {
     --media-accent: 124 92 214;
-    --media-badge-bg: rgb(124 92 214);
-    --media-badge-fg: #faf8ff;
   }
 
   :global(html.dark) .media-card {
     --media-accent: 166 227 161;
-    --media-badge-bg: rgb(166 227 161 / 0.16);
-    --media-badge-fg: rgb(166 227 161);
-    --media-badge-border: rgb(166 227 161 / 0.24);
-    box-shadow: 0 4px 16px rgb(17 17 27 / 0.24);
+    box-shadow: 0 4px 16px rgb(17 17 27 / 0.22);
   }
 
   :global(html.dark) .media-card--book {
     --media-accent: 137 180 250;
-    --media-badge-bg: rgb(137 180 250 / 0.16);
-    --media-badge-fg: rgb(166 202 252);
-    --media-badge-border: rgb(137 180 250 / 0.24);
   }
 
   :global(html.dark) .media-card--movie {
     --media-accent: 203 166 247;
-    --media-badge-bg: rgb(203 166 247 / 0.16);
-    --media-badge-fg: rgb(214 186 250);
-    --media-badge-border: rgb(203 166 247 / 0.24);
+  }
+
+  .media-card:hover {
+    border-color: rgb(var(--media-accent) / 0.42);
+  }
+
+  .media-card--interactive {
+    cursor: pointer;
   }
 
   .media-card--interactive:hover {
-    transform: translateY(-2px);
-    border-color: rgb(var(--media-accent) / 0.5);
+    transform: translateY(-3px);
+    border-color: rgb(var(--media-accent) / 0.58);
     box-shadow: var(--card-shadow);
+  }
+
+  .media-card--interactive:active {
+    transform: translateY(-1px);
   }
 
   .media-card:has(.media-card-link:focus-visible) {
@@ -225,34 +298,30 @@ const safeHref = href && /^https?:\/\//.test(href) ? href : undefined
     outline-offset: 2px;
   }
 
-  .media-card-badge {
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 2;
-    padding: 0.12rem 0.44rem 0.16rem 0.48rem;
-    border-bottom-left-radius: 8px;
-    border-left: 1px solid var(--media-badge-border);
-    border-bottom: 1px solid var(--media-badge-border);
-    background-color: var(--media-badge-bg);
-    color: var(--media-badge-fg);
-    font-family: var(--font-sans);
-    font-size: 0.66rem;
-    font-weight: 600;
-    line-height: 1.3;
-    letter-spacing: 0.02em;
-    pointer-events: none;
+  .media-card-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    min-width: 0;
   }
 
   .media-card-cover {
     flex-shrink: 0;
-    width: 4.95rem;
+    width: 4.85rem;
     aspect-ratio: 2 / 3;
-    align-self: center;
-    border-radius: 7px;
+    border-radius: 6px;
     overflow: hidden;
-    border: 1px solid rgb(var(--color-border-card) / 0.6);
+    border: 1px solid rgb(var(--color-border-card) / 0.7);
     background-color: rgb(var(--color-bg-muted));
+    box-shadow:
+      0 4px 10px -2px rgba(0, 0, 0, 0.12),
+      0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+
+  :global(html.dark) .media-card-cover {
+    box-shadow:
+      0 6px 14px -2px rgb(11 11 18 / 0.5),
+      0 1px 2px rgb(11 11 18 / 0.35);
   }
 
   .media-card-cover img {
@@ -265,38 +334,59 @@ const safeHref = href && /^https?:\/\//.test(href) ? href : undefined
   }
 
   :global(html.dark) .media-card-cover img {
-    filter: brightness(0.92);
+    filter: brightness(0.93);
   }
 
   .media-card--interactive:hover .media-card-cover img {
     transform: scale(1.03);
   }
 
-  .media-card-body {
+  .media-card-content {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: 0.35rem;
+  }
+
+  .media-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.35rem;
   }
 
   .media-card-title {
     margin: 0;
-    padding-right: 2.5rem;
-    font-size: 0.92rem;
+    min-width: 0;
+    font-size: 0.98rem;
     font-weight: 600;
     line-height: 1.35;
-    color: rgb(var(--media-accent));
+    letter-spacing: -0.01em;
+    color: rgb(var(--color-text-main));
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .media-card-link {
     color: inherit;
     text-decoration: none;
-    text-underline-offset: 0.18em;
     transition: color 150ms ease;
+  }
+
+  .media-card-trigger {
+    appearance: none;
+    display: inline;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: pointer;
   }
 
   .media-card-link::after {
@@ -308,39 +398,95 @@ const safeHref = href && /^https?:\/\//.test(href) ? href : undefined
 
   .media-card-link:focus-visible {
     outline: none;
-    text-decoration: underline;
+    color: rgb(var(--color-brand));
   }
 
   .media-card--interactive:hover .media-card-link {
-    text-decoration: underline;
-    text-decoration-color: rgb(var(--media-accent) / 0.55);
+    color: rgb(var(--color-brand));
   }
 
-  .media-card-meta {
+  .media-card-arrow {
+    flex-shrink: 0;
+    margin-top: 0.18rem;
+    color: rgb(var(--color-text-muted) / 0.55);
+    transition:
+      transform 180ms ease,
+      color 180ms ease,
+      opacity 180ms ease;
+  }
+
+  .media-card-expand {
+    opacity: 0.45;
+  }
+
+  .media-card--interactive:is(:hover, :focus-within) .media-card-arrow {
+    color: rgb(var(--media-accent));
+    transform: translate(2px, -2px);
+    opacity: 1;
+  }
+
+  .media-card--interactive:is(:hover, :focus-within) .media-card-expand {
+    transform: scale(1.08);
+  }
+
+  .media-card-note {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.62;
+    color: rgb(var(--color-text-p));
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .media-card-note-badge {
+    display: inline-block;
+    margin-right: 0.34rem;
+    padding: 0.01rem 0.3rem;
+    border-radius: 0.24rem;
+    border: 1px solid rgb(var(--color-border-card) / 0.85);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    vertical-align: 0.06em;
+    color: rgb(var(--color-text-muted));
+    background-color: rgb(var(--color-text-main) / 0.04);
+  }
+
+  :global(html.dark) .media-card-note-badge {
+    background-color: rgb(186 194 222 / 0.08);
+  }
+
+  .media-card-footer {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.25rem 0.45rem;
+    justify-content: space-between;
+    gap: 0.35rem 0.5rem;
+    padding-top: 0.58rem;
+    border-top: 1px dashed rgb(var(--color-border-card) / 0.65);
+  }
+
+  .media-card-rating-group {
+    display: flex;
+    align-items: center;
+    min-width: 0;
   }
 
   .media-card-rating {
     display: inline-flex;
     align-items: center;
-    gap: 0.08rem;
-    font-size: 0.74rem;
-    line-height: 1.35;
-    color: rgb(var(--color-text-muted));
-  }
-
-  .media-card-rating-label {
-    white-space: nowrap;
+    gap: 0.32rem;
   }
 
   .media-card-stars {
     display: inline-flex;
     align-items: center;
-    gap: 0.06rem;
-    color: #e59a24;
+    gap: 0.08rem;
+    color: #d98a1b;
   }
 
   :global(html.dark) .media-card-stars {
@@ -353,12 +499,28 @@ const safeHref = href && /^https?:\/\//.test(href) ? href : undefined
   }
 
   .media-card-star--empty {
-    color: rgb(var(--color-text-muted) / 0.48);
+    color: rgb(var(--color-text-muted) / 0.36);
+  }
+
+  .media-card-score {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: rgb(var(--color-text-muted));
+  }
+
+  .media-card-tags {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-left: auto;
   }
 
   .media-card-status {
     display: inline-block;
-    padding: 0.03rem 0.38rem;
+    padding: 0.06rem 0.4rem;
     border-radius: 0.28rem;
     font-size: 0.68rem;
     font-weight: 500;
@@ -372,15 +534,26 @@ const safeHref = href && /^https?:\/\//.test(href) ? href : undefined
     background-color: rgb(186 194 222 / 0.1);
   }
 
-  .media-card-note {
-    margin: 0.08rem 0 0;
-    font-size: 0.8rem;
-    line-height: 1.56;
-    color: rgb(var(--color-text-p));
-    display: -webkit-box;
-    -webkit-line-clamp: 4;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  .media-card-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    font-family: var(--font-mono);
+    font-size: 0.67rem;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgb(var(--color-text-muted) / 0.9);
+    white-space: nowrap;
+  }
+
+  .media-card-dot {
+    width: 0.36rem;
+    height: 0.36rem;
+    border-radius: 9999px;
+    background-color: rgb(var(--media-accent));
+    flex-shrink: 0;
   }
 
   @media (hover: none) {

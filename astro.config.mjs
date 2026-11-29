@@ -7,6 +7,7 @@ import { defineConfig } from 'astro/config'
 // 实现https://github.com/orgs/community/discussions/16925
 import { remarkAlert } from 'remark-github-blockquote-alert'
 import { visualizer } from 'rollup-plugin-visualizer'
+import { devEditorPlugin } from './scripts/dev-editor-plugin.mjs'
 import { pagefindDevPlugin } from './scripts/pagefind-dev-plugin.mjs'
 import siteConfig from './src/data/site-config'
 import { remarkReadingTime } from './src/utils/remark-reading-time'
@@ -86,6 +87,7 @@ export default defineConfig({
       target: 'esnext',
     },
     plugins: [
+      devEditorPlugin(),
       pagefindDevPlugin(),
       tailwindcss(),
       ...(shouldAnalyzeBundle

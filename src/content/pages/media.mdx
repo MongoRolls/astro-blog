@@ -1,0 +1,76 @@
+---
+title: 书影游
+draft: true
+lang: zh-CN
+seo:
+  title: 书影游 - MongoRolls
+  description: 记录读过的书、看过的影视动画和玩过的游戏。
+---
+
+import MediaCard from '../../components/MediaCard.astro'
+import MediaModal from '../../components/MediaModal.astro'
+import { mediaBooks, mediaGames, mediaShows } from '../../data/media'
+
+记录平时读过的书、看过的影视动画，以及沉迷过的游戏。点击任意卡片可以展开查看完整评价与豆瓣 / 社区评分；目前还是草稿，评分和短评会慢慢补充调整。
+
+## 📚 书
+
+<div class="not-prose mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+  {mediaBooks.map(item => (
+    <MediaCard
+      title={item.title['zh-CN']}
+      cover={item.cover}
+      coverAlt={item.coverAlt['zh-CN']}
+      kind={item.kind}
+      kindLabel={item.kindLabel?.['zh-CN']}
+      rating={item.rating}
+      status={item.status?.['zh-CN']}
+      note={item.note['zh-CN'] || item.aiNote['zh-CN']}
+      noteBadge={!item.note['zh-CN'] ? 'AI' : undefined}
+      modalId={item.id}
+      locale="zh-CN"
+    />
+  ))}
+</div>
+
+## 🎬 影
+
+<div class="not-prose mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+  {mediaShows.map(item => (
+    <MediaCard
+      title={item.title['zh-CN']}
+      cover={item.cover}
+      coverAlt={item.coverAlt['zh-CN']}
+      kind={item.kind}
+      kindLabel={item.kindLabel?.['zh-CN']}
+      rating={item.rating}
+      status={item.status?.['zh-CN']}
+      note={item.note['zh-CN'] || item.aiNote['zh-CN']}
+      noteBadge={!item.note['zh-CN'] ? 'AI' : undefined}
+      modalId={item.id}
+      locale="zh-CN"
+    />
+  ))}
+</div>
+
+## 🎮 游
+
+<div class="not-prose mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+  {mediaGames.map(item => (
+    <MediaCard
+      title={item.title['zh-CN']}
+      cover={item.cover}
+      coverAlt={item.coverAlt['zh-CN']}
+      kind={item.kind}
+      kindLabel={item.kindLabel?.['zh-CN']}
+      rating={item.rating}
+      status={item.status?.['zh-CN']}
+      note={item.note['zh-CN'] || item.aiNote['zh-CN']}
+      noteBadge={!item.note['zh-CN'] ? 'AI' : undefined}
+      modalId={item.id}
+      locale="zh-CN"
+    />
+  ))}
+</div>
+
+<MediaModal items={[...mediaBooks, ...mediaShows, ...mediaGames]} locale="zh-CN" />

@@ -4,6 +4,7 @@ import type { Locale } from '../i18n/config'
 import { render } from 'astro:content'
 import ArticleLinkPreview from '../components/ArticleLinkPreview.astro'
 import Button from '../components/Button.astro'
+import DevSourceEditor from '../components/DevSourceEditor.astro'
 import FormattedDate from '../components/FormattedDate.astro'
 import Link from '../components/Link.astro'
 import MyComment from '../components/MyComment.astro'
@@ -79,6 +80,7 @@ const { minutesRead } = remarkPluginFrontmatter;
                     <div class="text-base flex flex-wrap items-center gap-2">
                         <span>{t.post.published}: <FormattedDate date={publishDate} locale={locale} /></span>
                         {post.data.draft && <span class="draft-badge">{t.post.draft}</span>}
+                        {import.meta.env.DEV && post.filePath && <DevSourceEditor filePath={post.filePath} locale={locale} />}
                     </div>
                     {
                         updatedDate && (

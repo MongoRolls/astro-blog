@@ -1,0 +1,1389 @@
+---
+import type { MediaKind } from '../data/about'
+import type { MediaCommunityInfo, MediaShelfItem } from '../data/media'
+import type { Locale } from '../i18n/config'
+import { defaultLocale } from '../i18n/config'
+
+interface Props {
+  items: readonly MediaShelfItem[]
+  locale?: Locale
+}
+
+interface SerializedMediaDetail {
+  id: string
+  kind: MediaKind
+  kindLabel: string
+  title: string
+  subtitle?: string
+  origin?: string
+  releaseDate?: string
+  meta?: string
+  cover: string
+  coverAlt: string
+  rating: number
+  status?: string
+  note: string
+  aiNote: string
+  community?: MediaCommunityInfo
+}
+
+const { items, locale = defaultLocale } = Astro.props
+const isDev = import.meta.env.DEV
+
+const DEFAULT_KIND_LABELS: Record<MediaKind, string> = {
+  game: 'Game',
+  book: 'Book',
+  movie: 'Movie',
+}
+
+const serializedItems: SerializedMediaDetail[] = items.map((item) => {
+  const localizedTitle = item.title[locale]
+  const altLocale: Locale = locale === 'zh-CN' ? 'en' : 'zh-CN'
+  const altTitle = item.title[altLocale]
+  const showSubtitle = altTitle && altTitle !== localizedTitle && !localizedTitle.includes(altTitle)
+
+  return {
+    id: item.id,
+    kind: item.kind,
+    kindLabel: item.kindLabel?.[locale] ?? DEFAULT_KIND_LABELS[item.kind],
+    title: localizedTitle,
+    subtitle: showSubtitle ? altTitle : undefined,
+    origin: item.origin?.[locale],
+    releaseDate: item.releaseDate,
+    meta: item.meta?.[locale],
+    cover: item.cover,
+    coverAlt: item.coverAlt[locale],
+    rating: Math.max(0, Math.min(5, Math.round(item.rating * 2) / 2)),
+    status: item.status?.[locale],
+    note: item.note[locale],
+    aiNote: item.aiNote[locale],
+    community: item.community,
+  }
+})
+
+const jsonPayload = JSON.stringify(serializedItems).replaceAll('</', '<\\/')
+const copy = locale === 'zh-CN'
+  ? {
+      close: '关闭详情',
+      myRating: '我的评分',
+      myNote: '短评',
+      myNoteEmpty: isDev ? '暂未填写短评，点击右上角编辑按钮可直接写入原文件。' : '暂未填写短评，待补充。',
+      editNote: '编辑短评与评分',
+      notePlaceholder: '写点自己的真实感受…',
+      ratingField: '评分 (0–5)',
+      statusField: '状态标签',
+      statusPlaceholder: '例如：已看 / 神推 / 在读',
+      cancel: '取消',
+      save: '保存到原文件',
+      saving: '保存中…',
+      saved: '已写入 src/data/media-notes.json',
+      aiReview: 'AI 评价',
+      communitySection: '豆瓣 / 社区评价',
+      noCommunity: '暂未收录社区评价。',
+    }
+  : {
+      close: 'Close details',
+      myRating: 'My Rating',
+      myNote: 'Short Note',
+      myNoteEmpty: isDev ? 'No personal note yet. Click the edit button to write directly to source.' : 'No personal note yet.',
+      editNote: 'Edit note and rating',
+      notePlaceholder: 'Write your own thoughts…',
+      ratingField: 'Rating (0–5)',
+      statusField: 'Status',
+      statusPlaceholder: 'e.g. Watched / Favorite',
+      cancel: 'Cancel',
+      save: 'Save to file',
+      saving: 'Saving…',
+      saved: 'Saved to src/data/media-notes.json',
+      aiReview: 'AI Review',
+      communitySection: 'Douban & Community',
+      noCommunity: 'No community notes added yet.',
+    }
+---
+
+<script
+  id="media-modal-data"
+  type="application/json"
+  is:inline
+  set:html={jsonPayload}
+/>
+
+<dialog
+  id="media-detail-dialog"
+  class="media-modal not-prose"
+  aria-labelledby="media-modal-title"
+  data-locale={locale}
+  data-no-community={copy.noCommunity}
+  data-saving-label={copy.saving}
+  data-save-label={copy.save}
+  data-saved-label={copy.saved}
+>
+  <div class="media-modal-panel">
+    <button
+      type="button"
+      id="media-modal-close"
+      class="media-modal-close"
+      aria-label={copy.close}
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M18 6 6 18"></path>
+        <path d="m6 6 12 12"></path>
+      </svg>
+    </button>
+
+    <div class="media-modal-hero">
+      <div class="media-modal-cover">
+        <img id="media-modal-cover-img" src="" alt="" width="300" height="450" />
+      </div>
+
+      <div class="media-modal-head">
+        <div class="media-modal-eyebrow">
+          <span class="media-modal-kind">
+            <span class="media-modal-dot" aria-hidden="true"></span>
+            <span id="media-modal-kind-label"></span>
+          </span>
+          <span id="media-modal-status" class="media-modal-status" hidden></span>
+        </div>
+
+        <h2 id="media-modal-title" class="media-modal-title font-serif"></h2>
+        <p id="media-modal-subtitle" class="media-modal-subtitle" hidden></p>
+        <p id="media-modal-meta" class="media-modal-meta" hidden></p>
+
+        <dl id="media-modal-facts" class="media-modal-facts" hidden>
+          <div id="media-modal-origin-row" class="media-modal-fact" hidden>
+            <dt id="media-modal-origin-label"></dt>
+            <dd id="media-modal-origin-value"></dd>
+          </div>
+          <div id="media-modal-date-row" class="media-modal-fact" hidden>
+            <dt id="media-modal-date-label"></dt>
+            <dd id="media-modal-date-value" class="media-modal-fact-date"></dd>
+          </div>
+        </dl>
+
+        <div class="media-modal-scores">
+          <div class="media-modal-score-card">
+            <span class="media-modal-score-label">{copy.myRating}</span>
+            <div class="media-modal-score-value">
+              <span id="media-modal-stars" class="media-modal-stars" aria-hidden="true"></span>
+              <span id="media-modal-my-score" class="media-modal-score-num"></span>
+            </div>
+          </div>
+
+          <div id="media-modal-community-score-card" class="media-modal-score-card" hidden>
+            <span id="media-modal-community-source" class="media-modal-score-label"></span>
+            <div class="media-modal-score-value">
+              <span id="media-modal-community-score" class="media-modal-score-num media-modal-score-num--community"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="media-modal-body">
+      <section class="media-modal-section">
+        <div class="media-modal-section-head">
+          <h3 class="media-modal-section-title font-serif">{copy.myNote}</h3>
+          {isDev && (
+            <button
+              type="button"
+              id="media-modal-edit-btn"
+              class="media-modal-edit-btn"
+              aria-label={copy.editNote}
+              title={copy.editNote}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 20h9"></path>
+                <path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"></path>
+              </svg>
+              <span>{locale === 'zh-CN' ? '编辑' : 'Edit'}</span>
+            </button>
+          )}
+        </div>
+
+        <p id="media-modal-note" class="media-modal-review" hidden></p>
+        <p id="media-modal-note-empty" class="media-modal-note-empty">{copy.myNoteEmpty}</p>
+
+        {isDev && (
+          <form id="media-modal-editor" class="media-modal-editor" hidden>
+            <textarea
+              id="media-modal-note-input"
+              class="media-modal-textarea"
+              rows="4"
+              placeholder={copy.notePlaceholder}
+            />
+            <div class="media-modal-editor-fields">
+              <label class="media-modal-field">
+                <span>{copy.ratingField}</span>
+                <input
+                  id="media-modal-rating-input"
+                  type="number"
+                  min="0"
+                  max="5"
+                  step="0.5"
+                  class="media-modal-input media-modal-input--short"
+                />
+              </label>
+              <label class="media-modal-field media-modal-field--grow">
+                <span>{copy.statusField}</span>
+                <input
+                  id="media-modal-status-input"
+                  type="text"
+                  class="media-modal-input"
+                  placeholder={copy.statusPlaceholder}
+                />
+              </label>
+            </div>
+            <div class="media-modal-editor-actions">
+              <span id="media-modal-save-feedback" class="media-modal-feedback" aria-live="polite"></span>
+              <div class="media-modal-editor-btns">
+                <button type="button" id="media-modal-cancel-btn" class="media-modal-btn">
+                  {copy.cancel}
+                </button>
+                <button type="submit" id="media-modal-save-btn" class="media-modal-btn media-modal-btn--primary">
+                  {copy.save}
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+      </section>
+
+      <section id="media-modal-ai-section" class="media-modal-section">
+        <div class="media-modal-section-head">
+          <h3 class="media-modal-section-title font-serif">{copy.aiReview}</h3>
+          <span class="media-modal-ai-pill">AI</span>
+        </div>
+        <p id="media-modal-ai-note" class="media-modal-ai-note"></p>
+      </section>
+
+      <section id="media-modal-community-section" class="media-modal-section">
+        <h3 class="media-modal-section-title font-serif">{copy.communitySection}</h3>
+        <p id="media-modal-community-summary" class="media-modal-community-summary" hidden></p>
+        <div id="media-modal-quotes" class="media-modal-quotes"></div>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<script>
+interface MediaQuote {
+  author: string
+  text: string
+  rating?: string
+}
+
+interface MediaCommunity {
+  source: string
+  score: string
+  summary?: string
+  quotes: MediaQuote[]
+}
+
+interface MediaDetail {
+  id: string
+  kind: 'game' | 'book' | 'movie'
+  kindLabel: string
+  title: string
+  subtitle?: string
+  origin?: string
+  releaseDate?: string
+  meta?: string
+  cover: string
+  coverAlt: string
+  rating: number
+  status?: string
+  note: string
+  aiNote: string
+  community?: MediaCommunity
+}
+
+let disposeMediaModal = () => {}
+
+function renderStars(container: HTMLElement, rating: number) {
+  container.textContent = ''
+  const svgNS = 'http://www.w3.org/2000/svg'
+  const starPath = 'M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.51L12 17.16l-5.84 3.07 1.11-6.51-4.72-4.6 6.53-.95L12 2.25z'
+  const halfPath = 'M12 2.25L9.08 8.17l-6.53.95 4.72 4.6-1.11 6.51L12 17.16V2.25z'
+
+  for (let i = 1; i <= 5; i++) {
+    const svg = document.createElementNS(svgNS, 'svg')
+    svg.setAttribute('width', '14')
+    svg.setAttribute('height', '14')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('aria-hidden', 'true')
+
+    if (rating >= i) {
+      svg.classList.add('media-modal-star', 'media-modal-star--full')
+      const path = document.createElementNS(svgNS, 'path')
+      path.setAttribute('fill', 'currentColor')
+      path.setAttribute('d', starPath)
+      svg.appendChild(path)
+    }
+    else if (rating >= i - 0.5) {
+      svg.classList.add('media-modal-star', 'media-modal-star--half')
+      const outline = document.createElementNS(svgNS, 'path')
+      outline.setAttribute('fill', 'none')
+      outline.setAttribute('stroke', 'currentColor')
+      outline.setAttribute('stroke-width', '1.8')
+      outline.setAttribute('stroke-linejoin', 'round')
+      outline.setAttribute('d', starPath)
+      const half = document.createElementNS(svgNS, 'path')
+      half.setAttribute('fill', 'currentColor')
+      half.setAttribute('d', halfPath)
+      svg.append(outline, half)
+    }
+    else {
+      svg.classList.add('media-modal-star', 'media-modal-star--empty')
+      const outline = document.createElementNS(svgNS, 'path')
+      outline.setAttribute('fill', 'none')
+      outline.setAttribute('stroke', 'currentColor')
+      outline.setAttribute('stroke-width', '1.8')
+      outline.setAttribute('stroke-linejoin', 'round')
+      outline.setAttribute('d', starPath)
+      svg.appendChild(outline)
+    }
+
+    container.appendChild(svg)
+  }
+}
+
+function initMediaModal() {
+  disposeMediaModal()
+
+  const dialog = document.querySelector<HTMLDialogElement>('#media-detail-dialog')
+  const dataEl = document.querySelector<HTMLScriptElement>('#media-modal-data')
+  if (!dialog || !dataEl?.textContent)
+    return
+
+  let items: MediaDetail[] = []
+  try {
+    items = JSON.parse(dataEl.textContent) as MediaDetail[]
+  }
+  catch {
+    return
+  }
+
+  const itemMap = new Map(items.map(item => [item.id, item]))
+  const closeBtn = dialog.querySelector<HTMLButtonElement>('#media-modal-close')
+  const coverImg = dialog.querySelector<HTMLImageElement>('#media-modal-cover-img')
+  const kindLabelEl = dialog.querySelector<HTMLElement>('#media-modal-kind-label')
+  const statusEl = dialog.querySelector<HTMLElement>('#media-modal-status')
+  const titleEl = dialog.querySelector<HTMLElement>('#media-modal-title')
+  const subtitleEl = dialog.querySelector<HTMLElement>('#media-modal-subtitle')
+  const metaEl = dialog.querySelector<HTMLElement>('#media-modal-meta')
+  const factsEl = dialog.querySelector<HTMLElement>('#media-modal-facts')
+  const originRowEl = dialog.querySelector<HTMLElement>('#media-modal-origin-row')
+  const originLabelEl = dialog.querySelector<HTMLElement>('#media-modal-origin-label')
+  const originValueEl = dialog.querySelector<HTMLElement>('#media-modal-origin-value')
+  const dateRowEl = dialog.querySelector<HTMLElement>('#media-modal-date-row')
+  const dateLabelEl = dialog.querySelector<HTMLElement>('#media-modal-date-label')
+  const dateValueEl = dialog.querySelector<HTMLElement>('#media-modal-date-value')
+  const starsEl = dialog.querySelector<HTMLElement>('#media-modal-stars')
+  const myScoreEl = dialog.querySelector<HTMLElement>('#media-modal-my-score')
+  const communityScoreCard = dialog.querySelector<HTMLElement>('#media-modal-community-score-card')
+  const communitySourceEl = dialog.querySelector<HTMLElement>('#media-modal-community-source')
+  const communityScoreEl = dialog.querySelector<HTMLElement>('#media-modal-community-score')
+  const noteEl = dialog.querySelector<HTMLElement>('#media-modal-note')
+  const noteEmptyEl = dialog.querySelector<HTMLElement>('#media-modal-note-empty')
+  const aiNoteEl = dialog.querySelector<HTMLElement>('#media-modal-ai-note')
+  const communitySummaryEl = dialog.querySelector<HTMLElement>('#media-modal-community-summary')
+  const quotesEl = dialog.querySelector<HTMLElement>('#media-modal-quotes')
+
+  if (
+    !closeBtn
+    || !coverImg
+    || !kindLabelEl
+    || !statusEl
+    || !titleEl
+    || !subtitleEl
+    || !metaEl
+    || !factsEl
+    || !originRowEl
+    || !originLabelEl
+    || !originValueEl
+    || !dateRowEl
+    || !dateLabelEl
+    || !dateValueEl
+    || !starsEl
+    || !myScoreEl
+    || !communityScoreCard
+    || !communitySourceEl
+    || !communityScoreEl
+    || !noteEl
+    || !noteEmptyEl
+    || !aiNoteEl
+    || !communitySummaryEl
+    || !quotesEl
+  ) {
+    return
+  }
+
+  const controller = new AbortController()
+  const { signal } = controller
+  let previouslyFocused: HTMLElement | null = null
+  let activeItem: MediaDetail | null = null
+
+  function renderNoteDisplay(item: MediaDetail) {
+    if (item.note.trim()) {
+      noteEl!.textContent = item.note
+      noteEl!.hidden = false
+      noteEmptyEl!.hidden = true
+    }
+    else {
+      noteEl!.textContent = ''
+      noteEl!.hidden = true
+      noteEmptyEl!.hidden = false
+    }
+
+    if (item.status) {
+      statusEl!.textContent = item.status
+      statusEl!.hidden = false
+    }
+    else {
+      statusEl!.hidden = true
+    }
+
+    renderStars(starsEl!, item.rating)
+    myScoreEl!.textContent = `${item.rating.toFixed(1)} / 5`
+  }
+
+  let hideDevEditor = () => {}
+
+  if (import.meta.env.DEV) {
+    const editBtn = dialog.querySelector<HTMLButtonElement>('#media-modal-edit-btn')
+    const editorForm = dialog.querySelector<HTMLFormElement>('#media-modal-editor')
+    const noteInput = dialog.querySelector<HTMLTextAreaElement>('#media-modal-note-input')
+    const ratingInput = dialog.querySelector<HTMLInputElement>('#media-modal-rating-input')
+    const statusInput = dialog.querySelector<HTMLInputElement>('#media-modal-status-input')
+    const cancelBtn = dialog.querySelector<HTMLButtonElement>('#media-modal-cancel-btn')
+    const saveBtn = dialog.querySelector<HTMLButtonElement>('#media-modal-save-btn')
+    const feedbackEl = dialog.querySelector<HTMLElement>('#media-modal-save-feedback')
+
+    if (editBtn && editorForm && noteInput && ratingInput && statusInput && cancelBtn && saveBtn && feedbackEl) {
+      const showEditor = () => {
+        if (!activeItem)
+          return
+        noteInput.value = activeItem.note
+        ratingInput.value = String(activeItem.rating)
+        statusInput.value = activeItem.status ?? ''
+        feedbackEl.textContent = ''
+        feedbackEl.dataset.state = ''
+        editorForm.hidden = false
+        noteEl.hidden = true
+        noteEmptyEl.hidden = true
+        editBtn.hidden = true
+        noteInput.focus()
+      }
+
+      hideDevEditor = () => {
+        editorForm.hidden = true
+        editBtn.hidden = false
+        feedbackEl.textContent = ''
+        if (activeItem)
+          renderNoteDisplay(activeItem)
+      }
+
+      editBtn.addEventListener('click', showEditor, { signal })
+      cancelBtn.addEventListener('click', hideDevEditor, { signal })
+
+      noteInput.addEventListener('keydown', (event) => {
+        if ((event.metaKey || event.ctrlKey) && (event.key === 'Enter' || event.key.toLowerCase() === 's')) {
+          event.preventDefault()
+          editorForm.requestSubmit()
+        }
+      }, { signal })
+
+      editorForm.addEventListener('submit', async (event) => {
+        event.preventDefault()
+        if (!activeItem)
+          return
+
+        const nextNote = noteInput.value.trim()
+        const nextStatus = statusInput.value.trim()
+        const rawRating = Number(ratingInput.value)
+        const nextRating = Number.isFinite(rawRating)
+          ? Math.max(0, Math.min(5, Math.round(rawRating * 2) / 2))
+          : activeItem.rating
+        const locale = dialog.dataset.locale ?? 'zh-CN'
+
+        saveBtn.disabled = true
+        saveBtn.textContent = dialog.dataset.savingLabel ?? '保存中…'
+        feedbackEl.textContent = ''
+
+        try {
+          const response = await fetch('/__dev/media-note', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: activeItem.id,
+              locale,
+              note: nextNote,
+              rating: nextRating,
+              status: nextStatus,
+            }),
+          })
+          const result = await response.json() as { ok?: boolean, error?: string }
+          if (!response.ok || !result.ok)
+            throw new Error(result.error || `HTTP ${response.status}`)
+
+          activeItem.note = nextNote
+          activeItem.rating = nextRating
+          activeItem.status = nextStatus || undefined
+
+          const cardEl = document.querySelector<HTMLElement>(`[data-media-card="${activeItem.id}"]`)
+          if (cardEl) {
+            const cardNoteEl = cardEl.querySelector<HTMLElement>('[data-media-card-note]')
+            const cardBadgeEl = cardEl.querySelector<HTMLElement>('.media-card-note-badge')
+            const cardScoreEl = cardEl.querySelector<HTMLElement>('.media-card-score')
+            const cardStatusEl = cardEl.querySelector<HTMLElement>('.media-card-status')
+            if (cardNoteEl)
+              cardNoteEl.textContent = nextNote || activeItem.aiNote
+            if (cardBadgeEl)
+              cardBadgeEl.hidden = Boolean(nextNote)
+            if (cardScoreEl)
+              cardScoreEl.textContent = nextRating.toFixed(1)
+            if (cardStatusEl && nextStatus)
+              cardStatusEl.textContent = nextStatus
+          }
+
+          feedbackEl.textContent = dialog.dataset.savedLabel ?? '已保存'
+          feedbackEl.dataset.state = 'ok'
+          editorForm.hidden = true
+          editBtn.hidden = false
+          renderNoteDisplay(activeItem)
+        }
+        catch (error) {
+          feedbackEl.textContent = error instanceof Error ? error.message : '保存失败'
+          feedbackEl.dataset.state = 'error'
+        }
+        finally {
+          saveBtn.disabled = false
+          saveBtn.textContent = dialog.dataset.saveLabel ?? '保存到原文件'
+        }
+      }, { signal })
+    }
+  }
+
+  function openModal(item: MediaDetail, trigger: HTMLElement) {
+    previouslyFocused = trigger
+    activeItem = item
+    hideDevEditor()
+
+    dialog!.dataset.kind = item.kind
+    coverImg!.src = item.cover
+    coverImg!.alt = item.coverAlt
+    kindLabelEl!.textContent = item.kindLabel
+    titleEl!.textContent = item.title
+
+    if (item.subtitle) {
+      subtitleEl!.textContent = item.subtitle
+      subtitleEl!.hidden = false
+    }
+    else {
+      subtitleEl!.hidden = true
+    }
+
+    if (item.meta) {
+      metaEl!.textContent = item.meta
+      metaEl!.hidden = false
+    }
+    else {
+      metaEl!.hidden = true
+    }
+
+    const locale = dialog!.dataset.locale ?? 'zh-CN'
+    const factLabels = locale === 'zh-CN'
+      ? {
+          book: { origin: '国家/地区', date: '出版日期' },
+          game: { origin: '制作国家', date: '发售日期' },
+          movie: { origin: '制片国家', date: '上映日期' },
+        }
+      : {
+          book: { origin: 'Country', date: 'Published' },
+          game: { origin: 'Country', date: 'Released' },
+          movie: { origin: 'Country', date: 'Released' },
+        }
+    const labels = factLabels[item.kind]
+
+    if (item.origin) {
+      originLabelEl!.textContent = labels.origin
+      originValueEl!.textContent = item.origin
+      originRowEl!.hidden = false
+    }
+    else {
+      originRowEl!.hidden = true
+    }
+
+    if (item.releaseDate) {
+      dateLabelEl!.textContent = labels.date
+      dateValueEl!.textContent = item.releaseDate
+      dateRowEl!.hidden = false
+    }
+    else {
+      dateRowEl!.hidden = true
+    }
+
+    factsEl!.hidden = !item.origin && !item.releaseDate
+
+    renderNoteDisplay(item)
+    aiNoteEl!.textContent = item.aiNote
+
+    quotesEl!.textContent = ''
+    if (item.community) {
+      communitySourceEl!.textContent = item.community.source
+      communityScoreEl!.textContent = item.community.score
+      communityScoreCard!.hidden = false
+
+      if (item.community.summary) {
+        communitySummaryEl!.textContent = item.community.summary
+        communitySummaryEl!.hidden = false
+      }
+      else {
+        communitySummaryEl!.hidden = true
+      }
+
+      for (const quote of item.community.quotes) {
+        const blockquote = document.createElement('blockquote')
+        blockquote.className = 'media-modal-quote'
+
+        const textP = document.createElement('p')
+        textP.className = 'media-modal-quote-text'
+        textP.textContent = quote.text
+
+        const footer = document.createElement('footer')
+        footer.className = 'media-modal-quote-footer'
+
+        const authorSpan = document.createElement('span')
+        authorSpan.className = 'media-modal-quote-author'
+        authorSpan.textContent = `— ${quote.author}`
+        footer.appendChild(authorSpan)
+
+        if (quote.rating) {
+          const ratingSpan = document.createElement('span')
+          ratingSpan.className = 'media-modal-quote-rating'
+          ratingSpan.textContent = quote.rating
+          footer.appendChild(ratingSpan)
+        }
+
+        blockquote.append(textP, footer)
+        quotesEl!.appendChild(blockquote)
+      }
+    }
+    else {
+      communityScoreCard!.hidden = true
+      communitySummaryEl!.hidden = true
+      const emptyP = document.createElement('p')
+      emptyP.className = 'media-modal-empty'
+      emptyP.textContent = dialog!.dataset.noCommunity ?? ''
+      quotesEl!.appendChild(emptyP)
+    }
+
+    if (!dialog!.open) {
+      dialog!.showModal()
+      document.documentElement.style.overflow = 'hidden'
+    }
+  }
+
+  function closeModal() {
+    if (dialog!.open)
+      dialog!.close()
+  }
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement | null
+    const trigger = target?.closest<HTMLElement>('[data-media-trigger]')
+    if (!trigger)
+      return
+    const id = trigger.dataset.mediaTrigger
+    if (!id)
+      return
+    const item = itemMap.get(id)
+    if (!item)
+      return
+    openModal(item, trigger)
+  }, { signal })
+
+  closeBtn.addEventListener('click', closeModal, { signal })
+
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog)
+      closeModal()
+  }, { signal })
+
+  dialog.addEventListener('close', () => {
+    hideDevEditor()
+    document.documentElement.style.overflow = ''
+    if (previouslyFocused && previouslyFocused.isConnected) {
+      previouslyFocused.focus()
+    }
+    previouslyFocused = null
+  }, { signal })
+
+  disposeMediaModal = () => {
+    controller.abort()
+    if (dialog.open)
+      dialog.close()
+    document.documentElement.style.overflow = ''
+  }
+}
+
+initMediaModal()
+document.addEventListener('astro:page-load', initMediaModal)
+document.addEventListener('astro:before-swap', () => disposeMediaModal())
+</script>
+
+<style>
+  .media-modal {
+    --media-accent: 64 118 82;
+
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    width: min(calc(100vw - 2rem), 660px);
+    max-width: none;
+    max-height: min(86dvh, 780px);
+    border: 1px solid rgb(var(--color-border-card) / 0.9);
+    border-radius: 16px;
+    background-color: rgb(var(--color-bg-card));
+    color: rgb(var(--color-text-main));
+    box-shadow:
+      0 24px 60px -12px rgba(0, 0, 0, 0.22),
+      0 4px 16px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+    transition:
+      opacity 220ms cubic-bezier(0.165, 0.84, 0.44, 1),
+      transform 220ms cubic-bezier(0.165, 0.84, 0.44, 1),
+      overlay 220ms allow-discrete,
+      display 220ms allow-discrete;
+  }
+
+  .media-modal[data-kind='book'] {
+    --media-accent: 66 91 197;
+  }
+
+  .media-modal[data-kind='movie'] {
+    --media-accent: 124 92 214;
+  }
+
+  :global(html.dark) .media-modal {
+    --media-accent: 166 227 161;
+    box-shadow:
+      0 28px 70px -12px rgb(11 11 18 / 0.72),
+      0 4px 18px rgb(11 11 18 / 0.45);
+  }
+
+  :global(html.dark) .media-modal[data-kind='book'] {
+    --media-accent: 137 180 250;
+  }
+
+  :global(html.dark) .media-modal[data-kind='movie'] {
+    --media-accent: 203 166 247;
+  }
+
+  .media-modal[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    .media-modal[open] {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+  }
+
+  .media-modal::backdrop {
+    background-color: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: opacity 220ms ease;
+  }
+
+  :global(html.dark) .media-modal::backdrop {
+    background-color: rgba(11, 11, 18, 0.68);
+  }
+
+  .media-modal-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    max-height: min(86dvh, 780px);
+    overflow-y: auto;
+    padding: 1.5rem 1.6rem 1.65rem;
+    gap: 1.3rem;
+  }
+
+  .media-modal-close {
+    position: absolute;
+    top: 0.9rem;
+    right: 0.9rem;
+    z-index: 2;
+    width: 2.5rem;
+    height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1px solid rgb(var(--color-border-card) / 0.85);
+    background-color: rgb(var(--color-bg-main));
+    color: rgb(var(--color-text-muted));
+    cursor: pointer;
+    transition:
+      color 150ms ease,
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .media-modal-close:hover {
+    color: rgb(var(--color-text-main));
+    border-color: rgb(var(--color-border-main) / 0.45);
+    background-color: rgb(var(--color-bg-muted));
+  }
+
+  .media-modal-close:focus-visible {
+    outline: 2px solid rgb(var(--color-brand));
+    outline-offset: 2px;
+  }
+
+  .media-modal-hero {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.25rem;
+    padding-right: 2.5rem;
+  }
+
+  .media-modal-cover {
+    flex-shrink: 0;
+    width: 7rem;
+    aspect-ratio: 2 / 3;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid rgb(var(--color-border-card) / 0.75);
+    background-color: rgb(var(--color-bg-muted));
+    box-shadow:
+      0 8px 20px -4px rgba(0, 0, 0, 0.16),
+      0 2px 6px rgba(0, 0, 0, 0.08);
+  }
+
+  :global(html.dark) .media-modal-cover {
+    box-shadow:
+      0 10px 24px -4px rgb(11 11 18 / 0.65),
+      0 2px 6px rgb(11 11 18 / 0.4);
+  }
+
+  .media-modal-cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0;
+  }
+
+  :global(html.dark) .media-modal-cover img {
+    filter: brightness(0.94);
+  }
+
+  .media-modal-head {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .media-modal-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .media-modal-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgb(var(--color-text-muted));
+  }
+
+  .media-modal-dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 9999px;
+    background-color: rgb(var(--media-accent));
+  }
+
+  .media-modal-status {
+    display: inline-block;
+    padding: 0.08rem 0.45rem;
+    border-radius: 0.3rem;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: rgb(var(--color-text-muted));
+    background-color: rgb(var(--color-text-main) / 0.06);
+  }
+
+  :global(html.dark) .media-modal-status {
+    background-color: rgb(186 194 222 / 0.12);
+  }
+
+  .media-modal-title {
+    margin: 0.1rem 0 0;
+    font-size: 1.45rem;
+    font-weight: 600;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+    color: rgb(var(--color-text-main));
+  }
+
+  .media-modal-subtitle {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: rgb(var(--color-text-muted));
+  }
+
+  .media-modal-meta {
+    margin: 0.08rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: rgb(var(--color-text-muted));
+  }
+
+  .media-modal-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 1rem;
+    margin: 0.25rem 0 0;
+    padding: 0;
+  }
+
+  .media-modal-fact {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .media-modal-fact dt {
+    margin: 0;
+    color: rgb(var(--color-text-muted));
+  }
+
+  .media-modal-fact dd {
+    margin: 0;
+    font-weight: 500;
+    color: rgb(var(--color-text-main));
+  }
+
+  .media-modal-fact-date {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .media-modal-scores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.55rem;
+  }
+
+  .media-modal-score-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.48rem 0.72rem;
+    border-radius: 10px;
+    border: 1px solid rgb(var(--color-border-card) / 0.75);
+    background-color: rgb(var(--color-bg-main));
+  }
+
+  .media-modal-score-label {
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: rgb(var(--color-text-muted));
+  }
+
+  .media-modal-score-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .media-modal-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.08rem;
+    color: #d98a1b;
+  }
+
+  :global(html.dark) .media-modal-stars {
+    color: #f5c25b;
+  }
+
+  :global(.media-modal-star--empty) {
+    color: rgb(var(--color-text-muted) / 0.35);
+  }
+
+  .media-modal-score-num {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: rgb(var(--color-text-main));
+  }
+
+  .media-modal-score-num--community {
+    color: rgb(var(--media-accent));
+  }
+
+  .media-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding-top: 1.1rem;
+    border-top: 1px dashed rgb(var(--color-border-card) / 0.75);
+  }
+
+  .media-modal-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.48rem;
+  }
+
+  .media-modal-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .media-modal-section-title {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: rgb(var(--color-text-main));
+  }
+
+  .media-modal-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.22rem 0.58rem;
+    border-radius: 9999px;
+    border: 1px dashed rgb(var(--color-border-card));
+    background-color: rgb(var(--color-bg-main));
+    color: rgb(var(--color-text-muted));
+    font-size: 0.74rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      color 150ms ease,
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .media-modal-edit-btn:hover {
+    color: rgb(var(--color-brand));
+    border-color: rgb(var(--color-brand) / 0.6);
+    background-color: rgb(var(--color-brand) / 0.06);
+  }
+
+  .media-modal-edit-btn:focus-visible {
+    outline: 2px solid rgb(var(--color-brand));
+    outline-offset: 2px;
+  }
+
+  .media-modal-review {
+    margin: 0;
+    font-size: 0.93rem;
+    line-height: 1.78;
+    color: rgb(var(--color-text-p));
+    white-space: pre-wrap;
+  }
+
+  .media-modal-note-empty {
+    margin: 0;
+    padding: 0.75rem 0.95rem;
+    border-radius: 10px;
+    border: 1px dashed rgb(var(--color-border-card) / 0.85);
+    background-color: rgb(var(--color-bg-main) / 0.6);
+    font-size: 0.84rem;
+    line-height: 1.6;
+    color: rgb(var(--color-text-muted));
+  }
+
+  .media-modal-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.85rem;
+    border-radius: 12px;
+    border: 1px solid rgb(var(--color-border-card) / 0.9);
+    background-color: rgb(var(--color-bg-main));
+  }
+
+  .media-modal-textarea,
+  .media-modal-input {
+    width: 100%;
+    padding: 0.55rem 0.72rem;
+    border-radius: 8px;
+    border: 1px solid rgb(var(--color-border-card) / 0.95);
+    background-color: rgb(var(--color-bg-card));
+    color: rgb(var(--color-text-main));
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    line-height: 1.6;
+  }
+
+  .media-modal-textarea {
+    resize: vertical;
+    min-height: 5.5rem;
+  }
+
+  .media-modal-textarea:focus,
+  .media-modal-input:focus {
+    outline: 2px solid rgb(var(--color-brand) / 0.55);
+    outline-offset: 1px;
+    border-color: rgb(var(--color-brand));
+  }
+
+  .media-modal-editor-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .media-modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: rgb(var(--color-text-muted));
+  }
+
+  .media-modal-field--grow {
+    flex: 1;
+    min-width: 10rem;
+  }
+
+  .media-modal-input--short {
+    width: 6.5rem;
+    font-family: var(--font-mono);
+  }
+
+  .media-modal-editor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.1rem;
+  }
+
+  .media-modal-feedback {
+    font-size: 0.76rem;
+    color: rgb(var(--color-text-muted));
+  }
+
+  .media-modal-feedback[data-state='ok'] {
+    color: rgb(22 163 74);
+  }
+
+  :global(html.dark) .media-modal-feedback[data-state='ok'] {
+    color: rgb(166 227 161);
+  }
+
+  .media-modal-feedback[data-state='error'] {
+    color: rgb(220 38 38);
+  }
+
+  :global(html.dark) .media-modal-feedback[data-state='error'] {
+    color: rgb(243 139 168);
+  }
+
+  .media-modal-editor-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-left: auto;
+  }
+
+  .media-modal-btn {
+    padding: 0.36rem 0.8rem;
+    border-radius: 9999px;
+    border: 1px solid rgb(var(--color-border-card));
+    background-color: rgb(var(--color-bg-card));
+    color: rgb(var(--color-text-main));
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      opacity 150ms ease;
+  }
+
+  .media-modal-btn:hover:not(:disabled) {
+    background-color: rgb(var(--color-bg-muted));
+  }
+
+  .media-modal-btn--primary {
+    border-color: rgb(var(--color-brand));
+    background-color: rgb(var(--color-brand));
+    color: #fff;
+  }
+
+  :global(html.dark) .media-modal-btn--primary {
+    color: #181825;
+  }
+
+  .media-modal-btn--primary:hover:not(:disabled) {
+    opacity: 0.9;
+    background-color: rgb(var(--color-brand));
+  }
+
+  .media-modal-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .media-modal-ai-pill {
+    padding: 0.04rem 0.38rem;
+    border-radius: 0.28rem;
+    border: 1px solid rgb(var(--color-border-card) / 0.85);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: rgb(var(--color-text-muted));
+    background-color: rgb(var(--color-bg-main));
+  }
+
+  .media-modal-ai-note {
+    margin: 0;
+    padding: 0.72rem 0.9rem;
+    border-radius: 10px;
+    border: 1px solid rgb(var(--color-border-card) / 0.65);
+    background-color: rgb(var(--color-bg-main));
+    font-size: 0.86rem;
+    line-height: 1.72;
+    color: rgb(var(--color-text-p));
+  }
+
+  .media-modal-community-summary {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.65;
+    color: rgb(var(--color-text-muted));
+  }
+
+  .media-modal-quotes {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-top: 0.1rem;
+  }
+
+  :global(.media-modal-quote) {
+    margin: 0;
+    padding: 0.8rem 0.95rem;
+    border-radius: 10px;
+    border: 1px solid rgb(var(--color-border-card) / 0.65);
+    border-left: 3px solid rgb(var(--media-accent) / 0.65);
+    background-color: rgb(var(--color-bg-main));
+  }
+
+  :global(.media-modal-quote-text) {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.7;
+    color: rgb(var(--color-text-p));
+  }
+
+  :global(.media-modal-quote-footer) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    font-size: 0.74rem;
+    color: rgb(var(--color-text-muted));
+  }
+
+  :global(.media-modal-quote-rating) {
+    padding: 0.05rem 0.38rem;
+    border-radius: 0.25rem;
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: rgb(var(--media-accent));
+    background-color: rgb(var(--media-accent) / 0.1);
+  }
+
+  :global(.media-modal-empty) {
+    margin: 0;
+    font-size: 0.85rem;
+    color: rgb(var(--color-text-muted));
+  }
+
+  @media (max-width: 639px) {
+    .media-modal-panel {
+      padding: 1.15rem 1.1rem 1.3rem;
+      gap: 1.05rem;
+    }
+
+    .media-modal-hero {
+      gap: 0.9rem;
+      padding-right: 2.2rem;
+    }
+
+    .media-modal-cover {
+      width: 5.2rem;
+    }
+
+    .media-modal-title {
+      font-size: 1.2rem;
+    }
+
+    .media-modal-close {
+      top: 0.65rem;
+      right: 0.65rem;
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
+</style>
