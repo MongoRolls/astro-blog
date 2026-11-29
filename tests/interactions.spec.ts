@@ -193,6 +193,7 @@ test('friends and reading page displays both message card sections without overf
     ['/', 'main h1'],
     ['/post/', 'main h2.section-title'],
     ['/blog/', 'main h2.section-title'],
+    ['/media/', 'main h2.section-title'],
     ['/friends/', 'main h2.section-title'],
     ['/about/', 'main h2#about-me'],
   ] as const) {
@@ -235,14 +236,44 @@ test('about page displays now updates, book and game media cards, and heading an
 
     const bookCards = page.locator('section[aria-labelledby="about-me-books"] .media-card')
     await expect(bookCards).toHaveCount(2)
-    await expect(bookCards.locator('.media-card-badge')).toHaveText(['Book', 'Book'])
+    await expect(bookCards.locator('.media-card-kind')).toHaveText(['Book', 'Book'])
     await expect(bookCards.locator('.media-card-title')).toHaveText(expectedBooks)
 
     const gameCards = page.locator('section[aria-labelledby="about-me-games"] .media-card')
     await expect(gameCards).toHaveCount(2)
-    await expect(gameCards.locator('.media-card-badge')).toHaveText(['Game', 'Game'])
+    await expect(gameCards.locator('.media-card-kind')).toHaveText(['Game', 'Game'])
     await expect(gameCards.locator('.media-card-title')).toHaveText(expectedGames)
     await expect(gameCards.locator('.media-card-link').first()).toHaveAttribute('href', /^https:\/\/store\.steampowered\.com\/app\//)
+
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 812 }]) {
+      await page.setViewportSize(viewport)
+      const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+      expect(hasHorizontalOverflow).toBe(false)
+    }
+  }
+})
+
+test('media page is accessible from nav, opens detail modal, and avoids overflow', async ({ page }) => {
+  for (const { path, booksHeading, showsHeading, gamesHeading } of [
+    { path: '/media/', booksHeading: '书', showsHeading: '影', gamesHeading: '游' },
+    { path: '/en/media/', booksHeading: 'Books', showsHeading: 'Shows & Movies', gamesHeading: 'Games' },
+  ]) {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(path)
+    await expect(page.locator('nav.toc')).toHaveCount(0)
+    await expect(page.locator('main h1.sr-only')).toHaveCount(1)
+    await expect(page.getByRole('heading', { level: 2, name: booksHeading })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: showsHeading })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: gamesHeading })).toBeVisible()
+    await expect(page.locator('nav .nav-link[href$="/media/"]')).toBeVisible()
+
+    const trigger = page.locator('[data-media-trigger="yes-minister"]')
+    await trigger.click()
+    const dialog = page.locator('#media-detail-dialog')
+    await expect(dialog).toBeVisible()
+    await expect(page.locator('#media-modal-date-value')).toHaveText('1980-02-25')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
 
     for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 812 }]) {
       await page.setViewportSize(viewport)

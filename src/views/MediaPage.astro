@@ -1,0 +1,124 @@
+---
+import type { Locale } from '../i18n/config'
+import MediaCard from '../components/MediaCard.astro'
+import MediaModal from '../components/MediaModal.astro'
+import { mediaBooks, mediaGames, mediaShows } from '../data/media'
+import { defaultLocale } from '../i18n/config'
+import BaseLayout from '../layouts/BaseLayout.astro'
+
+type Props = { locale?: Locale }
+const { locale = defaultLocale } = Astro.props
+
+const title = locale === 'zh-CN' ? '书影游' : 'Media'
+const description = locale === 'zh-CN'
+  ? '记录读过的书、看过的影视动画与玩过的游戏，点击卡片可查看个人评分、短评与社区口碑。'
+  : 'Books I have read, shows and movies I have watched, and games I have played—click any card for ratings and notes.'
+
+const sections = [
+  {
+    id: 'media-books',
+    emoji: '📚',
+    title: locale === 'zh-CN' ? '书' : 'Books',
+    desc: locale === 'zh-CN' ? '最近读过和翻过的书，点击卡片查看完整评语' : 'Books read recently—click any card for full notes',
+    items: mediaBooks,
+  },
+  {
+    id: 'media-shows',
+    emoji: '🎬',
+    title: locale === 'zh-CN' ? '影' : 'Shows & Movies',
+    desc: locale === 'zh-CN' ? '喜欢的动画、剧集与老电影' : 'Favorite anime, series, and classic films',
+    items: mediaShows,
+  },
+  {
+    id: 'media-games',
+    emoji: '🎮',
+    title: locale === 'zh-CN' ? '游' : 'Games',
+    desc: locale === 'zh-CN' ? '沉迷过的单机、肉鸽与联机游戏' : 'Single-player, roguelike, and co-op games',
+    items: mediaGames,
+  },
+] as const
+
+const allItems = [...mediaBooks, ...mediaShows, ...mediaGames]
+---
+
+<BaseLayout
+  locale={locale}
+  title={title}
+  description={description}
+>
+  <article data-pagefind-body class="media-page" aria-labelledby="media-page-title">
+    <h1 id="media-page-title" class="sr-only" data-pagefind-meta="title">{title}</h1>
+
+    {sections.map((section, index) => (
+      <section class:list={['media-section', { 'media-section--next': index > 0 }]} aria-labelledby={section.id}>
+        <div class="section-head">
+          <div class="section-title-row">
+            <h2 id={section.id} class="section-title font-serif">
+              <span class="media-section-emoji" aria-hidden="true">{section.emoji}</span>
+              <span>{section.title}</span>
+            </h2>
+            <span class="section-count">{section.items.length}</span>
+          </div>
+          <p class="section-desc">{section.desc}</p>
+        </div>
+
+        <div class="media-grid">
+          {section.items.map(item => (
+            <MediaCard
+              title={item.title[locale]}
+              cover={item.cover}
+              coverAlt={item.coverAlt[locale]}
+              kind={item.kind}
+              kindLabel={item.kindLabel?.[locale]}
+              rating={item.rating}
+              status={item.status?.[locale]}
+              note={item.note[locale] || item.aiNote[locale]}
+              noteBadge={!item.note[locale] ? 'AI' : undefined}
+              modalId={item.id}
+              locale={locale}
+            />
+          ))}
+        </div>
+      </section>
+    ))}
+  </article>
+
+  <MediaModal items={allItems} locale={locale} />
+</BaseLayout>
+
+<style>
+  .media-page {
+    width: 100%;
+    padding-bottom: 1.5rem;
+  }
+
+  .media-section {
+    scroll-margin-top: 6rem;
+  }
+
+  .media-section--next {
+    margin-top: 2.35rem;
+  }
+
+  .media-section-emoji {
+    margin-right: 0.32rem;
+    font-size: 0.92em;
+  }
+
+  .media-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  @media (max-width: 639px) {
+    .media-section--next {
+      margin-top: 1.9rem;
+    }
+
+    .media-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.8rem;
+    }
+  }
+</style>

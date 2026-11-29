@@ -136,6 +136,7 @@ export function getSiteConfig(locale: Locale): SiteConfig {
     headerNavLinks: [
       { text: t.nav.post, href: localizedPath(locale, '/post/') },
       { text: t.nav.blog, href: localizedPath(locale, '/blog/') },
+      { text: t.nav.media, href: localizedPath(locale, '/media/') },
       { text: t.nav.friends, href: localizedPath(locale, '/friends/') },
       { text: t.nav.about, href: localizedPath(locale, '/about/') },
     ],

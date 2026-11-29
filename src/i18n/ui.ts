@@ -5,6 +5,7 @@ const messages = {
     nav: {
       post: '文章',
       blog: '博客',
+      media: '书影游',
       friends: '友链',
       about: '关于',
       home: '返回首页',
@@ -67,6 +68,7 @@ const messages = {
     nav: {
       post: 'Posts',
       blog: 'Blog',
+      media: 'Media',
       friends: 'Friends',
       about: 'About',
       home: 'Back to home',
