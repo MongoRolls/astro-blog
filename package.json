@@ -51,6 +51,7 @@
     "@tailwindcss/typography": "^0.5.20",
     "eslint": "^10.15.0",
     "eslint-plugin-astro": "^3.2.2",
+    "parse5": "^8.1.1",
     "request-filtering-agent": "^3.3.1",
     "rollup-plugin-visualizer": "^7.3.0"
   }

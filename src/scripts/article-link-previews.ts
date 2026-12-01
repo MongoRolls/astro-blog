@@ -1,4 +1,4 @@
-import { placeCitation } from '../utils/citation-card.mjs'
+import { citationSummary, placeCitation } from '../utils/citation-card.mjs'
 
 class ArticleLinkPreviews extends HTMLElement {
   private events?: AbortController
@@ -18,7 +18,7 @@ class ArticleLinkPreviews extends HTMLElement {
     const globe = card.querySelector<SVGElement>('.citation-mark svg')!
     const open = card.querySelector<HTMLAnchorElement>('.citation-open')!
     const covers = new Map(Array.from(media.querySelectorAll<HTMLImageElement>('[data-cover]'), img => [img.dataset.cover, img]))
-    const previews: Record<string, { title?: string, summary?: string }> = JSON.parse(card.dataset.previews!)
+    const previews: Record<string, { title?: string, summary?: string, sourceSummary?: string }> = JSON.parse(card.dataset.previews!)
     const site = new URL(this.dataset.site!)
     const { signal } = this.events = new AbortController()
     const canHover = matchMedia('(any-hover: hover)')
@@ -76,6 +76,25 @@ class ArticleLinkPreviews extends HTMLElement {
       card.style.maxHeight = `${placement.maxHeight}px`
     }
 
+    function articleContext(link: HTMLAnchorElement) {
+      const parent = link.parentElement
+      if (!parent?.matches('p, li') || parent.querySelectorAll('a').length !== 1)
+        return
+      const label = link.textContent?.trim()
+      const text = parent.textContent?.trim()
+      if (!label || !text)
+        return
+      if (text.startsWith(label) && text !== label)
+        return text.slice(label.length).replace(/^[\s:：—–-]+/u, '')
+      // 工具清单会按「同名小标题 / 简介 / 单独的链接」排版。
+      const previous = parent.previousElementSibling
+      const heading = previous?.previousElementSibling
+      if (text === label && previous?.matches('p') && !previous.querySelector('a')
+        && heading?.matches('h2, h3, h4') && heading.textContent?.replace(/#$/, '').trim() === label) {
+        return previous.textContent
+      }
+    }
+
     function showImage(image?: HTMLImageElement) {
       card.dataset.layout = 'text'
       if (!image)
@@ -86,6 +105,7 @@ class ArticleLinkPreviews extends HTMLElement {
         return
       cover = image
       card.dataset.layout = image.dataset.layout
+      media.style.setProperty('--citation-ratio', image.dataset.ratio || '2')
       image.hidden = !image.complete
       media.dataset.state = image.complete ? 'ready' : 'loading'
       if (image.complete)
@@ -96,11 +116,13 @@ class ArticleLinkPreviews extends HTMLElement {
         loading.abort()
         image.hidden = !image.naturalWidth
         media.dataset.state = image.naturalWidth ? 'ready' : 'failed'
+        if (image.hidden) {
+          card.dataset.layout = 'text'
+          position()
+        }
       }
-      // 超过五秒停止骨架动画；迟到的图片仍能在同一位置显示。
-      const timeout = window.setTimeout(() => {
-        media.dataset.state = 'failed'
-      }, 5000)
+      // 超时后保留文字。之后已缓存的图片可在下次悬停时显示。
+      const timeout = window.setTimeout(finish, 5000)
       loading.signal.addEventListener('abort', () => clearTimeout(timeout), { once: true })
       image.addEventListener('load', finish, { signal: loading.signal })
       image.addEventListener('error', finish, { signal: loading.signal })
@@ -117,7 +139,8 @@ class ArticleLinkPreviews extends HTMLElement {
       const preview = previews[key]
       host.textContent = internal ? site.host : url.host
       title.textContent = preview?.title || link.textContent?.trim() || url.hostname
-      summary.textContent = preview?.summary || link.dataset.previewDescription || ''
+      summary.textContent = citationSummary(title.textContent, preview?.summary, link.dataset.previewDescription, preview?.sourceSummary)
+        || citationSummary(title.textContent, articleContext(link)) || ''
       summary.hidden = !summary.textContent
       open.href = link.href
       for (const name of ['target', 'rel', 'referrerpolicy']) {

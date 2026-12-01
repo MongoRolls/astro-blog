@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { access, readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
+import { parseFragment } from 'parse5'
 
 const distDirectory = path.resolve('dist')
 const maximumDistSize = 10 * 1024 * 1024
@@ -136,11 +137,31 @@ for (const prefix of ['', 'en/']) {
   assert.ok(repoCover, `${pathName} 应包含 Codex 官方分享图`)
   assert.match(repoCover, /data-src="\/_astro\/[^"]+\.webp"/, '外链缩略图应随站点静态发布')
   assert.doesNotMatch(repoCover, /\ssrc=/, '首次悬停前无需加载本站缩略图')
+  assert.match(repoCover, /data-ratio="2"/)
   assert.match(repoCover, /data-layout="banner"/, '构建时应已确定 GitHub 分享图的宽幅布局')
   assert.match(html, /class="citation-open"[^>]*>(?:打开|Open)/)
   assert.match(html, /class="citation-media" aria-hidden="true"/)
   assert.match(html, /<article-link-previews\b/)
   assert.match(html, /role="region" popover="manual" data-pagefind-ignore/)
+}
+
+// 实际工具清单的构建记录能区分原站提供的文字和页面内的回退文案。
+const toolsHtml = await readFile(path.join(distDirectory, 'blog/26-01-30-share/index.html'), 'utf8')
+const tag = toolsHtml.match(/<div\s[^>]*data-previews="[^"]*"[^>]*>/)?.[0]
+assert.ok(tag)
+const attributes = parseFragment(tag).childNodes[0].attrs
+const details = JSON.parse(attributes.find(attr => attr.name === 'data-previews').value)
+for (const url of ['https://www.canva.cn/', 'https://www.notion.so/', 'https://undraw.co/', 'https://zxuqian.cn/', 'https://moonvy.com/apps/PxEvapo/']) {
+  assert.ok(toolsHtml.includes(`href="${url}"`))
+  const image = [...toolsHtml.matchAll(/<img\b[^>]*>/g)].find(([img]) => img.includes(`data-cover="${url}"`))?.[0]
+  const layout = image?.match(/data-layout="([^"]+)"/)?.[1] ?? 'text'
+  const remote = details[url]
+  if (url === 'https://www.canva.cn/') {
+    assert.equal(layout, 'banner')
+    assert.equal(remote?.title, 'Canva 可画')
+    assert.ok(remote?.summary)
+  }
+  console.log(`Citation ${new URL(url).hostname}: ${layout}; title=${Boolean(remote?.title)}, publisher description=${Boolean(remote?.sourceSummary)}`)
 }
 
 assert.match(chinesePost, /class="toc"/)

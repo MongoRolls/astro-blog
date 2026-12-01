@@ -10,8 +10,8 @@ import { Readable } from 'node:stream'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import sharp from 'sharp'
-import { automaticLinkImage } from '../src/utils/automatic-link-image.mjs'
-import { citationImageLayout, placeCitation } from '../src/utils/citation-card.mjs'
+import { automaticLinkPreview } from '../src/utils/automatic-link-image.mjs'
+import { citationImageLayout, citationSummary, placeCitation } from '../src/utils/citation-card.mjs'
 import { linkImageFilename } from '../src/utils/link-image-filename.mjs'
 
 test('引用图按宽高比分为横幅和缩略图', () => {
@@ -58,8 +58,9 @@ test('未预置的新外链自动取图、跟随公开 CDN、跨语言复用并�
     return new EventEmitter()
   })
 
-  const [image, fragment] = await Promise.all([page, `${page}#details`].map(href => automaticLinkImage(href, options)))
-  assert.equal(image, fragment)
+  const [preview, fragment] = await Promise.all([page, `${page}#details`].map(href => automaticLinkPreview(href, options)))
+  assert.equal(preview, fragment)
+  const image = preview.cover
   assert.deepEqual([image.width, image.height], [32, 16])
   assert.match(image.src, /^\/link-previews\/[a-f\d]+\.webp$/)
   const asset = await readFile(new URL(image.src.slice(1), outDir))
@@ -67,14 +68,62 @@ test('未预置的新外链自动取图、跟随公开 CDN、跨语言复用并�
   assert.deepEqual(fetched, [page, 'https://article.example/share.png', cdn])
 
   const nextBuild = pathToFileURL(`${root}/next/`)
-  assert.deepEqual(await automaticLinkImage(page, { ...options, outDir: nextBuild }), image)
+  assert.deepEqual(await automaticLinkPreview(page, { ...options, outDir: nextBuild }), preview)
   assert.deepEqual(await readFile(new URL(image.src.slice(1), nextBuild)), asset)
   assert.equal(fetched.length, 3)
-  assert.equal(await automaticLinkImage('https://article.example/no-image', options), undefined)
-  assert.equal(await automaticLinkImage('mailto:editor@example.org', options), undefined)
+  assert.equal(await automaticLinkPreview('https://article.example/no-image', options), undefined)
+  assert.equal(await automaticLinkPreview('mailto:editor@example.org', options), undefined)
   assert.equal(fetched.length, 4)
 
   const invalid = 'https://article.example/unreadable'
   await writeFile(new URL(`link-previews/${linkImageFilename(invalid)}`, cacheDir), 'invalid cached image')
-  assert.equal(await automaticLinkImage(invalid, options), undefined)
+  assert.equal(await automaticLinkPreview(invalid, options), undefined)
+})
+
+test('摘要依次回退，忽略与标题仅大小写、空格、标点不同的内容', () => {
+  assert.equal(citationSummary('Moonvy · PxEvapo', 'Ｍｏｏｎｖｙ  PXEVAPO！', '批量压缩图片。'), '批量压缩图片。')
+  assert.equal(citationSummary('Notion', 'Notion', '...'), undefined)
+  assert.equal(citationSummary('Title', '作者摘要', 'Publisher description'), '作者摘要')
+})
+
+test('元数据独立于缺图、坏图和固定封面，并复用旧缩略图缓存', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'citation-text-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const cacheDir = pathToFileURL(`${root}/cache/`)
+  const options = { cacheDir, outDir: pathToFileURL(`${root}/dist/`), dev: false }
+  const origin = 'https://publisher.example'
+  const pages = {
+    '/plain': '<title>Tools &amp; Tips</title><meta name="description" content="Useful &#x26; free">',
+    '/broken': '<meta property="og:title" content="Release"><meta name="twitter:title" content="Other"><meta property="og:description" content="RELEASE!"><meta name="twitter:description" content="What changed"><meta property="og:image" content="/bad.png">',
+    '/pinned': '<meta name="twitter:title" content="A real title"><meta property="og:image" content="/skip.png">',
+    '/legacy': '<title>Legacy</title><meta property="og:image" content="/cached.png">',
+    '/empty': '<title>Moonvy</title><meta name="description" content="MOONVY!">',
+  }
+  const fetched = []
+  t.mock.method(https, 'get', (url, request, send) => {
+    assert.ok(request.agent)
+    fetched.push(url.pathname)
+    const html = pages[url.pathname]
+    const response = Object.assign(Readable.from([Buffer.from(html ? `<html><head>${html}</head></html>` : 'broken')]), {
+      headers: {},
+      statusCode: html || url.pathname === '/bad.png' ? 200 : 503,
+    })
+    queueMicrotask(() => send(response))
+    return new EventEmitter()
+  })
+  const read = (pathname, extra = {}) => automaticLinkPreview(origin + pathname, { ...options, ...extra })
+  assert.deepEqual(await read('/plain'), { title: 'Tools & Tips', summary: 'Useful & free', cover: undefined })
+  assert.deepEqual(await read('/broken'), { title: 'Release', summary: 'What changed', cover: undefined })
+  assert.equal((await read('/pinned', { includeImage: false })).title, 'A real title')
+  assert.equal((await read('/empty')).summary, undefined)
+  const legacy = await sharp({ create: { width: 48, height: 48, channels: 3, background: '#666' } }).webp().toBuffer()
+  await writeFile(new URL(`link-previews/${linkImageFilename(`${origin}/legacy`)}`, cacheDir), legacy)
+  const preview = await read('/legacy')
+  assert.equal(preview.title, 'Legacy')
+  assert.equal(preview.cover.width, 48)
+  assert.deepEqual(fetched, ['/plain', '/broken', '/bad.png', '/pinned', '/empty', '/legacy'])
+  assert.equal(await read('/unavailable'), undefined)
+  const sidecar = pathname => new URL(`link-previews/${linkImageFilename(origin + pathname)}.json`, cacheDir)
+  await assert.rejects(readFile(sidecar('/unavailable')), { code: 'ENOENT' })
+  assert.equal(JSON.parse(await readFile(sidecar('/empty'), 'utf8')).title, 'Moonvy')
 })

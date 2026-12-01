@@ -1,3 +1,15 @@
+/** 使用第一条有内容且与标题不同的描述。 */
+export function citationSummary(title, ...candidates) {
+  const comparable = text => text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]+/gu, '')
+  const heading = comparable(title || '')
+  for (const candidate of candidates) {
+    const text = candidate?.replace(/\s+/gu, ' ').trim()
+    const key = text && comparable(text)
+    if (key && key !== heading)
+      return text.slice(0, 400)
+  }
+}
+
 /** 已生成的宽幅分享图完整展示；方图、竖图和尺寸未知的封面使用紧凑图位。 */
 export function citationImageLayout(width = 0, height = 0) {
   return height > 0 && width / height >= 1.5 ? 'banner' : 'thumbnail'

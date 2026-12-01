@@ -4,7 +4,7 @@ import type { CollectionEntry } from 'astro:content'
 import { cacheDir, outDir } from 'astro:config/server'
 import { COVER_HEIGHT, COVER_WIDTH, getPostCoverSrc, ossAsset } from '../config/image'
 import { getLocaleFromPath } from '../i18n/config'
-import { automaticLinkImage } from '../utils/automatic-link-image.mjs'
+import { automaticLinkPreview } from '../utils/automatic-link-image.mjs'
 import { citationImageLayout } from '../utils/citation-card.mjs'
 import { getPostUrl, getPublishedBlogPosts } from '../utils/data-utils'
 import { linkImageFilename } from '../utils/link-image-filename.mjs'
@@ -25,7 +25,7 @@ const paths = new Set(links.filter(url => url.origin === base.origin && /^(?:\/e
 const locales = new Set([...paths].map(getLocaleFromPath))
 const posts = (await Promise.all([...locales].map(locale => getPublishedBlogPosts(locale)))).flat()
 type Cover = { src: string, width?: number, height?: number }
-type Preview = { title?: string, summary?: string, cover?: Cover }
+type Preview = { title?: string, summary?: string, sourceSummary?: string, cover?: Cover }
 const previews = new Map<string, Preview>()
 for (const post of posts) {
   const path = new URL(getPostUrl(post), base).pathname
@@ -48,11 +48,18 @@ await Promise.all([...external].map(async (href) => {
   const supplied = configured.get(href)
   const pinned = images[`../assets/link-previews/${linkImageFilename(href)}`]
   const configuredSrc = coverSrc(supplied?.image)
-  const cover = configuredSrc
-    ? { src: configuredSrc }
-    : pinned ?? await automaticLinkImage(href, { cacheDir, outDir, dev: import.meta.env.DEV })
-  if (cover || supplied)
-    previews.set(href, { title: supplied?.title, summary: supplied?.description, cover })
+  const fixed = configuredSrc ? { src: configuredSrc } : pinned
+  const remote = fixed && supplied?.title && supplied.description
+    ? undefined
+    : await automaticLinkPreview(href, { cacheDir, outDir, dev: import.meta.env.DEV, includeImage: !fixed })
+  if (fixed || supplied || remote) {
+    previews.set(href, {
+      title: supplied?.title || remote?.title,
+      summary: supplied?.description,
+      sourceSummary: remote?.summary,
+      cover: fixed ?? remote?.cover,
+    })
+  }
 }))
 
 // 本站文件按需加载，自有 OSS 封面沿用文章加载时的请求。
@@ -65,9 +72,9 @@ function coverSrc(cover?: string) {
   if (url.href.startsWith(`${ossAsset()}/`))
     return url.href
 }
-const metadata = Object.fromEntries([...previews].map(([key, { title, summary }]) => [key, { title, summary }]))
+const metadata = Object.fromEntries([...previews].map(([key, { title, summary, sourceSummary }]) => [key, { title, summary, sourceSummary }]))
 const covers = [...previews].flatMap(([key, { cover }]) => cover
-  ? [{ key, src: cover.src, layout: citationImageLayout(cover.width, cover.height) }]
+  ? [{ key, src: cover.src, layout: citationImageLayout(cover.width, cover.height), ratio: cover.width && cover.height ? cover.width / cover.height : undefined }]
   : [])
 const english = getLocaleFromPath(Astro.url.pathname) === 'en'
 ---
@@ -95,10 +102,11 @@ const english = getLocaleFromPath(Astro.url.pathname) === 'en'
       </div>
       <div class="citation-body">
         <div class="citation-media" aria-hidden="true">
-          {covers.map(({ key, src, layout }) => (
+          {covers.map(({ key, src, layout, ratio }) => (
             <img
               data-cover={key}
               data-layout={layout}
+              data-ratio={ratio}
               data-src={src.startsWith('/') ? src : undefined}
               src={src.startsWith('/') ? undefined : src}
               hidden
@@ -108,7 +116,6 @@ const english = getLocaleFromPath(Astro.url.pathname) === 'en'
               referrerpolicy="no-referrer"
             />
           ))}
-          <span class="citation-image-failed">{english ? 'Image unavailable' : '预览图暂不可用'}</span>
         </div>
         <div class="citation-copy">
           <strong class="citation-title"></strong>
@@ -191,21 +198,21 @@ const english = getLocaleFromPath(Astro.url.pathname) === 'en'
   }
   .citation-title { font-size: 0.975rem; line-height: 1.35; font-weight: 600; }
   #citation-summary { margin: 0.25rem 0 0; color: rgb(var(--color-text-p) / 0.8); }
-  #citation-summary[hidden], .citation-media, .citation-image-failed { display: none; }
+  #citation-summary[hidden], .citation-media { display: none; }
   [data-layout='banner'] .citation-media, [data-layout='thumbnail'] .citation-media {
     display: grid;
     place-items: center;
     position: relative;
     overflow: hidden;
-    border-radius: 0.5rem;
-    background: rgb(var(--color-bg-muted));
   }
-  [data-layout='banner'] .citation-media { aspect-ratio: 2 / 1; }
+  .citation-media[data-state='loading'] { background: rgb(var(--color-bg-muted)); }
+  [data-layout='banner'] .citation-body { padding: 0; gap: 0; }
+  [data-layout='banner'] .citation-media { aspect-ratio: var(--citation-ratio, 2); }
+  [data-layout='banner'] .citation-copy { padding: 0.8rem 0.9rem 0.9rem; }
   [data-layout='thumbnail'] .citation-body { grid-template-columns: min(4.75rem, 24%) minmax(0, 1fr); align-items: center; }
-  [data-layout='thumbnail'] .citation-media { aspect-ratio: 1; }
-  .citation-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  [data-layout='thumbnail'] .citation-media { aspect-ratio: 1; border-radius: 0.5rem; }
+  .citation-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .citation-media img[hidden], .citation-mark [hidden] { display: none; }
-  .citation-media[data-state='failed'] .citation-image-failed { display: block; padding: 0.2rem; text-align: center; font-size: 0.7rem; color: rgb(var(--color-text-muted)); }
   @media (prefers-reduced-motion: no-preference) {
     .citation-media[data-state='loading']::after {
       content: '';
