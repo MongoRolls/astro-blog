@@ -72,6 +72,9 @@ importers:
       eslint-plugin-astro:
         specifier: ^3.2.2
         version: 3.2.2(@typescript-eslint/parser@8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@5.8.3))(eslint@10.15.0(jiti@2.7.0))
+      parse5:
+        specifier: ^8.1.1
+        version: 8.1.1
       request-filtering-agent:
         specifier: ^3.3.1
         version: 3.3.1
