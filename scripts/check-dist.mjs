@@ -156,7 +156,12 @@ for (const url of ['https://www.canva.cn/', 'https://www.notion.so/', 'https://u
   const image = [...toolsHtml.matchAll(/<img\b[^>]*>/g)].find(([img]) => img.includes(`data-cover="${url}"`))?.[0]
   const layout = image?.match(/data-layout="([^"]+)"/)?.[1] ?? 'text'
   const remote = details[url]
-  console.log(`Citation ${new URL(url).hostname}: ${layout}; source title=${Boolean(remote?.title)}, description=${Boolean(remote?.sourceSummary)}`)
+  if (url === 'https://www.canva.cn/') {
+    assert.equal(layout, 'banner')
+    assert.equal(remote?.title, 'Canva 可画')
+    assert.ok(remote?.summary)
+  }
+  console.log(`Citation ${new URL(url).hostname}: ${layout}; title=${Boolean(remote?.title)}, publisher description=${Boolean(remote?.sourceSummary)}`)
 }
 
 assert.match(chinesePost, /class="toc"/)
