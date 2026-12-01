@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import sharp from 'sharp'
 import { fetchLinkImage } from './fetch-link-image.mjs'
 import { linkImageFilename } from './link-image-filename.mjs'
 
@@ -74,15 +75,19 @@ export async function automaticLinkImage(url, { cacheDir, outDir, dev }) {
     const image = await cachedThumbnail(page, file)
     if (!image)
       return
+    const dimensions = await sharp(image).metadata().catch(() => undefined)
+    if (!dimensions?.width || !dimensions.height)
+      return
+    const { width, height } = dimensions
     if (dev)
-      return `/@fs${file.pathname}`
+      return { src: `/@fs${file.pathname}`, width, height }
 
     const hash = createHash('sha256').update(image).digest('hex').slice(0, 20)
     const filename = `${hash}.webp`
     const directory = new URL('link-previews/', outDir)
     await mkdir(directory, { recursive: true })
     await writeFile(new URL(filename, directory), image)
-    return `/link-previews/${filename}`
+    return { src: `/link-previews/${filename}`, width, height }
   })
   // 同一 URL 的片段和不同语言共用一次请求；开发时失败也会自动重试。
   pending.set(key, { result, expires: Date.now() + (dev ? 10 * 60 * 1000 : Infinity) })
