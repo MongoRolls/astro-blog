@@ -1,100 +1,112 @@
+import { placeCitation } from '../utils/citation-card.mjs'
+
 class ArticleLinkPreviews extends HTMLElement {
   private events?: AbortController
 
   connectedCallback() {
-    const card = this.querySelector<HTMLElement>('[role="tooltip"]')!
+    const card = this.querySelector<HTMLElement>('[popover]')!
     if (typeof card.showPopover !== 'function')
       return
 
     const body = this.querySelector('.article-prose')!
-    const title = card.querySelector<HTMLElement>('.preview-title')!
-    const summary = card.querySelector<HTMLElement>('.preview-summary')!
-    const source = card.querySelector<HTMLElement>('.preview-source span')!
-    const arrow = card.querySelector<HTMLElement>('.preview-source b')!
-    const covers = new Map(Array.from(card.querySelectorAll<HTMLImageElement>('[data-cover]'), image => [image.dataset.cover, image]))
+    const surface = card.querySelector<HTMLElement>('.citation-surface')!
+    const media = card.querySelector<HTMLElement>('.citation-media')!
+    const title = card.querySelector<HTMLElement>('.citation-title')!
+    const summary = card.querySelector<HTMLElement>('#citation-summary')!
+    const host = card.querySelector<HTMLElement>('.citation-host')!
+    const mark = card.querySelector<HTMLCanvasElement>('canvas')!
+    const globe = card.querySelector<SVGElement>('.citation-mark svg')!
+    const open = card.querySelector<HTMLAnchorElement>('.citation-open')!
+    const covers = new Map(Array.from(media.querySelectorAll<HTMLImageElement>('[data-cover]'), img => [img.dataset.cover, img]))
     const previews: Record<string, { title?: string, summary?: string }> = JSON.parse(card.dataset.previews!)
     const site = new URL(this.dataset.site!)
     const { signal } = this.events = new AbortController()
     const canHover = matchMedia('(any-hover: hover)')
     let active: HTMLAnchorElement | undefined
+    let selectedLine = 0
     let timer: number | undefined
+    let cover: HTMLImageElement | undefined
+    let wait: AbortController | undefined
+    let restoringFocus = false
 
-    let activeCover: HTMLImageElement | undefined
-    let coverWait: AbortController | undefined
-
-    function clearCover() {
-      coverWait?.abort()
-      coverWait = undefined
-      if (activeCover)
-        activeCover.hidden = true
-      activeCover = undefined
-      card.removeAttribute('aria-busy')
-    }
-
-    function revealCover(image: HTMLImageElement) {
-      activeCover = image
-      if (image.dataset.src && !image.hasAttribute('src'))
-        image.src = image.dataset.src
-      if (image.complete) {
-        image.hidden = !image.naturalWidth
-        return
-      }
-
-      card.setAttribute('aria-busy', 'true')
-      const wait = new AbortController()
-      coverWait = wait
-      function finish(ready: boolean) {
-        if (wait.signal.aborted)
-          return
-        wait.abort()
-        card.removeAttribute('aria-busy')
-        image.hidden = !ready
-        position()
-      }
-      const timeout = window.setTimeout(finish, 5000, false)
-      wait.signal.addEventListener('abort', () => clearTimeout(timeout), { once: true })
-      image.addEventListener('load', () => finish(image.naturalWidth > 0), { signal: wait.signal })
-      image.addEventListener('error', () => finish(false), { signal: wait.signal })
-    }
-
-    function close() {
+    function close(restore = false) {
       clearTimeout(timer)
-      clearCover()
-      if (active) {
-        const ids = active.getAttribute('aria-describedby')?.split(/\s+/).filter(id => id !== card.id)
-        if (ids?.length)
-          active.setAttribute('aria-describedby', ids.join(' '))
-        else
-          active.removeAttribute('aria-describedby')
-        active = undefined
-        if (card.matches(':popover-open'))
-          card.hidePopover()
+      wait?.abort()
+      if (cover)
+        cover.hidden = true
+      cover = undefined
+      const link = active
+      active = undefined
+      if (!link)
+        return
+      const ids = (link.getAttribute('aria-details') || '').split(/\s+/).filter(id => id && id !== card.id)
+      if (ids.length)
+        link.setAttribute('aria-details', ids.join(' '))
+      else
+        link.removeAttribute('aria-details')
+      if (restore) {
+        restoringFocus = true
+        link.focus({ preventScroll: true })
+        restoringFocus = false
       }
+      if (card.matches(':popover-open'))
+        card.hidePopover()
     }
 
     function position() {
       if (!active)
         return
-      const rect = active.getBoundingClientRect()
-      const width = document.documentElement.clientWidth
-      const height = document.documentElement.clientHeight
-      const margin = 12
-      const gap = 6
-      if (rect.bottom < 0 || rect.top > height || rect.right < 0 || rect.left > width) {
-        close()
+      const viewport = window.visualViewport
+      const bounds = {
+        left: viewport?.offsetLeft ?? 0,
+        top: viewport?.offsetTop ?? 0,
+        width: viewport?.width ?? document.documentElement.clientWidth,
+        height: viewport?.height ?? document.documentElement.clientHeight,
+      }
+      card.style.setProperty('--citation-viewport', `${bounds.width}px`)
+      const lines = active.getClientRects()
+      const anchor = lines[Math.min(selectedLine, lines.length - 1)]
+      const placement = anchor && placeCitation(anchor, { width: card.offsetWidth, height: surface.offsetHeight + 8 }, bounds)
+      if (!placement) {
+        close(card.contains(document.activeElement))
         return
       }
-      const left = rect.left + (rect.width - card.offsetWidth) / 2
-      const above = rect.top - gap - card.offsetHeight
-      const below = rect.bottom + gap
-      const moreRoomAbove = rect.top > height - rect.bottom
-      const useAbove = above >= margin || (below + card.offsetHeight > height - margin && moreRoomAbove)
-      const top = useAbove ? above : below
-      card.style.left = `${Math.max(margin, Math.min(left, width - margin - card.offsetWidth))}px`
-      card.style.top = `${Math.max(margin, Math.min(top, height - margin - card.offsetHeight))}px`
+      card.style.left = `${placement.left}px`
+      card.style.top = `${placement.top}px`
+      card.style.maxHeight = `${placement.maxHeight}px`
     }
 
-    function show(link: HTMLAnchorElement) {
+    function showImage(image?: HTMLImageElement) {
+      card.dataset.layout = 'text'
+      if (!image)
+        return
+      if (!image.hasAttribute('src') && image.dataset.src)
+        image.src = image.dataset.src
+      if (image.complete && !image.naturalWidth)
+        return
+      cover = image
+      card.dataset.layout = image.dataset.layout
+      image.hidden = !image.complete
+      media.dataset.state = image.complete ? 'ready' : 'loading'
+      if (image.complete)
+        return
+      const loading = new AbortController()
+      wait = loading
+      const finish = () => {
+        loading.abort()
+        image.hidden = !image.naturalWidth
+        media.dataset.state = image.naturalWidth ? 'ready' : 'failed'
+      }
+      // 超过五秒停止骨架动画；迟到的图片仍能在同一位置显示。
+      const timeout = window.setTimeout(() => {
+        media.dataset.state = 'failed'
+      }, 5000)
+      loading.signal.addEventListener('abort', () => clearTimeout(timeout), { once: true })
+      image.addEventListener('load', finish, { signal: loading.signal })
+      image.addEventListener('error', finish, { signal: loading.signal })
+    }
+
+    function show(link: HTMLAnchorElement, line = 0) {
       clearTimeout(timer)
       if (active === link)
         return
@@ -103,27 +115,43 @@ class ArticleLinkPreviews extends HTMLElement {
       const internal = url.origin === location.origin || url.origin === site.origin
       const key = internal ? url.pathname.replace(/\/?$/, '/') : url.href
       const preview = previews[key]
+      host.textContent = internal ? site.host : url.host
       title.textContent = preview?.title || link.textContent?.trim() || url.hostname
       summary.textContent = preview?.summary || link.dataset.previewDescription || ''
       summary.hidden = !summary.textContent
-      source.textContent = (internal ? site.host : url.host) + url.pathname.replace(/\/$/, '')
-      arrow.hidden = internal
+      open.href = link.href
+      for (const name of ['target', 'rel', 'referrerpolicy']) {
+        const value = link.getAttribute(name)
+        if (value === null)
+          open.removeAttribute(name)
+        else
+          open.setAttribute(name, value)
+      }
+
+      // 复用正文已经解码的站标，复制像素不会重新访问图标服务。
+      const icon = link.querySelector<HTMLImageElement>('img.link__icon')
+      const ctx = icon?.complete && icon.naturalWidth ? mark.getContext('2d') : null
+      mark.hidden = !ctx
+      globe.toggleAttribute('hidden', Boolean(ctx))
+      if (ctx && icon) {
+        ctx.clearRect(0, 0, mark.width, mark.height)
+        ctx.drawImage(icon, 0, 0, mark.width, mark.height)
+      }
       active = link
-      const image = covers.get(key)
-      if (image)
-        revealCover(image)
-      const description = link.getAttribute('aria-describedby')
-      link.setAttribute('aria-describedby', description ? `${description} ${card.id}` : card.id)
+      selectedLine = line
+      showImage(covers.get(key))
+      link.setAttribute('aria-details', [link.getAttribute('aria-details'), card.id].filter(Boolean).join(' '))
       card.showPopover()
+      card.scrollTop = 0
       position()
     }
 
     function leave() {
       clearTimeout(timer)
       timer = window.setTimeout(() => {
-        if (!active?.matches(':hover, :focus-visible') && !card.matches(':hover'))
+        if (!active?.matches(':hover, :focus-visible') && !card.matches(':hover, :focus-within'))
           close()
-      }, 140)
+      }, 180)
     }
 
     for (const link of body.querySelectorAll<HTMLAnchorElement>('a[href]')) {
@@ -140,14 +168,15 @@ class ArticleLinkPreviews extends HTMLElement {
         link.removeAttribute('title')
       }
       link.addEventListener('pointerenter', (event) => {
-        if (event.pointerType !== 'touch' && canHover.matches) {
-          clearTimeout(timer)
-          timer = window.setTimeout(show, 130, link)
-        }
+        if (event.pointerType === 'touch' || !canHover.matches)
+          return
+        clearTimeout(timer)
+        const line = Array.from(link.getClientRects()).findIndex(r => event.clientY >= r.top && event.clientY <= r.bottom)
+        timer = window.setTimeout(show, 150, link, Math.max(0, line))
       }, { signal })
       link.addEventListener('pointerleave', leave, { signal })
       link.addEventListener('focus', () => {
-        if (link.matches(':focus-visible'))
+        if (!restoringFocus && link.matches(':focus-visible'))
           show(link)
       }, { signal })
       link.addEventListener('blur', leave, { signal })
@@ -155,13 +184,33 @@ class ArticleLinkPreviews extends HTMLElement {
 
     card.addEventListener('pointerenter', () => clearTimeout(timer), { signal })
     card.addEventListener('pointerleave', leave, { signal })
+    card.addEventListener('focusout', leave, { signal })
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape')
-        close()
+      if (event.key === 'Escape') {
+        close(card.contains(document.activeElement))
+        return
+      }
+      if (event.key !== 'Tab' || !active || event.altKey || event.ctrlKey || event.metaKey)
+        return
+      if (event.target === active && !event.shiftKey) {
+        event.preventDefault()
+        open.focus({ preventScroll: true })
+      }
+      else if (event.target === open) {
+        // 先回到正文锚点，使向前的默认 Tab 继续到正文中的下一个控件。
+        if (event.shiftKey)
+          event.preventDefault()
+        close(true)
+      }
     }, { signal })
     window.addEventListener('resize', position, { signal })
-    window.addEventListener('scroll', position, { capture: true, passive: true, signal })
-    signal.addEventListener('abort', close, { once: true })
+    window.addEventListener('scroll', (event) => {
+      if (event.target !== card)
+        position()
+    }, { capture: true, passive: true, signal })
+    window.visualViewport?.addEventListener('resize', position, { signal })
+    window.visualViewport?.addEventListener('scroll', position, { passive: true, signal })
+    signal.addEventListener('abort', () => close(), { once: true })
   }
 
   disconnectedCallback() {

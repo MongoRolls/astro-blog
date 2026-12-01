@@ -62,9 +62,15 @@ if (totalSize > maximumDistSize) {
 
 const htmlFiles = files.filter(file => file.endsWith('.html'))
 const missingReferences = new Set()
+let thumbnailExample
 
 for (const htmlFile of htmlFiles) {
   const html = await readFile(htmlFile, 'utf8')
+  if (!thumbnailExample) {
+    const thumbnail = html.match(/<img\s[^>]*data-cover="([^"]+)"[^>]*data-layout="thumbnail"/)
+    if (thumbnail)
+      thumbnailExample = `${path.relative(distDirectory, htmlFile)} → ${thumbnail[1]}`
+  }
   const references = html.matchAll(/(?:href|src)=["']([^"']+)["']/g)
   for (const [, reference] of references) {
     const targets = [
@@ -130,9 +136,11 @@ for (const prefix of ['', 'en/']) {
   assert.ok(repoCover, `${pathName} 应包含 Codex 官方分享图`)
   assert.match(repoCover, /data-src="\/_astro\/[^"]+\.webp"/, '外链缩略图应随站点静态发布')
   assert.doesNotMatch(repoCover, /\ssrc=/, '首次悬停前无需加载本站缩略图')
-  assert.match(html, /class="preview-skeleton" aria-hidden="true"/)
+  assert.match(repoCover, /data-layout="banner"/, '构建时应已确定 GitHub 分享图的宽幅布局')
+  assert.match(html, /class="citation-open"[^>]*>(?:打开|Open)/)
+  assert.match(html, /class="citation-media" aria-hidden="true"/)
   assert.match(html, /<article-link-previews\b/)
-  assert.match(html, /role="tooltip" popover="manual" data-pagefind-ignore/)
+  assert.match(html, /role="region" popover="manual" data-pagefind-ignore/)
 }
 
 assert.match(chinesePost, /class="toc"/)
@@ -154,5 +162,7 @@ assert.ok(englishSearch.length > 0 && englishSearch.every(item => item.url.start
 assert.match(englishRss, /<language>en<\/language>/)
 
 const autoImages = files.filter(file => path.dirname(file) === path.join(distDirectory, 'link-previews') && file.endsWith('.webp'))
+if (thumbnailExample)
+  console.log(`Compact citation example: ${thumbnailExample}`)
 console.log(`Automatic link preview images: ${autoImages.length}`)
 console.log(`Smoke check passed: ${htmlFiles.length} HTML files, ${(totalSize / 1024 / 1024).toFixed(2)} MB`)
