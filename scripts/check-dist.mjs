@@ -147,7 +147,7 @@ for (const prefix of ['', 'en/']) {
 
 // 实际工具清单的构建记录能区分原站提供的文字和页面内的回退文案。
 const toolsHtml = await readFile(path.join(distDirectory, 'blog/26-01-30-share/index.html'), 'utf8')
-const tag = toolsHtml.match(/<div\b[^>]*\bdata-previews="[^"]*"[^>]*>/)?.[0]
+const tag = toolsHtml.match(/<div\s[^>]*data-previews="[^"]*"[^>]*>/)?.[0]
 assert.ok(tag)
 const attributes = parseFragment(tag).childNodes[0].attrs
 const details = JSON.parse(attributes.find(attr => attr.name === 'data-previews').value)

@@ -105,7 +105,8 @@ test('元数据独立于缺图、坏图和固定封面，并复用旧缩略图�
     fetched.push(url.pathname)
     const html = pages[url.pathname]
     const response = Object.assign(Readable.from([Buffer.from(html ? `<html><head>${html}</head></html>` : 'broken')]), {
-      headers: {}, statusCode: html || url.pathname === '/bad.png' ? 200 : 503,
+      headers: {},
+      statusCode: html || url.pathname === '/bad.png' ? 200 : 503,
     })
     queueMicrotask(() => send(response))
     return new EventEmitter()
@@ -116,7 +117,7 @@ test('元数据独立于缺图、坏图和固定封面，并复用旧缩略图�
   assert.equal((await read('/pinned', { includeImage: false })).title, 'A real title')
   assert.equal((await read('/empty')).summary, undefined)
   const legacy = await sharp({ create: { width: 48, height: 48, channels: 3, background: '#666' } }).webp().toBuffer()
-  await writeFile(new URL(`link-previews/${linkImageFilename(origin + '/legacy')}`, cacheDir), legacy)
+  await writeFile(new URL(`link-previews/${linkImageFilename(`${origin}/legacy`)}`, cacheDir), legacy)
   const preview = await read('/legacy')
   assert.equal(preview.title, 'Legacy')
   assert.equal(preview.cover.width, 48)
