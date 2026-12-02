@@ -190,6 +190,8 @@ for (const [feed, locale, homePath] of [
   [englishRss, 'en', '/en/'],
 ]) {
   const [channel, ...items] = feed.split('<item>')
+  assert.ok(channel.includes('xmlns:dc="http://purl.org/dc/elements/1.1/"'), `${locale} RSS 缺少 Dublin Core 命名空间`)
+  assert.doesNotMatch(feed, /<author>/, `${locale} RSS 不应将作者显示名写入邮箱字段`)
   assert.ok(channel.includes(`<language>${locale}</language>`))
   assert.ok(channel.includes(`<link>https://mongorolls.cn${homePath}</link>`), `${locale} RSS 频道应指向同语言首页`)
   assert.ok(items.length > 0, `${locale} RSS 未包含文章`)
@@ -197,6 +199,7 @@ for (const [feed, locale, homePath] of [
     const url = item.match(/<link>([^<]+)<\/link>/)?.[1]
     assert.ok(url?.startsWith(`https://mongorolls.cn${homePath}blog/`), `${locale} RSS 混入其他语言的文章链接`)
     assert.ok(item.includes(`<guid isPermaLink="true">${url}</guid>`))
+    assert.match(item, /<dc:creator>[^<]+<\/dc:creator>/, `${locale} RSS 文章缺少署名`)
   }
 }
 
