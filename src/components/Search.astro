@@ -234,6 +234,8 @@ function initSearchFeature() {
       return
     }
     isOpen = true
+    // 先让引用卡把焦点交还正文，再记录搜索关闭后的返回位置。
+    document.dispatchEvent(new Event('blog:search-opening'))
     previouslyFocused = document.activeElement as HTMLElement | null
     document.querySelector<HTMLButtonElement>('.menu-toggle[aria-expanded="true"]')?.click()
     if (closeTimer)

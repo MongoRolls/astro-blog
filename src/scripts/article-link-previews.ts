@@ -205,6 +205,7 @@ class ArticleLinkPreviews extends HTMLElement {
       link.addEventListener('blur', leave, { signal })
     }
 
+    document.addEventListener('blog:search-opening', () => close(card.contains(document.activeElement)), { signal })
     card.addEventListener('pointerenter', () => clearTimeout(timer), { signal })
     card.addEventListener('pointerleave', leave, { signal })
     card.addEventListener('focusout', leave, { signal })
