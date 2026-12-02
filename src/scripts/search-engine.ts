@@ -18,7 +18,14 @@ interface PagefindInstance extends SearchEngine {
   destroy: () => Promise<void>
 }
 
-const engines = new Map<string, Promise<SearchEngine>>()
+interface CachedEngines {
+  pagefind?: Promise<SearchEngine>
+  fallback?: Promise<SearchEngine>
+  retryAt: number
+}
+
+const pagefindRetryDelay = 30_000
+const engines = new Map<string, CachedEngines>()
 let importAttempt = 0
 
 async function loadFallbackSearch(indexUrl: string): Promise<SearchEngine> {
@@ -48,17 +55,17 @@ async function loadFallbackSearch(indexUrl: string): Promise<SearchEngine> {
   }
 }
 
-async function loadPagefindEngine(locale: string): Promise<SearchEngine> {
+async function loadPagefindEngine(locale: string): Promise<SearchEngine | undefined> {
   // Failed dynamic imports are cached by the browser; a new attempt must use a new URL.
   const url = new URL('/pagefind/pagefind.js', window.location.origin)
   url.searchParams.set('attempt', String(importAttempt++))
   const module = await import(/* @vite-ignore */ url.href) as {
     createInstance: () => PagefindInstance
   }
-  // Pagefind 1.5 detects the DOM language when creating an instance.
-  // Navigation may have changed it while the module was downloading.
+  // Pagefind detects the DOM language when creating an instance.
+  // A navigation during import should not count as a Pagefind failure.
   if (document.documentElement.lang !== locale)
-    throw new Error('搜索语言已切换')
+    return undefined
   const instance = module.createInstance()
   try {
     await instance.init()
@@ -70,17 +77,39 @@ async function loadPagefindEngine(locale: string): Promise<SearchEngine> {
   }
 }
 
+function getFallbackSearch(cached: CachedEngines, indexUrl: string) {
+  cached.fallback ??= loadFallbackSearch(indexUrl).catch((error) => {
+    cached.fallback = undefined
+    throw error
+  })
+  return cached.fallback
+}
+
 export function loadSearchEngine(indexUrl: string, locale: string) {
   const key = `${locale}:${indexUrl}`
-  let pending = engines.get(key)
-  if (!pending) {
-    pending = loadPagefindEngine(locale)
-      .catch(() => loadFallbackSearch(indexUrl))
-      .catch((error) => {
-        engines.delete(key)
-        throw error
-      })
-    engines.set(key, pending)
+  let cached = engines.get(key)
+  if (!cached) {
+    cached = { retryAt: 0 }
+    engines.set(key, cached)
   }
-  return pending
+
+  if (cached.pagefind)
+    return cached.pagefind
+  if (Date.now() < cached.retryAt)
+    return getFallbackSearch(cached, indexUrl)
+
+  cached.pagefind = loadPagefindEngine(locale)
+    .catch(() => {
+      cached.retryAt = Date.now() + pagefindRetryDelay
+    })
+    .then((pagefind) => {
+      if (pagefind) {
+        cached.fallback = undefined
+        return pagefind
+      }
+      cached.pagefind = undefined
+      return getFallbackSearch(cached, indexUrl)
+    })
+
+  return cached.pagefind
 }
