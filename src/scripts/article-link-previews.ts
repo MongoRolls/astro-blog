@@ -195,7 +195,11 @@ class ArticleLinkPreviews extends HTMLElement {
           return
         clearTimeout(timer)
         const line = Array.from(link.getClientRects()).findIndex(r => event.clientY >= r.top && event.clientY <= r.bottom)
-        timer = window.setTimeout(show, 150, link, Math.max(0, line))
+        timer = window.setTimeout(() => {
+          // 悬停不能改写有焦点的引用链接或卡片。
+          if (!active?.matches(':focus-visible') && !card.contains(document.activeElement))
+            show(link, Math.max(0, line))
+        }, 150)
       }, { signal })
       link.addEventListener('pointerleave', leave, { signal })
       link.addEventListener('focus', () => {
