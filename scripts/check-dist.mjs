@@ -132,7 +132,10 @@ for (const prefix of ['', 'en/']) {
   const html = await readFile(path.join(distDirectory, pathName), 'utf8')
   const target = `/${prefix}blog/26-08-17-hermes`
   assert.ok(html.includes(`href="${target}"`), `${pathName} 正文中的相对链接应可直接跳转`)
-  assert.ok(html.includes(`data-cover="${target}/"`), `${pathName} 应包含目标文章的已配置封面`)
+  const targetCover = [...html.matchAll(/<img\b[^>]*>/g)].find(([img]) => img.includes(`data-cover="${target}/"`))?.[0]
+  assert.ok(targetCover, `${pathName} 应包含目标文章的已配置封面`)
+  assert.match(targetCover, /\sdata-src="[^"]+"/, '首次打开引用卡时仍应能加载封面')
+  assert.doesNotMatch(targetCover, /\ssrc=/, '首次打开前不应加载站内文章的引用封面')
   const repoCover = html.match(/<img\s[^>]*data-cover="https:\/\/github\.com\/openai\/codex"[^>]*>/)?.[0]
   assert.ok(repoCover, `${pathName} 应包含 Codex 官方分享图`)
   assert.match(repoCover, /data-src="\/_astro\/[^"]+\.webp"/, '外链缩略图应随站点静态发布')
