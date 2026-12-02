@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { access, readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
-import { parseFragment } from 'parse5'
+import { parse, parseFragment } from 'parse5'
 
 const distDirectory = path.resolve('dist')
+const distOrigin = 'https://dist.invalid'
+const referenceAttributes = new Set(['href', 'src', 'data-src'])
 const maximumDistSize = 10 * 1024 * 1024
 const requiredFiles = [
   'index.html',
@@ -38,22 +40,35 @@ async function walk(directory) {
   return files.flat()
 }
 
-function resolvePublicReference(reference, decode = false) {
-  const pathname = reference.split(/[?#]/, 1)[0]
-  if (!pathname || !pathname.startsWith('/') || pathname.startsWith('//'))
-    return undefined
+function* htmlReferences(node) {
+  for (const { name, value } of node.attrs ?? []) {
+    if (referenceAttributes.has(name) && value.trim())
+      yield value
+  }
+  for (const child of node.content?.childNodes ?? node.childNodes ?? [])
+    yield* htmlReferences(child)
+}
 
-  const relativePath = decode ? decodeURIComponent(pathname.slice(1)) : pathname.slice(1)
-  if (!relativePath)
-    return path.join(distDirectory, 'index.html')
-  if (path.extname(relativePath))
-    return path.join(distDirectory, relativePath)
-  return path.join(distDirectory, relativePath, 'index.html')
+function hasDistTarget(pathname, filePaths) {
+  const relativePath = pathname.slice(1)
+  const candidates = new Set([relativePath])
+  try {
+    candidates.add(decodeURIComponent(relativePath))
+  }
+  catch {
+    // 保留包含字面百分号的原始路径。
+  }
+
+  return [...candidates].some((candidate) => {
+    const target = path.join(distDirectory, candidate)
+    return filePaths.has(target) || filePaths.has(path.join(target, 'index.html'))
+  })
 }
 
 await Promise.all(requiredFiles.map(file => access(path.join(distDirectory, file))))
 
 const files = await walk(distDirectory)
+const filePaths = new Set(files)
 const totalSize = (await Promise.all(files.map(async file => (await stat(file)).size)))
   .reduce((sum, size) => sum + size, 0)
 
@@ -72,20 +87,14 @@ for (const htmlFile of htmlFiles) {
     if (thumbnail)
       thumbnailExample = `${path.relative(distDirectory, htmlFile)} → ${thumbnail[1]}`
   }
-  const references = html.matchAll(/(?:href|src)=["']([^"']+)["']/g)
-  for (const [, reference] of references) {
-    const targets = [
-      resolvePublicReference(reference),
-      resolvePublicReference(reference, true),
-    ].filter(Boolean)
-    if (targets.length === 0)
-      continue
-    try {
-      await Promise.any(targets.map(target => access(target)))
-    }
-    catch {
-      missingReferences.add(`${path.relative(distDirectory, htmlFile)} -> ${reference}`)
-    }
+  const relativeFile = path.relative(distDirectory, htmlFile)
+  const pagePath = relativeFile.split(path.sep).map(encodeURIComponent).join('/')
+  const pageUrl = new URL(`/${pagePath.replace(/(^|\/)index\.html$/, '$1')}`, distOrigin)
+  for (const reference of htmlReferences(parse(html, { scriptingEnabled: false }))) {
+    // 用占位来源解析相对路径，不发出网络请求。
+    const url = URL.parse(reference, pageUrl)
+    if (url?.origin === distOrigin && !hasDistTarget(url.pathname, filePaths))
+      missingReferences.add(`${relativeFile} -> ${reference}`)
   }
 }
 
