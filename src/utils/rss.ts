@@ -2,16 +2,18 @@ import type { APIContext } from 'astro'
 import type { Locale } from '../i18n/config'
 import rss from '@astrojs/rss'
 import { getSiteConfig } from '../data/site-config'
+import { localizedPath } from '../i18n/config'
 import { getPostUrl, getPublishedBlogPosts } from './data-utils'
 
 export async function createRss(locale: Locale, context: APIContext) {
   const siteConfig = getSiteConfig(locale)
+  const homeUrl = new URL(localizedPath(locale), context.site ?? siteConfig.website ?? 'https://mongorolls.cn')
   const posts = await getPublishedBlogPosts(locale)
 
   return rss({
     title: `${siteConfig.title}${locale === 'en' ? ' — English' : ''}`,
     description: siteConfig.description,
-    site: context.site ?? siteConfig.website ?? 'https://mongorolls.cn',
+    site: homeUrl,
     customData: `<language>${siteConfig.language}</language>`,
     items: posts.map(item => ({
       title: item.data.title,

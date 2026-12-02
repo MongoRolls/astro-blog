@@ -105,6 +105,7 @@ const [
   englishPost,
   chineseSearch,
   englishSearch,
+  chineseRss,
   englishRss,
 ] = await Promise.all([
   readFile(path.join(distDirectory, 'index.html'), 'utf8'),
@@ -118,6 +119,7 @@ const [
   readFile(path.join(distDirectory, 'en/blog/26-08-21-ai-text-watermarking/index.html'), 'utf8'),
   readFile(path.join(distDirectory, 'search-index.json'), 'utf8').then(JSON.parse),
   readFile(path.join(distDirectory, 'en/search-index.json'), 'utf8').then(JSON.parse),
+  readFile(path.join(distDirectory, 'rss.xml'), 'utf8'),
   readFile(path.join(distDirectory, 'en/rss.xml'), 'utf8'),
 ])
 
@@ -183,7 +185,20 @@ for (const [label, html] of [
 }
 assert.ok(chineseSearch.every(item => !item.url.startsWith('/en/')), '中文搜索索引混入英文 URL')
 assert.ok(englishSearch.length > 0 && englishSearch.every(item => item.url.startsWith('/en/')), '英文搜索索引缺失或混入中文 URL')
-assert.match(englishRss, /<language>en<\/language>/)
+for (const [feed, locale, homePath] of [
+  [chineseRss, 'zh-CN', '/'],
+  [englishRss, 'en', '/en/'],
+]) {
+  const [channel, ...items] = feed.split('<item>')
+  assert.ok(channel.includes(`<language>${locale}</language>`))
+  assert.ok(channel.includes(`<link>https://mongorolls.cn${homePath}</link>`), `${locale} RSS 频道应指向同语言首页`)
+  assert.ok(items.length > 0, `${locale} RSS 未包含文章`)
+  for (const item of items) {
+    const url = item.match(/<link>([^<]+)<\/link>/)?.[1]
+    assert.ok(url?.startsWith(`https://mongorolls.cn${homePath}blog/`), `${locale} RSS 混入其他语言的文章链接`)
+    assert.ok(item.includes(`<guid isPermaLink="true">${url}</guid>`))
+  }
+}
 
 const autoImages = files.filter(file => path.dirname(file) === path.join(distDirectory, 'link-previews') && file.endsWith('.webp'))
 if (thumbnailExample)
