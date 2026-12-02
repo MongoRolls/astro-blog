@@ -18,7 +18,7 @@
     "check": "astro check",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test:smoke": "node scripts/check-dist.mjs && node --test scripts/link-images.test.mjs",
+    "test:smoke": "node scripts/check-dist.mjs && node --experimental-strip-types --test scripts/link-images.test.mjs scripts/search-engine.test.mjs",
     "verify": "pnpm lint && pnpm check && pnpm build && pnpm test:smoke && pnpm test:browser",
     "oss:sync": "node scripts/oss-sync.mjs",
     "oss:sync:dry": "node scripts/oss-sync.mjs --dry-run",

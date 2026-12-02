@@ -27,17 +27,23 @@ async function loadFallbackSearch(indexUrl: string): Promise<SearchEngine> {
     throw new Error(`搜索索引加载失败: ${response.status}`)
   const items = await response.json() as SearchResult[]
   const indexed = items.map(item => ({
-    item,
+    match: { data: async () => item },
+    title: item.meta.title.toLocaleLowerCase(),
     text: `${item.meta.title} ${item.excerpt} ${item.searchText ?? ''}`.toLocaleLowerCase(),
   }))
 
   return {
     search: async (query) => {
       const normalizedQuery = query.toLocaleLowerCase()
-      return {
-        results: indexed.filter(({ text }) => text.includes(normalizedQuery))
-          .map(({ item }) => ({ data: async () => item })),
+      const titleMatches: SearchMatch[] = []
+      const otherMatches: SearchMatch[] = []
+      for (const { match, title, text } of indexed) {
+        if (title.includes(normalizedQuery))
+          titleMatches.push(match)
+        else if (text.includes(normalizedQuery))
+          otherMatches.push(match)
       }
+      return { results: titleMatches.concat(otherMatches) }
     },
   }
 }
