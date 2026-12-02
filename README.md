@@ -39,6 +39,8 @@ MongoRolls的个人博客
 
 ## 快速开始
 
+本地与 CI 共用 `.nvmrc` 指定的 Node.js 版本。使用 nvm 时，先执行 `nvm install` 和 `nvm use`，再用 `package.json` 指定的 pnpm 版本安装依赖。
+
 ```bash
 # 安装依赖
 pnpm install
@@ -107,17 +109,17 @@ GPL-3.0 License © 2025 MongoRolls
 
 **默认行为：**
 
-- 开发环境 (`npm run dev`): 自动使用 `local`
-- 生产环境 (`npm run build`): 自动使用 `oss`
+- 开发环境 (`pnpm dev`): 自动使用 `local`
+- 生产环境 (`pnpm build`): 自动使用 `oss`
 
 **手动设置：**
 
 ```bash
 # 强制使用本地图片
-ASTRO_IMAGE_SOURCE=local npm run dev
+ASTRO_IMAGE_SOURCE=local pnpm dev
 
 # 强制使用 OSS 图片
-ASTRO_IMAGE_SOURCE=oss npm run dev
+ASTRO_IMAGE_SOURCE=oss pnpm dev
 ```
 
 ### 图片目录结构
@@ -136,7 +138,7 @@ public/
 
 ## 回归验证
 
-首次运行浏览器测试前执行 `pnpm exec playwright install chromium`（Linux CI 使用 `--with-deps`）。
+首次运行默认的 Chromium 无头测试前执行 `pnpm exec playwright install --only-shell chromium`；Linux CI 额外加 `--with-deps`。
 `pnpm verify` 包含 lint、类型检查、构建、产物检查和浏览器回归。
 已有本次构建产物时可单独执行 `pnpm test:browser`。
 如需使用系统 Chromium，可设置 `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium`。

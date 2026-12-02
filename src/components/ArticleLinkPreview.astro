@@ -62,7 +62,7 @@ await Promise.all([...external].map(async (href) => {
   }
 }))
 
-// 本站文件按需加载，自有 OSS 封面沿用文章加载时的请求。
+// 封面仅允许本站资源路径和自有 OSS 文件地址。
 function coverSrc(cover?: string) {
   if (!cover || !URL.canParse(cover, base))
     return
@@ -107,8 +107,7 @@ const english = getLocaleFromPath(Astro.url.pathname) === 'en'
               data-cover={key}
               data-layout={layout}
               data-ratio={ratio}
-              data-src={src.startsWith('/') ? src : undefined}
-              src={src.startsWith('/') ? undefined : src}
+              data-src={src}
               hidden
               alt=""
               decoding="async"

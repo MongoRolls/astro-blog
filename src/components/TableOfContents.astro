@@ -572,6 +572,8 @@ function mountTableOfContents() {
   let frame = 0
   let dirty = true
   let outlineChanged = true
+  let branchesDirty = true
+  let previousPercent = -1
   let metrics: ScrollMetrics = { offset: 96, startY: 0, endY: 1 }
   let activeChapterIndex = -1
   let activeLink: HTMLAnchorElement | undefined
@@ -588,18 +590,25 @@ function mountTableOfContents() {
 
     const scrollY = window.scrollY
     const percent = computeReadingProgress(scrollY, metrics)
-    percentLabel.textContent = `${percent}%`
-    progress.setAttribute('aria-valuenow', String(percent))
-    progress.style.setProperty('--remaining', String(100 - percent))
+    if (percent !== previousPercent) {
+      previousPercent = percent
+      percentLabel.textContent = `${percent}%`
+      progress.setAttribute('aria-valuenow', String(percent))
+      progress.style.setProperty('--remaining', String(100 - percent))
+    }
 
     const currentEntry = resolveActiveEntry(entries, scrollY, metrics.offset)
     const chapterIndex = currentEntry.sectionIndex
     if (chapterIndex !== activeChapterIndex) {
       activeChapterIndex = chapterIndex
       overrides.delete(chapterIndex)
+      branchesDirty = true
     }
 
-    syncBranches(sections, chapterIndex, overrides)
+    if (branchesDirty) {
+      branchesDirty = false
+      syncBranches(sections, chapterIndex, overrides)
+    }
 
     const activeSection = sections[chapterIndex]
     const visibleLink = currentEntry.link.closest<HTMLElement>('.toc-branch')?.inert
@@ -630,15 +639,21 @@ function mountTableOfContents() {
     schedule()
   }
 
+  const refreshBranches = () => {
+    branchesDirty = true
+    schedule()
+  }
+
   sections.forEach(({ toggle }, index) => {
     toggle?.addEventListener('click', () => {
       overrides.set(index, toggle.getAttribute('aria-expanded') !== 'true')
       outlineChanged = true
-      schedule()
+      refreshBranches()
     }, { signal: controller.signal })
   })
 
-  nav.addEventListener('focusout', schedule, { signal: controller.signal })
+  nav.addEventListener('focusin', refreshBranches, { signal: controller.signal })
+  nav.addEventListener('focusout', refreshBranches, { signal: controller.signal })
   topButton.addEventListener('click', () => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     window.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' })

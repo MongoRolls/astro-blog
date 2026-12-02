@@ -37,35 +37,20 @@ export function getPostTagBadges(rawTags?: string[]): PostTagBadge[] {
   return tags
 }
 
-export function getRelatedPosts(
-  currentPost: CollectionEntry<'blog'>,
-  allPosts: CollectionEntry<'blog'>[],
-  limit = 5,
-): CollectionEntry<'blog'>[] {
-  const currentTagIds = new Set(getPostTagBadges(currentPost.data.tags).map(tag => tag.id))
-  const candidates = allPosts.filter(candidate => candidate.id !== currentPost.id)
-
-  const scored = candidates.map((candidate) => {
-    const candidateTags = getPostTagBadges(candidate.data.tags)
-    let overlap = 0
-    for (const tag of candidateTags) {
-      if (currentTagIds.has(tag.id))
-        overlap += 1
-    }
-    return { post: candidate, overlap }
-  })
-
-  const matched = scored
-    .filter(item => item.overlap > 0)
-    .toSorted((a, b) => b.overlap - a.overlap || sortItemsByDateDesc(a.post, b.post))
-    .map(item => item.post)
-
-  if (matched.length >= limit)
-    return matched.slice(0, limit)
-
-  const matchedIds = new Set(matched.map(item => item.id))
-  const fallback = candidates.filter(candidate => !matchedIds.has(candidate.id))
-  return [...matched, ...fallback].slice(0, limit)
+// posts 已按发布时间倒序；稳定排序让相同重合度（含零重合）沿用归档顺序。
+function getRelatedPostLists(posts: CollectionEntry<'blog'>[], limit = 5) {
+  const entries = posts.map(post => ({
+    post,
+    tagIds: new Set(post.data.tags.map(slugify).filter(Boolean)),
+  }))
+  return entries.map(current =>
+    entries
+      .filter(candidate => candidate.post.id !== current.post.id)
+      .map(({ post, tagIds }) => ({ post, overlap: current.tagIds.intersection(tagIds).size }))
+      .sort((a, b) => b.overlap - a.overlap)
+      .slice(0, limit)
+      .map(({ post }) => post),
+  )
 }
 
 export function sortItemsByDateDesc(itemA: CollectionEntry<'blog'>, itemB: CollectionEntry<'blog'>) {
@@ -138,6 +123,7 @@ export async function getBlogPostStaticPaths(locale: Locale) {
   ])
   const translations = new Map(translatedPosts.map(post => [getPostTranslationKey(post), post]))
   const postCount = posts.length
+  const relatedPosts = getRelatedPostLists(posts)
 
   return posts.map((post, index) => ({
     params: { id: getPostSlug(post) },
@@ -146,7 +132,7 @@ export async function getBlogPostStaticPaths(locale: Locale) {
       translation: translations.get(getPostTranslationKey(post)) ?? null,
       prevPost: index + 1 !== postCount ? posts[index + 1] : null,
       nextPost: index !== 0 ? posts[index - 1] : null,
-      relatedPosts: getRelatedPosts(post, posts, 5),
+      relatedPosts: relatedPosts[index],
       randomPostUrls: posts.filter(item => item.id !== post.id).map(getPostUrl),
     },
   }))

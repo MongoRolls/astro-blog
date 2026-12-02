@@ -35,22 +35,25 @@ function initBackToTop() {
   const controller = new AbortController()
   const listenerOptions = { signal: controller.signal, passive: true }
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  let ticking = false
+  let frame: number | undefined
+  let wasVisible: boolean | undefined
 
   function update() {
     const visible = window.scrollY > 480
+    if (visible === wasVisible)
+      return
+    wasVisible = visible
     backToTopButton.classList.toggle('is-visible', visible)
     backToTopButton.setAttribute('aria-hidden', String(!visible))
     backToTopButton.tabIndex = visible ? 0 : -1
   }
 
   function onScroll() {
-    if (ticking)
+    if (frame !== undefined)
       return
-    ticking = true
-    requestAnimationFrame(() => {
+    frame = requestAnimationFrame(() => {
+      frame = undefined
       update()
-      ticking = false
     })
   }
 
@@ -61,7 +64,11 @@ function initBackToTop() {
     window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
   }, { signal: controller.signal })
 
-  disposeBackToTop = () => controller.abort()
+  disposeBackToTop = () => {
+    controller.abort()
+    if (frame !== undefined)
+      cancelAnimationFrame(frame)
+  }
 }
 
 document.addEventListener('astro:page-load', initBackToTop)

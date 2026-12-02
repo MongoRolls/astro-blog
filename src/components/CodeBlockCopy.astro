@@ -30,16 +30,18 @@ function fallbackCopy(text: string) {
   textarea.style.position = 'fixed'
   textarea.style.opacity = '0'
   document.body.appendChild(textarea)
-  textarea.select()
-
-  const copied = document.execCommand('copy')
-  textarea.remove()
-  previouslyFocused?.focus()
-  if (!copied)
-    throw new Error('浏览器不支持复制操作')
+  try {
+    textarea.select()
+    if (!document.execCommand('copy'))
+      throw new Error('浏览器不支持复制操作')
+  }
+  finally {
+    textarea.remove()
+    previouslyFocused?.focus({ preventScroll: true })
+  }
 }
 
-async function copyText(text: string) {
+async function copyText(text: string, signal: AbortSignal) {
   if (navigator.clipboard && window.isSecureContext) {
     try {
       await navigator.clipboard.writeText(text)
@@ -50,6 +52,7 @@ async function copyText(text: string) {
     }
   }
 
+  signal.throwIfAborted()
   fallbackCopy(text)
 }
 
@@ -115,10 +118,14 @@ function initCodeBlockCopy() {
 
     button.disabled = true
     try {
-      await copyText(code.textContent ?? '')
+      await copyText(code.textContent ?? '', controller.signal)
+      if (controller.signal.aborted)
+        return
       setButtonState(button, 'success', copiedLabel)
     }
     catch (error) {
+      if (controller.signal.aborted)
+        return
       console.warn('代码复制失败:', error)
       setButtonState(button, 'error', failedLabel)
     }

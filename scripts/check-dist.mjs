@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { access, readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
-import { parseFragment } from 'parse5'
+import { parse, parseFragment } from 'parse5'
 
 const distDirectory = path.resolve('dist')
+const distOrigin = 'https://dist.invalid'
+const referenceAttributes = new Set(['href', 'src', 'data-src'])
 const maximumDistSize = 10 * 1024 * 1024
 const requiredFiles = [
   'index.html',
@@ -38,22 +40,35 @@ async function walk(directory) {
   return files.flat()
 }
 
-function resolvePublicReference(reference, decode = false) {
-  const pathname = reference.split(/[?#]/, 1)[0]
-  if (!pathname || !pathname.startsWith('/') || pathname.startsWith('//'))
-    return undefined
+function* htmlReferences(node) {
+  for (const { name, value } of node.attrs ?? []) {
+    if (referenceAttributes.has(name) && value.trim())
+      yield value
+  }
+  for (const child of node.content?.childNodes ?? node.childNodes ?? [])
+    yield* htmlReferences(child)
+}
 
-  const relativePath = decode ? decodeURIComponent(pathname.slice(1)) : pathname.slice(1)
-  if (!relativePath)
-    return path.join(distDirectory, 'index.html')
-  if (path.extname(relativePath))
-    return path.join(distDirectory, relativePath)
-  return path.join(distDirectory, relativePath, 'index.html')
+function hasDistTarget(pathname, filePaths) {
+  const relativePath = pathname.slice(1)
+  const candidates = new Set([relativePath])
+  try {
+    candidates.add(decodeURIComponent(relativePath))
+  }
+  catch {
+    // 保留包含字面百分号的原始路径。
+  }
+
+  return [...candidates].some((candidate) => {
+    const target = path.join(distDirectory, candidate)
+    return filePaths.has(target) || filePaths.has(path.join(target, 'index.html'))
+  })
 }
 
 await Promise.all(requiredFiles.map(file => access(path.join(distDirectory, file))))
 
 const files = await walk(distDirectory)
+const filePaths = new Set(files)
 const totalSize = (await Promise.all(files.map(async file => (await stat(file)).size)))
   .reduce((sum, size) => sum + size, 0)
 
@@ -72,20 +87,14 @@ for (const htmlFile of htmlFiles) {
     if (thumbnail)
       thumbnailExample = `${path.relative(distDirectory, htmlFile)} → ${thumbnail[1]}`
   }
-  const references = html.matchAll(/(?:href|src)=["']([^"']+)["']/g)
-  for (const [, reference] of references) {
-    const targets = [
-      resolvePublicReference(reference),
-      resolvePublicReference(reference, true),
-    ].filter(Boolean)
-    if (targets.length === 0)
-      continue
-    try {
-      await Promise.any(targets.map(target => access(target)))
-    }
-    catch {
-      missingReferences.add(`${path.relative(distDirectory, htmlFile)} -> ${reference}`)
-    }
+  const relativeFile = path.relative(distDirectory, htmlFile)
+  const pagePath = relativeFile.split(path.sep).map(encodeURIComponent).join('/')
+  const pageUrl = new URL(`/${pagePath.replace(/(^|\/)index\.html$/, '$1')}`, distOrigin)
+  for (const reference of htmlReferences(parse(html, { scriptingEnabled: false }))) {
+    // 用占位来源解析相对路径，不发出网络请求。
+    const url = URL.parse(reference, pageUrl)
+    if (url?.origin === distOrigin && !hasDistTarget(url.pathname, filePaths))
+      missingReferences.add(`${relativeFile} -> ${reference}`)
   }
 }
 
@@ -105,6 +114,7 @@ const [
   englishPost,
   chineseSearch,
   englishSearch,
+  chineseRss,
   englishRss,
 ] = await Promise.all([
   readFile(path.join(distDirectory, 'index.html'), 'utf8'),
@@ -118,6 +128,7 @@ const [
   readFile(path.join(distDirectory, 'en/blog/26-08-21-ai-text-watermarking/index.html'), 'utf8'),
   readFile(path.join(distDirectory, 'search-index.json'), 'utf8').then(JSON.parse),
   readFile(path.join(distDirectory, 'en/search-index.json'), 'utf8').then(JSON.parse),
+  readFile(path.join(distDirectory, 'rss.xml'), 'utf8'),
   readFile(path.join(distDirectory, 'en/rss.xml'), 'utf8'),
 ])
 
@@ -132,7 +143,10 @@ for (const prefix of ['', 'en/']) {
   const html = await readFile(path.join(distDirectory, pathName), 'utf8')
   const target = `/${prefix}blog/26-08-17-hermes`
   assert.ok(html.includes(`href="${target}"`), `${pathName} 正文中的相对链接应可直接跳转`)
-  assert.ok(html.includes(`data-cover="${target}/"`), `${pathName} 应包含目标文章的已配置封面`)
+  const targetCover = [...html.matchAll(/<img\b[^>]*>/g)].find(([img]) => img.includes(`data-cover="${target}/"`))?.[0]
+  assert.ok(targetCover, `${pathName} 应包含目标文章的已配置封面`)
+  assert.match(targetCover, /\sdata-src="[^"]+"/, '首次打开引用卡时仍应能加载封面')
+  assert.doesNotMatch(targetCover, /\ssrc=/, '首次打开前不应加载站内文章的引用封面')
   const repoCover = html.match(/<img\s[^>]*data-cover="https:\/\/github\.com\/openai\/codex"[^>]*>/)?.[0]
   assert.ok(repoCover, `${pathName} 应包含 Codex 官方分享图`)
   assert.match(repoCover, /data-src="\/_astro\/[^"]+\.webp"/, '外链缩略图应随站点静态发布')
@@ -180,7 +194,23 @@ for (const [label, html] of [
 }
 assert.ok(chineseSearch.every(item => !item.url.startsWith('/en/')), '中文搜索索引混入英文 URL')
 assert.ok(englishSearch.length > 0 && englishSearch.every(item => item.url.startsWith('/en/')), '英文搜索索引缺失或混入中文 URL')
-assert.match(englishRss, /<language>en<\/language>/)
+for (const [feed, locale, homePath] of [
+  [chineseRss, 'zh-CN', '/'],
+  [englishRss, 'en', '/en/'],
+]) {
+  const [channel, ...items] = feed.split('<item>')
+  assert.ok(channel.includes('xmlns:dc="http://purl.org/dc/elements/1.1/"'), `${locale} RSS 缺少 Dublin Core 命名空间`)
+  assert.doesNotMatch(feed, /<author>/, `${locale} RSS 不应将作者显示名写入邮箱字段`)
+  assert.ok(channel.includes(`<language>${locale}</language>`))
+  assert.ok(channel.includes(`<link>https://mongorolls.cn${homePath}</link>`), `${locale} RSS 频道应指向同语言首页`)
+  assert.ok(items.length > 0, `${locale} RSS 未包含文章`)
+  for (const item of items) {
+    const url = item.match(/<link>([^<]+)<\/link>/)?.[1]
+    assert.ok(url?.startsWith(`https://mongorolls.cn${homePath}blog/`), `${locale} RSS 混入其他语言的文章链接`)
+    assert.ok(item.includes(`<guid isPermaLink="true">${url}</guid>`))
+    assert.match(item, /<dc:creator>[^<]+<\/dc:creator>/, `${locale} RSS 文章缺少署名`)
+  }
+}
 
 const autoImages = files.filter(file => path.dirname(file) === path.join(distDirectory, 'link-previews') && file.endsWith('.webp'))
 if (thumbnailExample)
