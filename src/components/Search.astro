@@ -79,7 +79,7 @@ const t = useTranslations(locale)
 
 <script>
 import type { SearchMatch, SearchResult } from '../scripts/search-engine'
-import { loadSearchEngine } from '../scripts/search-engine'
+import { searchFirstPage } from '../scripts/search-engine'
 
 let disposeSearch = () => {}
 const pageSize = 20
@@ -274,22 +274,17 @@ function initSearchFeature() {
     renderMessage(loadingMessage)
 
     try {
-      const engine = await loadSearchEngine(indexUrl, locale)
-      if (!isCurrent(currentRequest, value))
+      const page = await searchFirstPage(indexUrl, locale, value, pageSize, () => isCurrent(currentRequest, value))
+      if (!page || !isCurrent(currentRequest, value))
         return
-      const search = await engine.search(value)
-      if (!isCurrent(currentRequest, value))
-        return
-      const data = await Promise.all(search.results.slice(0, pageSize).map(item => item.data()))
-      if (!isCurrent(currentRequest, value))
-        return
+      const { data, results } = page
 
       if (data.length === 0) {
         renderMessage(noResultsMessage)
         return
       }
 
-      matches = search.results
+      matches = results
       displayed = data.length
       activeQuery = value
       moreButton.disabled = false

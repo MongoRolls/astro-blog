@@ -11,6 +11,7 @@ export interface SearchMatch {
 
 interface SearchEngine {
   search: (query: string) => Promise<{ results: SearchMatch[] }>
+  destroy?: () => Promise<void>
 }
 
 interface PagefindInstance extends SearchEngine {
@@ -85,8 +86,12 @@ function getFallbackSearch(cached: CachedEngines, indexUrl: string) {
   return cached.fallback
 }
 
+function engineKey(indexUrl: string, locale: string) {
+  return `${locale}:${indexUrl}`
+}
+
 export function loadSearchEngine(indexUrl: string, locale: string) {
-  const key = `${locale}:${indexUrl}`
+  const key = engineKey(indexUrl, locale)
   let cached = engines.get(key)
   if (!cached) {
     cached = { retryAt: 0 }
@@ -103,13 +108,48 @@ export function loadSearchEngine(indexUrl: string, locale: string) {
       cached.retryAt = Date.now() + pagefindRetryDelay
     })
     .then((pagefind) => {
-      if (pagefind) {
-        cached.fallback = undefined
+      if (pagefind)
         return pagefind
-      }
       cached.pagefind = undefined
       return getFallbackSearch(cached, indexUrl)
     })
 
   return cached.pagefind
+}
+
+export async function searchFirstPage(indexUrl: string, locale: string, query: string, limit: number, isCurrent = () => true) {
+  const pending = loadSearchEngine(indexUrl, locale)
+  const engine = await pending
+  if (!isCurrent())
+    return undefined
+
+  async function readPage(engine: SearchEngine) {
+    const { results } = await engine.search(query)
+    if (!isCurrent())
+      return undefined
+    const data = await Promise.all(results.slice(0, limit).map(item => item.data()))
+    return isCurrent() ? { results, data } : undefined
+  }
+
+  const cached = engines.get(engineKey(indexUrl, locale))
+  try {
+    const page = await readPage(engine)
+    if (page && cached?.pagefind === pending)
+      cached.fallback = undefined
+    return page
+  }
+  catch (error) {
+    if (!isCurrent())
+      return undefined
+    if (cached?.pagefind !== pending)
+      throw error
+
+    // Pagefind 初始化成功后仍会按需加载索引和结果分片。
+    // 首批失败时整批换用 JSON，避免混用两个索引的结果顺序。
+    cached.pagefind = undefined
+    cached.retryAt = Date.now() + pagefindRetryDelay
+    void engine.destroy?.().catch(() => {})
+    const fallback = await getFallbackSearch(cached, indexUrl)
+    return isCurrent() ? readPage(fallback) : undefined
+  }
 }
