@@ -39,6 +39,8 @@ MongoRolls的个人博客
 
 ## 快速开始
 
+本地与 CI 共用 `.nvmrc` 指定的 Node.js 版本。使用 nvm 时，先执行 `nvm install` 和 `nvm use`，再用 `package.json` 指定的 pnpm 版本安装依赖。
+
 ```bash
 # 安装依赖
 pnpm install
