@@ -85,5 +85,25 @@ const hasTableOfContents = isBlogPostPath
         </div>
         <ReadingProgress locale={locale} />
         <CodeBlockCopy locale={locale} />
+        <script>
+          import { initBackToTop } from '../scripts/back-to-top'
+          import { initCodeBlockCopy } from '../scripts/code-block-copy'
+          import { initNavigation } from '../scripts/navigation'
+          import { initSearchDialog } from '../scripts/search-dialog'
+          import { initializeThemeToggle } from '../scripts/theme-toggle'
+
+          let controls: AbortController | undefined
+          document.addEventListener('astro:page-load', () => {
+            controls?.abort()
+            controls = new AbortController()
+            const { signal } = controls
+            initSearchDialog(signal)
+            initializeThemeToggle(signal)
+            initNavigation(signal)
+            initBackToTop(signal)
+            initCodeBlockCopy(signal)
+          })
+          document.addEventListener('astro:before-swap', () => controls?.abort())
+        </script>
     </body>
 </html>

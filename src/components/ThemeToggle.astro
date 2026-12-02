@@ -25,44 +25,6 @@ const t = useTranslations(locale)
   </svg>
 </IconButton>
 
-<script>
-let disposeThemeToggle = () => {}
-
-function initializeThemeToggle() {
-  disposeThemeToggle()
-  const controller = new AbortController()
-  const button = document.querySelector<HTMLButtonElement>('#theme-toggle')
-  const colorScheme = window.matchMedia('(prefers-color-scheme: dark)')
-
-  const applyTheme = (isDark: boolean) => {
-    document.documentElement.classList.toggle('dark', isDark)
-  }
-
-  button?.addEventListener('click', () => {
-    const isDark = !document.documentElement.classList.contains('dark')
-    applyTheme(isDark)
-    try {
-      localStorage.setItem('theme', isDark ? 'dark' : 'light')
-    }
-    catch {}
-  }, { signal: controller.signal })
-
-  colorScheme.addEventListener('change', (event) => {
-    try {
-      if (localStorage.getItem('theme') !== null)
-        return
-    }
-    catch {}
-    applyTheme(event.matches)
-  }, { signal: controller.signal })
-
-  disposeThemeToggle = () => controller.abort()
-}
-
-document.addEventListener('astro:page-load', initializeThemeToggle)
-document.addEventListener('astro:before-swap', () => disposeThemeToggle())
-</script>
-
 <style>
 .sun-icon,
 .moon-icon {
