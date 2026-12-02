@@ -45,6 +45,8 @@ export default defineConfig({
     },
   },
   redirects,
+  // 冷缓存时让第二页利用空闲的引用抓取名额；请求仍共用六个并发槽。
+  build: { concurrency: 2 },
   markdown: {
     shikiConfig: { themes: { light: 'github-light', dark: 'catppuccin-mocha' } },
     processor: unified({

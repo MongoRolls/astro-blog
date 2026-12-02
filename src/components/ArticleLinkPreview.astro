@@ -44,7 +44,7 @@ const configured = new Map(Object.entries(Astro.props.configured ?? {})
   .filter(([href]) => URL.canParse(href))
   .map(([href, value]) => [new URL(href).href, value] as const))
 const external = new Set(links.filter(url => /^https?:$/.test(url.protocol) && url.origin !== base.origin).map(url => url.href))
-await Promise.all([...external].map(async (href) => {
+const externalPreviews = await Promise.all([...external].map(async (href) => {
   const supplied = configured.get(href)
   const pinned = images[`../assets/link-previews/${linkImageFilename(href)}`]
   const configuredSrc = coverSrc(supplied?.image)
@@ -53,14 +53,19 @@ await Promise.all([...external].map(async (href) => {
     ? undefined
     : await automaticLinkPreview(href, { cacheDir, outDir, dev: import.meta.env.DEV, includeImage: !fixed })
   if (fixed || supplied || remote) {
-    previews.set(href, {
+    return [href, {
       title: supplied?.title || remote?.title,
       summary: supplied?.description,
       sourceSummary: remote?.summary,
       cover: fixed ?? remote?.cover,
-    })
+    }] as const
   }
 }))
+// 按正文链接的顺序输出，避免抓取完成顺序改变静态 HTML。
+for (const entry of externalPreviews) {
+  if (entry)
+    previews.set(...entry)
+}
 
 // 封面仅允许本站资源路径和自有 OSS 文件地址。
 function coverSrc(cover?: string) {

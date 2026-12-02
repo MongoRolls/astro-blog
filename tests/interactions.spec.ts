@@ -357,3 +357,21 @@ test('fonts, hero dimensions, and reading-time consistency match expectations', 
   expect(proseBlockquoteFont).toContain('Newsreader Variable')
   expect(proseCodeTokenFont).toContain('Fira Code')
 })
+
+test('code copy rebinds to the current language after client navigation', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/style/')
+
+  for (const [label, copied] of [['复制代码', '已复制'], ['Copy code', 'Copied']]) {
+    const block = page.locator('.code-block-wrapper').first()
+    const button = block.getByRole('button', { name: label })
+    const code = await block.locator('pre code').textContent()
+    await button.click()
+    await expect(block.getByRole('button')).toHaveAccessibleName(copied)
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code)
+    if (label === '复制代码') {
+      await page.locator('a[hreflang]').click()
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    }
+  }
+})
