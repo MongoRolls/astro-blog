@@ -1,36 +1,118 @@
 ---
-title: "多人协作文档技术笔记（Tiptap、Yjs 与 CRDT）"
-excerpt: 最近在做一个仿google docs的多人协作文档.本文记录遇到的相关问题知识
+title: "用 Tiptap 和 Yjs 做多人协作文档"
+excerpt: 从两个人断网改同一句话开始，拆开编辑器、CRDT 和同步服务各自负责的部分，再看初始内容、协作撤销、持久化和 AI 改写怎么接进来。
 publishDate: '2025-02-05'
+updatedDate: '2026-12-07'
+author: MongoRolls
 tags:
   - 前端
   - 底层原理
 seo:
+  pageType: article
+  description: 用可运行的 Yjs 示例说明并发编辑、状态向量和增量同步，并梳理 Tiptap 协作文档的初始化、持久化、撤销与 AI 改写。
   image:
     src: '25-02-05-yjs/cover-v2.webp'
     alt: '三卷彩线在绣绷里织成同一幅山河风景'
 ---
 
-## 项目背景
+我之前想做一个类似 Google Docs 的多人编辑器，再加上 Notion 那种选中一段文字交给 AI 改写的功能。原来的笔记只记了技术选型。这次回头看，最值得先弄明白的是一个小问题：两个人断网改了同一句话，重新联网后，系统凭什么知道两处修改都该留下？
 
-> 太忙了，没时间做
+假设文档原来只有「周五开会」。我在开头加上「提醒：」，你在末尾加上「，十点开始」。如果两个浏览器只是轮流上传整篇文档，后保存的版本可能把另一处修改盖掉。协作编辑要交换的信息比最终那一行字符串多，它需要知道各自改了什么，以及改动在文档里指向哪里。
 
-> 最近在做一个仿google docs的多人协作文档,想法是再加入notion那种ai生成内容的功能.本文记录遇到的相关问题知识
+## Tiptap、Yjs 和同步服务分别管什么
 
-项目的技术选型是tiptap,而tiptap的底层是yjs.
+- **ProseMirror / Tiptap** 管编辑体验和文档结构。ProseMirror 定义节点、标记、选区和事务，Tiptap 把这些能力组织成扩展。段落里的文字能加粗、标题能切换等级，都在这一层。
+- **Yjs** 管多份文档副本怎样合并。普通文本可以用 `Y.Text`，Tiptap 的协作扩展则把富文本文档绑定到共享的 `Y.XmlFragment`。
+- **Provider 和服务端** 管更新怎么送到其他人手上。用 Hocuspocus 时，客户端连接指定文档，服务端可以校验访问权限、转发更新，并把文档交给持久化层保存。
 
-### 为什么选择tiptap
+理解这个分工之后，排查问题就有了方向。标题粘贴进来变成普通段落，先看编辑器的 schema。两边都能输入，但互相看不到更新，先看文档名、连接和同步。刷新后内容消失，再查存储有没有拿到最新状态。 [Tiptap 协作扩展](https://tiptap.dev/docs/editor/extensions/collaboration) · [Hocuspocus 指南](https://tiptap.dev/docs/hocuspocus/guides/collaborative-editing)
 
-### yjs
+## 两份副本怎么合并
 
-### CRDT
+### 冲突发生在位置上
 
-#### OT与 CRDT
+设正文是 `AC`。甲在下标 1 插入 `B`，乙也在下标 1 插入 `X`。如果两边都把对方的插入按原下标执行，甲可能看到 `AXBC`，而乙看到 `ABXC`。序号描述的是操作发生时的那份文档，前面一有修改，序号的含义就变了。
 
-### 底层逻辑
+OT 与序列 CRDT 都要解决这个问题。常见的 OT 架构用服务端维护操作顺序，根据并发操作调整位置。Yjs 则给插入内容分配由客户端 ID 和逻辑时钟组成的标识，并记录左右参照。两端即便以不同顺序收到更新，也能依据同一套规则确定插入顺序。这里的「一致」指副本最终看到同一个结果。两个人同时改一句话，合并结果是否通顺，仍然得由人决定。 [CRDT 交互入门](https://jakelazaroff.com/words/an-interactive-intro-to-crdts/) · [Yjs Internals](https://github.com/yjs/yjs/blob/main/INTERNALS.md)
 
-### 参考资料
+### 跑一次断网重连
 
-- [yjs官网](https://yjs.dev/)
-- [yjs教程](https://learn.yjs.dev/lessons/01-introduction/)
-- [juejin 富文本编辑器 从 Prosemirror 再到 Tiptap](https://juejin.cn/post/7398045595485634569?searchId=202502051850390CF5C1A63BA9F0846181)
+下面只用 Yjs。两个 `Y.Doc` 相当于两个浏览器，注释处的交换可以想象成网络恢复。先让它们共享同一份初始更新，再各自编辑。
+
+```js
+import { strictEqual } from 'node:assert'
+import {
+  Doc,
+  applyUpdate,
+  encodeStateAsUpdate,
+  encodeStateVector,
+} from 'yjs'
+
+const alice = new Doc()
+const bob = new Doc()
+const aliceText = alice.getText('body')
+const bobText = bob.getText('body')
+
+aliceText.insert(0, '周五开会')
+const initial = encodeStateAsUpdate(alice)
+applyUpdate(bob, initial)
+
+aliceText.insert(0, '提醒：')
+const bobEnd = bobText.length
+bobText.insert(bobEnd, '，十点开始')
+
+const bobState = encodeStateVector(bob)
+const aliceState = encodeStateVector(alice)
+const toBob = encodeStateAsUpdate(
+  alice, bobState,
+)
+const toAlice = encodeStateAsUpdate(
+  bob, aliceState,
+)
+
+applyUpdate(bob, toBob)
+applyUpdate(alice, toAlice)
+applyUpdate(bob, toBob) // 模拟重复投递
+
+const expected = '提醒：周五开会，十点开始'
+const aliceResult = aliceText.toString()
+const bobResult = bobText.toString()
+strictEqual(aliceResult, expected)
+strictEqual(bobResult, expected)
+```
+
+状态向量可以理解为一张进度表。它记录本地对各客户端已知的结构进度，让对方只补发缺少的部分。它本身没有正文，也不是保存成功的回执。增量更新可以重复应用，所以示例里把 `toBob` 应用第二次，文字也只出现一次。在真实连接上，provider 还要负责把双方缺的更新交换完整。 [文档更新 API](https://docs.yjs.dev/api/document-updates)
+
+### 大段粘贴为什么不会变成上千个对象
+
+从逻辑上看，文本中的元素有各自的位置和标识，但 Yjs 可以把连续插入的文本放进同一个内部 `Item`。后面要在这段文字中间插入或删除时，再按需要拆开。Kevin Jahns 用这个细节解释了元数据开销为什么和操作方式有关。Joseph Gentle 的性能文章也举了类似的例子：整段粘贴作为一次操作，跟拆成上千次单字符插入，是两种很不一样的测试。要估算自己的开销，可以分别测连续输入、大段粘贴、长文档首次打开和离线后的批量补同步。 [Jahns 的分析](https://blog.kevinjahns.de/are-crdts-suitable-for-shared-editing) · [Gentle 的性能分析](https://josephg.com/blog/crdts-go-brrr/)
+
+## 从两个标签页走到可用的编辑器
+
+### 模板只写入共享文档一次
+
+上面的示例只在 Alice 那边写入初始正文。假如两边各自往空文档插入一次「周五开会」，同步时会看到两次独立插入，哪怕内容一样。旧文档迁移也有同一个坑：如果每次打开都从 JSON 重新建一份 Yjs 文档，内容看起来一样，协作历史却换了。
+
+我的做法会是让服务器在创建文档时写一次模板，并保存生成的二进制状态。之后客户端加载这份已有历史。HTML 或编辑器 JSON 可以留作预览、导出或索引。多人同时首次打开同一文档时，创建逻辑也要保证只有一个请求能写入模板。 [Hocuspocus 存储](https://tiptap.dev/docs/hocuspocus/server/extensions/database)
+
+### 光标、评论和撤销各有自己的生命周期
+
+- **在线光标**属于临时状态。Awareness 适合传名字、颜色和选区，用户离开后就能清掉。服务端权限仍然应根据登录身份校验。
+- **评论锚点**需要跨编辑保留位置。Yjs 的相对位置可以引用共享结构中的元素。别人在前面插入几行时，评论依然能跟着原文移动。若所在结构被删到无法解析，界面需要为失效锚点提供一个状态。
+- **撤销**应跟随自己的编辑。Tiptap 的协作扩展已有撤销机制，接入时要关闭 StarterKit 的普通撤销。Yjs 的 `UndoManager` 也可以按事务来源过滤，比如决定哪些程序写入应进撤销栈。
+
+这三件事看上去都在操作同一个编辑器，保存的东西却各不相同。评论可能要存到下次打开，在线光标没必要，撤销则要有明确的作用范围。 [Awareness](https://docs.yjs.dev/getting-started/adding-awareness) · [相对位置](https://docs.yjs.dev/api/relative-positions) · [协作撤销](https://docs.yjs.dev/api/undo-manager)
+
+### 断网、重载和升级要分开测
+
+断网时，本地副本可以继续编辑。关掉页面再回来还能不能找回离线改动，取决于有没有用 IndexedDB 之类的本地持久化。重新上线时，服务端同步成功和更新落库也可能是两个时刻，界面上的「已保存」要遵循实际的确认机制。Ink & Switch 的 local-first 文章把离线工作看作软件体验的一部分，这个拆分很有用：在网络不可靠时，用户需要知道手上的编辑究竟已经保存在哪里。 [离线支持](https://tiptap.dev/docs/hocuspocus/guides/collaborative-editing) · [Local-first software](https://www.inkandswitch.com/essay/local-first/)
+
+还有一个富文本特有的问题。假设新版本加了任务列表，旧客户端的 schema 读不懂这种节点。两份 Yjs 副本即使正确收敛，旧编辑器也可能在处理不认识的节点时丢掉内容。发新节点前，要试一次新旧客户端共同打开同一篇文档，再决定如何限制旧版本写入。 [Schema 兼容](https://tiptap.dev/docs/hocuspocus/guides/collaborative-editing)
+
+## AI 改写怎么插进来
+
+用户选中一段话后发请求，模型可能几秒后才返回。这期间别人可以在前面加一段，也可以直接改掉原段落。如果请求只记下两个字符下标，回写时就有机会替换错地方。
+
+我会在发请求时记录选区的相对位置和原文，返回后先显示建议。应用建议前重新解析位置，再检查目标内容是否仍与请求时一致。位置无效或原文已经变动，就提示重新选择，或让用户看过差异后决定。确认替换时，把改动放进一次编辑器事务，并让它可以单独撤销。这样用户能分清 AI 建议了什么、自己接受了什么，以及同时发生了哪些协作修改。
+
+如果要做第一个版本，我会先把几条路径走通：两人同时输入，离线后重连，刷新后恢复，撤销自己的修改，以及 AI 返回前另一个人改掉了选区。前四条把协作的基础补齐，最后一条才真正检验 AI 功能有没有尊重正在写文档的人。

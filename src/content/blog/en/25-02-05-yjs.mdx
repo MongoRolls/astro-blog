@@ -1,7 +1,9 @@
 ---
-title: "Notes on Collaborative Editing (Tiptap, Yjs & CRDT)"
-excerpt: I have been building a Google Docs–style collaborative document editor. This post records the related questions and notes I encountered.
+title: "Building a Collaborative Editor with Tiptap and Yjs"
+excerpt: Follow two editors through an offline merge, then see how Tiptap, Yjs, and the sync server handle document structure, storage, undo, and AI rewrites.
 publishDate: '2025-02-05'
+updatedDate: '2026-12-07'
+author: MongoRolls
 lang: en
 route: 25-02-05-yjs
 translationKey: 25-02-05-yjs
@@ -9,31 +11,113 @@ tags:
   - Frontend
   - Internals
 seo:
+  pageType: article
+  description: A runnable Yjs example explains concurrent edits and state vectors, followed by practical decisions about Tiptap, storage, undo, and AI rewrites.
   image:
     src: '25-02-05-yjs/cover-v2.webp'
     alt: 'Threads from three spools meet in an embroidered mountain landscape'
 ---
 
-## Project background
+I originally wanted to build a Google Docs–style editor with one extra feature: select a paragraph and ask AI to rewrite it. My first notes stopped at picking a stack. The question worth starting with is smaller. When two people edit the same sentence offline, how does the editor know which changes to keep when they reconnect?
 
-> Too busy. No time to build it.
+Say the original sentence is “Meeting on Friday.” I add “Team” at the beginning, and you add “at ten” at the end. If both browsers send back an entire replacement document, the last save can overwrite the other edit. A collaborative editor has to exchange enough information to identify what each person changed and where the change belongs.
 
-> I have been building a Google Docs–style collaborative document editor, with the idea of adding Notion-like AI content generation. This post records the related questions and notes I encountered.
+## What Tiptap, Yjs, and the server do
 
-The project uses Tiptap, whose underlying technology is Yjs.
+- **ProseMirror and Tiptap** handle editing and structure. ProseMirror defines nodes, marks, selections, and transactions. Tiptap organizes that machinery into extensions. This is where headings and bold text are defined.
+- **Yjs** merges document replicas. The example below uses `Y.Text` for plain text. Tiptap’s collaboration extension binds its rich-text document to a shared `Y.XmlFragment`.
+- **The provider and server** deliver updates. In a Hocuspocus setup, the client connects to a named document, and the server can authorize access, relay updates, and store document state.
 
-### Why choose Tiptap
+That split also gives you a debugging map. If a pasted heading becomes a paragraph, inspect the editor schema. If people can type but cannot see each other’s edits, check the document name and sync connection. If edits disappear on refresh, look at what was persisted. [Tiptap collaboration](https://tiptap.dev/docs/editor/extensions/collaboration) · [Hocuspocus guide](https://tiptap.dev/docs/hocuspocus/guides/collaborative-editing)
 
-### Yjs
+## How two replicas merge
 
-### CRDT
+### The conflict is in the position
 
-#### OT and CRDT
+Start with `AC`. Alice inserts `B` at index 1 and Bob inserts `X` at index 1. If they each replay the other’s insert at the original index, Alice can see `AXBC` while Bob sees `ABXC`. An index describes a particular view of the text, and an intervening edit can change what it refers to.
 
-### Underlying logic
+A typical operational transformation setup uses a server-ordered operation history and transforms positions against concurrent edits. Yjs, a sequence CRDT, identifies inserted content with a client ID and logical clock and records neighboring references. Replicas can receive changes in different orders and still use the same rules to order the content. They agree on the result, even if a human needs to clean up the sentence afterward. [Interactive CRDT intro](https://jakelazaroff.com/words/an-interactive-intro-to-crdts/) · [Yjs Internals](https://github.com/yjs/yjs/blob/main/INTERNALS.md)
 
-### References
+### Simulate an offline edit
 
-- [Yjs official website](https://yjs.dev/)
-- [Yjs tutorial](https://learn.yjs.dev/lessons/01-introduction/)
-- [Juejin: Rich-text editors, from ProseMirror to Tiptap](https://juejin.cn/post/7398045595485634569?searchId=202502051850390CF5C1A63BA9F0846181)
+These two `Y.Doc` instances stand in for two browsers. They start by sharing the same initial update, edit independently, and exchange their missing changes after reconnecting.
+
+```js
+import { strictEqual } from 'node:assert'
+import {
+  Doc,
+  applyUpdate,
+  encodeStateAsUpdate,
+  encodeStateVector,
+} from 'yjs'
+
+const alice = new Doc()
+const bob = new Doc()
+const aliceText = alice.getText('body')
+const bobText = bob.getText('body')
+
+aliceText.insert(0, 'Meeting on Friday')
+const initial = encodeStateAsUpdate(alice)
+applyUpdate(bob, initial)
+
+aliceText.insert(0, 'Team ')
+const bobEnd = bobText.length
+bobText.insert(bobEnd, ' at ten')
+
+const bobState = encodeStateVector(bob)
+const aliceState = encodeStateVector(alice)
+const toBob = encodeStateAsUpdate(
+  alice, bobState,
+)
+const toAlice = encodeStateAsUpdate(
+  bob, aliceState,
+)
+
+applyUpdate(bob, toBob)
+applyUpdate(alice, toAlice)
+// Simulate duplicate delivery.
+applyUpdate(bob, toBob)
+
+const expected =
+  'Team Meeting on Friday at ten'
+const aliceResult = aliceText.toString()
+const bobResult = bobText.toString()
+strictEqual(aliceResult, expected)
+strictEqual(bobResult, expected)
+```
+
+A state vector records how far a replica has progressed through the structures produced by each client. The other side uses it to send the missing update. The vector carries no document text or storage acknowledgment. Updates are safe to apply more than once, so delivering `toBob` twice leaves a single copy of the inserted text. The provider still has to deliver everything the other replica is missing. [Document updates](https://docs.yjs.dev/api/document-updates)
+
+### What happens when you paste a whole paragraph?
+
+Logical identities can be finer-grained than the objects in memory. Yjs can hold a run of inserted text in one internal `Item` and split it later when an edit needs to address the middle. Kevin Jahns explains how this affects metadata overhead. Joseph Gentle makes a related point about benchmarking: pasting a paragraph in one operation and replaying a thousand single-character inserts exercise different workloads. Measure typing, paste, cold document load, and reconnect separately if you want results you can act on. [Jahns on CRDT costs](https://blog.kevinjahns.de/are-crdts-suitable-for-shared-editing) · [Gentle on benchmarks](https://josephg.com/blog/crdts-go-brrr/)
+
+## From two tabs to a usable editor
+
+### Seed the shared document once
+
+The example inserts the starting text only in Alice’s document. If both replicas independently insert the same template, there are two valid inserts, so the merged text can contain both copies. Rebuilding a fresh Yjs document from editor JSON on every load also creates a new history, even when the text looks the same.
+
+I would seed the template at document creation and persist the resulting binary state. Subsequent sessions should load that state. HTML and editor JSON can serve as previews, exports, or input to a search index. If two people can trigger creation at the same time, the storage layer should ensure that only one writes the initial template. [Hocuspocus storage](https://tiptap.dev/docs/hocuspocus/server/extensions/database)
+
+### Cursors, comments, and undo last for different lengths of time
+
+- **Presence** is temporary. Awareness carries names, colors, and selections and can remove their state when someone leaves. The server should still authorize access using the signed-in identity.
+- **Comment anchors** need to survive edits. A relative position can follow its target when someone inserts text above it. The interface also needs a state for an anchor whose surrounding structure was removed and can no longer resolve.
+- **Undo** should follow a person’s edits. Tiptap collaboration has its own undo handling, so disable StarterKit’s ordinary undo extension when integrating it. Yjs’s `UndoManager` can track specific transaction origins when you also have programmatic writes.
+
+[Awareness](https://docs.yjs.dev/getting-started/adding-awareness) · [Relative positions](https://docs.yjs.dev/api/relative-positions) · [Undo manager](https://docs.yjs.dev/api/undo-manager)
+
+### Test disconnects, reloads, and upgrades separately
+
+A disconnected tab can still edit its local replica. Recovering those edits after closing the tab depends on a persistence layer such as IndexedDB. After reconnecting, server sync and durable storage can complete at different times. The “saved” indicator should reflect the acknowledgment the application actually receives. Ink & Switch’s local-first essay puts this in user terms: a document should stay useful when connectivity becomes unreliable. [Offline editing](https://tiptap.dev/docs/hocuspocus/guides/collaborative-editing) · [Local-first software](https://www.inkandswitch.com/essay/local-first/)
+
+Schema changes bring a separate problem. If the new editor writes a task-list node and an older editor does not recognize it, the replicas can agree on the CRDT data while the older editor drops content it cannot represent. Test old and new clients in the same document before allowing both to keep writing across an incompatible rollout. [Schema compatibility](https://tiptap.dev/docs/hocuspocus/guides/collaborative-editing)
+
+## Fit an AI rewrite into the editing flow
+
+A user selects a paragraph and sends a request. While the model is thinking, another editor can add a paragraph above it or change the selected text. If the request remembers only two character offsets, the returned rewrite may replace the wrong range.
+
+I would capture the relative positions and original text when starting the request, then show the returned text as a suggestion. At acceptance time, resolve the positions again and check whether the target text still matches. If the range is gone or its contents have changed, ask the user to reselect it or review the difference. Apply an accepted change as a single editor transaction with its own undo boundary.
+
+The first milestone is small enough to test with two browsers: type concurrently, reconnect after editing offline, recover after a refresh, undo your own edit, then change the selected paragraph in one browser while the other awaits a rewrite. The last test checks whether the AI feature respects the document people are still editing.

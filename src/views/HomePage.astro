@@ -42,7 +42,7 @@ const heroData = {
 
 ---
 
-<BaseLayout locale={locale} description={siteConfig.description} image={siteConfig.image} title={locale === 'zh-CN' ? '技术博客' : 'Frontend Engineering Blog'}>
+<BaseLayout locale={locale} description={siteConfig.description} image={siteConfig.image} title={locale === 'en' ? 'Frontend Engineering Blog' : undefined} documentTitle={locale === 'zh-CN' ? '芒果的博客 ｜ MongoRolls' : undefined}>
 
     <section class="hero-section w-full mb-8 sm:mb-16">
         {heroData.title && (
@@ -208,6 +208,12 @@ const heroData = {
 
     .hero-image:hover {
         transform: scale(1.02);
+    }
+
+    @media (any-hover: hover) and (any-pointer: fine) {
+        .hero-image {
+            cursor: url('../assets/pencil-cursor.svg') 3 29, auto;
+        }
     }
 
     .hero-content-list {
