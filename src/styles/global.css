@@ -185,6 +185,10 @@
   }
 
   /* Markdown 正文排版定制（替代旧 tailwind.config.cjs typography 扩展） */
+  .article-prose > aside + aside {
+    margin-block-start: 0.75rem;
+  }
+
   .prose :where(a):not(:where(.not-prose, .not-prose *)) {
     color: rgb(var(--color-text-main) / 0.86);
     text-decoration: underline;
