@@ -194,14 +194,15 @@ async function auditStagedCovers() {
       const size = (await readFile(file)).length
       const rel = path.relative(rootDirectory, file)
       checked.push({ rel, width: metadata.width, height: metadata.height, size })
+      if (metadata.format !== 'webp' || metadata.space !== 'srgb' || metadata.exif)
+        errors.push(`封面应为 WebP、sRGB 且不含 EXIF: ${rel}`)
       if (metadata.width !== TARGET_WIDTH || metadata.height !== TARGET_HEIGHT)
         errors.push(`尺寸不合规 (${metadata.width}x${metadata.height} ≠ ${TARGET_WIDTH}x${TARGET_HEIGHT}): ${rel}`)
       if (size > MAX_BYTES)
         errors.push(`体积超限 (${(size / 1024).toFixed(1)} KB > 150 KB): ${rel}`)
     }
     catch {
-      if (file === ogDefault)
-        errors.push('缺少站点默认 OG 图: public/cover-images/og-default.webp')
+      errors.push(`无法读取封面: ${path.relative(rootDirectory, file)}`)
     }
   }
 
