@@ -159,6 +159,25 @@ test('blog and post index pages render all posts without pagination and avoid ov
   }
 })
 
+test('compact tool roundups keep old fragment targets clear of the fixed navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+
+  for (const [prefix, fragment] of [['', '可画'], ['/en', 'canva']]) {
+    await page.goto(`${prefix}/blog/26-01-30-share/#${encodeURIComponent(fragment)}`)
+    await expect(page.locator(`main [id="${fragment}"]`)).toHaveCount(1)
+    await expect.poll(() => page.evaluate((id) => {
+      const anchor = document.getElementById(id)
+      const nav = document.querySelector('nav.nav')
+      if (!anchor || !nav || window.scrollY <= 0)
+        return false
+
+      const top = anchor.getBoundingClientRect().top
+      return top >= nav.getBoundingClientRect().bottom && top < window.innerHeight
+    }, fragment)).toBe(true)
+  }
+})
+
 test('friends and reading page displays both message card sections without overflow', async ({ page }) => {
   for (const { path, friendsHeading, readingHeading } of [
     { path: '/friends/', friendsHeading: '认识的朋友', readingHeading: '在看的博客' },

@@ -462,8 +462,12 @@ html {
   @apply transition-colors duration-300;
 }
 
-main :where(h2[id], h3[id]) {
+main :where(h2[id], h3[id], [data-article-fragment-anchor][id]) {
   scroll-margin-top: 6rem;
+}
+
+.article-prose [data-article-fragment-anchor] {
+  display: inline-block;
 }
 
 /* 正文外链站点图标：避免 prose img 把 16px favicon 撑成块级大图 */
