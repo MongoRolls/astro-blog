@@ -1,0 +1,53 @@
+<aside class="article-callout">
+  <svg class="callout-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M9 18h6m-5 4h4m-5-7c0-2-3-2.5-3-6a6 6 0 1 1 12 0c0 3.5-3 4-3 6" />
+  </svg>
+  <div class="callout-body"><slot /></div>
+</aside>
+
+<style>
+  .article-callout {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(0.625rem, 2vw, 0.875rem);
+    margin-block: 1.25rem;
+    padding: 0.875rem clamp(0.875rem, 3vw, 1.125rem);
+    border: 1px solid rgb(var(--color-border-card) / 0.65);
+    border-radius: 0.75rem;
+    background: rgb(var(--color-bg-muted) / 0.46);
+  }
+
+  .article-callout:has(+ .article-callout) {
+    margin-block-end: 0.625rem;
+  }
+
+  .article-callout + .article-callout {
+    margin-block-start: 0;
+  }
+
+  .callout-icon {
+    margin-block-start: 0.22rem;
+    color: rgb(var(--color-text-muted));
+  }
+
+  .callout-body {
+    overflow-wrap: anywhere;
+  }
+
+  .callout-body > :global(p) {
+    margin-block: 0;
+  }
+
+  .callout-body > :global(p + p) {
+    margin-block-start: 0.625rem;
+  }
+
+  .callout-body > :global(:first-child) {
+    margin-block-start: 0;
+  }
+
+  .callout-body > :global(:last-child) {
+    margin-block-end: 0;
+  }
+</style>
