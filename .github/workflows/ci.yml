@@ -28,6 +28,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Audit covers
+        run: pnpm cover:audit
       - name: Install browser
         run: pnpm exec playwright install --with-deps --only-shell chromium
 

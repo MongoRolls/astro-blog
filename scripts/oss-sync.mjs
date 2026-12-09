@@ -1,5 +1,5 @@
 /**
- * 按 .codex/AGENTS.md「图片与环境」把本地图片上传到 OSS：
+ * 把本地暂存图片上传到 OSS：
  *   blog/{文章 id 或分类}/{文件名}
  *
  * 密钥写入根目录 .env 后：pnpm oss:sync:dry / pnpm oss:sync
@@ -229,7 +229,7 @@ function sanitizeFileName(name) {
 function requiredEnv(name, value) {
   if (value)
     return value
-  throw new Error(`${name} 未设置。规范见 .codex/AGENTS.md「图片与环境」，密钥写入仓库根目录 .env`)
+  throw new Error(`${name} 未设置。按 .env.example 配置本地 .env 或环境变量`)
 }
 
 async function loadDotEnv(filePath) {

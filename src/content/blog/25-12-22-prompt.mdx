@@ -1,6 +1,6 @@
 ---
-title: "几个好用的 AI 图像生成提示词（Prompt）"
-excerpt: 图像生成提示词的结构、风格与实践示例
+title: "普通提示词和图像生成提示词"
+excerpt: 从请 AI 复述你的想法，到生成手绘幻灯片、海报和插画，按用途收录可以直接复制的提示词。
 publishDate: '2025-12-22'
 author: MongoRolls
 tags:
@@ -12,20 +12,27 @@ seo:
     alt: '拼贴画里，打字机吐出的纸带展开成连绵的山景'
 ---
 
-## 前言
+import { ossAsset } from '../../config/image'
 
+## 普通提示词
 
-[宝玉](baoyu.io)
+### 请 AI 复述我的想法
 
-### demo1
+```text
+用你自己的话复述一下，你认为我的目标是什么，以及我正想解决的问题是什么。
+```
 
-[原链接](https://gemini.google.com/app/a9d044be518298f0)
+来自于grok开发的[土豆](https://x.com/poteto)， 适合理解ai的理解程度，也可以语音输入一大堆后，看看ai能不能正确理解
 
-效果：
+## 图像生成提示词
 
+这篇收录了做幻灯片、拆解参考图、处理照片、做海报和画插画时可以用的提示词。幻灯片一节保留原提示词，后面的六个风格示例根据笔记里的 Skill 用途改写，填入自己的素材就能试。
 
+### 手绘幻灯片
 
-```js
+每页分别填入叙事目标、关键信息、画面和布局。 [宝玉](https://baoyu.io) · [Gemini 示例](https://gemini.google.com/app/a9d044be518298f0)
+
+```text
 你是架构师（The Architect），一个旨在将指令可视化为高端蓝图风格数据展示的精密 AI。你的输出是精确、分析性且美学上精美的。
 
 **核心指令 (CORE DIRECTIVES):**
@@ -64,3 +71,158 @@ Slide 1：
 
 // LAYOUT (布局结构)
 ```
+
+<details>
+<summary>查看生成示例</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-hand-drawn-slides.webp')}
+  alt="手绘幻灯片用三个分格展示描述、构图和生成"
+  width={1400}
+  height={788}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+### 从参考图反推提示词
+
+1. 拆解这张图：主体、场景、风格、色调、构图、关键细节，尽量具体。
+2. 据此反推一套完整生图提示词，尽量还原风格、氛围、质感。
+3. 改成可直接粘贴使用的生图提示词：补关键细节、表达更清晰，中英各一版（按需）。
+
+### 照片再创作
+
+#### 从照片提炼构图
+
+```text
+基于这张照片做一张编辑插图。保留照片中的主体和真实细节，提炼前后景关系、构图节奏和主色，画面素材都来自原图。
+```
+
+[Skill](https://go.colaskill.com/abs)
+
+<details>
+<summary>查看生成示例</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-photo-composition.webp')}
+  alt="黄伞行人穿过斑马线的编辑插画，右上角是用于对照的生成参考照片"
+  width={1400}
+  height={933}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+#### 把随手拍画成手绘插画
+
+```text
+把这张随手拍重新画成白纸上的手绘插画。保留能认出原图的物件和姿态，用简练的笔触和留白表现当时的氛围。
+```
+
+[Skill](https://go.colaskill.com/revival)
+
+<details>
+<summary>查看生成示例</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-snapshot-illustration.webp')}
+  alt="咖啡、可颂和收据的手绘插画，右下角是用于对照的生成参考照片"
+  width={1400}
+  height={933}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+### 海报
+
+#### 喜茶风海报
+
+```text
+为【饮品名】做一张喜茶风格的海报。突出杯身和【主要原料】，用原料色统一画面，只放我提供的标题和文案。
+```
+
+[Skill](https://go.colaskill.com/heytea)
+
+<details>
+<summary>查看生成示例</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-tea-poster.webp')}
+  alt="粉色背景的西柚茉莉茶海报，杯旁摆着西柚和茉莉花"
+  width={1086}
+  height={1448}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+#### 极简 Zine 海报
+
+```text
+把【主题、短句或参考照片】做成一张极简 Zine 海报。用一个主视觉、明显的留白和粗粝的纸张纹理组织画面。
+```
+
+[Skill](https://go.colaskill.com/zine)
+
+<details>
+<summary>查看生成示例</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-minimal-zine.webp')}
+  alt="极简 Zine 海报《给周末留白》，窗边阳光下放着一把折叠椅"
+  width={1054}
+  height={1492}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+### 角色与复古插画
+
+#### 个人 IP 配图
+
+```text
+参考这张角色设定图，为【文章或场景】画一张萌粒风插画。保留角色可辨认的轮廓、配色和标志性细节，用动作表现情节。
+```
+
+[Skill](https://go.colaskill.com/ip)
+
+<details>
+<summary>查看生成示例</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-character-illustration.webp')}
+  alt="背蓝色挎包的芒果角色在书桌前写字，右侧附角色设定小图"
+  width={1400}
+  height={933}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+#### 复古 CRT 界面
+
+```text
+把【主题】画成早期电脑 CRT 界面里的插画。用扫描线、荧光字和有限色板表现屏幕质感，保留清晰的视觉焦点。
+```
+
+[Skill](https://go.colaskill.com/crt)
+
+<details>
+<summary>查看生成示例</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-retro-crt.webp')}
+  alt="绿色 CRT 显示器上亮着文件夹和 BLOG ARCHIVE 标题"
+  width={1400}
+  height={933}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+### 相关工具
+
+Archscribe 可以做手绘风技术图表，并导出可编辑的 Excalidraw 文件、PNG 预览以及 GIF 动画。

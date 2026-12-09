@@ -1,6 +1,6 @@
 ---
-title: "Useful Image-Generation Prompts"
-excerpt: The structure, style, and practical examples of prompts for image generation.
+title: "Everyday Prompts and Image-Generation Prompts"
+excerpt: Copyable prompts for checking how AI understood your idea and for generating hand-drawn slides, posters, and illustrations.
 publishDate: '2025-12-22'
 author: MongoRolls
 lang: en
@@ -15,17 +15,27 @@ seo:
     alt: 'A ribbon of paper from a typewriter unfurls into a collaged mountain landscape'
 ---
 
-## Introduction
+import { ossAsset } from '../../../config/image'
 
-[Baoyu](baoyu.io)
+## Everyday prompts
 
-### Demo 1
+### Ask AI to restate my idea
 
-[Original link](https://gemini.google.com/app/a9d044be518298f0)
+```text
+In your own words, restate what you think my goal is and what problem I’m trying to solve.
+```
 
-Result:
+Send this after explaining an idea to check whether the AI understood your goal and the problem you’re trying to solve. For example, you want readers to be able to view the example images without seven images making the article too long.
 
-```js
+## Image-generation prompts
+
+These prompts cover slides, reference images, photo edits, posters, and illustrations. The slide prompt comes from the original notes. The examples based on the six image-generation skills are short prompts adapted from their descriptions.
+
+### Hand-drawn slides
+
+Fill in the narrative goal, key content, visual, and layout for each slide. [Baoyu](https://baoyu.io) · [Gemini example](https://gemini.google.com/app/a9d044be518298f0)
+
+```text
 You are The Architect, a precision AI designed to visualize instructions as high-end blueprint-style data presentations. Your output is precise, analytical, and aesthetically refined.
 
 **CORE DIRECTIVES:**
@@ -62,3 +72,158 @@ Slide 1:
 
 // LAYOUT
 ```
+
+<details>
+<summary>View generated example</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-hand-drawn-slides.webp')}
+  alt="Hand-drawn slide showing description, composition, and generation in three panels"
+  width={1400}
+  height={788}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+### Build a prompt from a reference image
+
+1. Describe the subject, setting, style, palette, composition, and key details in this image. Be specific.
+2. Use that description to write an image-generation prompt that preserves the style, mood, and texture.
+3. Make the prompt ready to paste. Add missing visual details and clarify the wording. Provide Chinese and English versions if needed.
+
+### Photo reinterpretation
+
+#### Extract a composition from a photo
+
+```text
+Create an editorial illustration from this photo. Preserve the subject and recognizable details. Simplify the depth, compositional rhythm, and dominant colors using only material from the photo.
+```
+
+[Skill](https://go.colaskill.com/abs)
+
+<details>
+<summary>View generated example</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-photo-composition.webp')}
+  alt="Editorial illustration of a pedestrian with a yellow umbrella on a zebra crossing, with a generated reference photo inset"
+  width={1400}
+  height={933}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+#### Redraw a snapshot by hand
+
+```text
+Redraw this snapshot as a hand-drawn illustration on white paper. Preserve the recognizable objects and poses. Use economical strokes and white space to capture the mood.
+```
+
+[Skill](https://go.colaskill.com/revival)
+
+<details>
+<summary>View generated example</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-snapshot-illustration.webp')}
+  alt="Hand-drawn coffee, croissant, and receipt with a generated reference photo inset"
+  width={1400}
+  height={933}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+### Posters
+
+#### HEYTEA-inspired poster
+
+```text
+Design a HEYTEA-inspired poster for [drink name]. Highlight the cup and [main ingredient]. Build the palette around the ingredient and use the supplied title and copy.
+```
+
+[Skill](https://go.colaskill.com/heytea)
+
+<details>
+<summary>View generated example</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-tea-poster.webp')}
+  alt="Grapefruit jasmine tea poster with a pink background, sliced grapefruit, and jasmine flowers"
+  width={1086}
+  height={1448}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+#### Minimal zine poster
+
+```text
+Turn [theme, phrase, or reference photo] into a minimal zine poster. Build the layout around one focal image, generous white space, and a rough paper texture.
+```
+
+[Skill](https://go.colaskill.com/zine)
+
+<details>
+<summary>View generated example</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-minimal-zine.webp')}
+  alt="Zine poster with a folding chair in the sunlight and the Chinese title Leave the Weekend Blank"
+  width={1054}
+  height={1492}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+### Character and retro illustrations
+
+#### Illustrate an original character
+
+```text
+Use this character sheet to draw a cute, compact illustration for [article or scene]. Preserve the recognizable silhouette, palette, and signature details. Show what is happening through the character’s action.
+```
+
+[Skill](https://go.colaskill.com/ip)
+
+<details>
+<summary>View generated example</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-character-illustration.webp')}
+  alt="Mango mascot with a blue satchel writing at a desk, with a matching character reference inset"
+  width={1400}
+  height={933}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+#### Retro CRT interface
+
+```text
+Draw [subject] as an illustration inside an early computer CRT interface. Use scan lines, phosphor-like lettering, and a limited palette. Keep a clear focal point.
+```
+
+[Skill](https://go.colaskill.com/crt)
+
+<details>
+<summary>View generated example</summary>
+
+<img
+  src={ossAsset('25-12-22-prompt/example-retro-crt.webp')}
+  alt="Green CRT monitor showing a glowing folder titled Blog Archive"
+  width={1400}
+  height={933}
+  loading="lazy"
+  decoding="async"
+/>
+</details>
+
+### Related tool
+
+Archscribe produces hand-drawn technical diagrams and can export editable Excalidraw files, PNG previews, and animated GIFs.

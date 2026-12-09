@@ -12,6 +12,7 @@ import '../styles/global.css'
 
 export type Props = {
     title?: string
+    documentTitle?: string
     description?: string
     image?: { src: string, alt?: string }
     pageType?: 'website' | 'article'
@@ -43,7 +44,7 @@ const description = Astro.props.description ?? siteConfig.description
 const image = Astro.props.image ?? siteConfig.image
 const keywords = Astro.props.keywords ?? siteConfig.keywords ?? []
 const author = Astro.props.author ?? siteConfig.author
-const title = [Astro.props.title, siteConfig.title].filter(Boolean).join(' | ')
+const title = Astro.props.documentTitle ?? [Astro.props.title, siteConfig.title].filter(Boolean).join(' | ')
 const resolvedImage = image?.src
     ? {
           src: new URL(image.src, Astro.site).toString(),
