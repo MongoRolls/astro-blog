@@ -1,6 +1,7 @@
 ---
 import type { Locale } from '../i18n/config'
 import MediaCard from '../components/MediaCard.astro'
+import MediaIcon from '../components/MediaIcon.astro'
 import { nowUpdates, recentBooks, recentGames } from '../data/about'
 import { defaultLocale } from '../i18n/config'
 import BaseLayout from '../layouts/BaseLayout.astro'
@@ -85,7 +86,7 @@ const sectionTitles = {
 
     <section class="about-section" aria-labelledby="about-me-books">
       <h2 id="about-me-books" class="section-title about-heading about-heading--media font-serif">
-        <span class="about-emoji" aria-hidden="true">📚</span>
+        <MediaIcon kind="book" />
         <span>{sectionTitles.books}</span>
         <a class="heading-anchor" href="#about-me-books" aria-label={anchorLabel(sectionTitles.books)}>#</a>
       </h2>
@@ -95,6 +96,8 @@ const sectionTitles = {
           <MediaCard
             title={book.title[locale]}
             cover={book.cover}
+            coverColor={book.coverColor}
+            inProgress={book.inProgress}
             coverAlt={book.coverAlt[locale]}
             kind={book.kind}
             rating={book.rating}
@@ -109,7 +112,7 @@ const sectionTitles = {
 
     <section class="about-section about-section--media-next" aria-labelledby="about-me-games">
       <h2 id="about-me-games" class="section-title about-heading about-heading--media font-serif">
-        <span class="about-emoji" aria-hidden="true">🎮</span>
+        <MediaIcon kind="game" />
         <span>{sectionTitles.games}</span>
         <a class="heading-anchor" href="#about-me-games" aria-label={anchorLabel(sectionTitles.games)}>#</a>
       </h2>
@@ -119,6 +122,8 @@ const sectionTitles = {
           <MediaCard
             title={game.title[locale]}
             cover={game.cover}
+            coverColor={game.coverColor}
+            inProgress={game.inProgress}
             coverAlt={game.coverAlt[locale]}
             kind={game.kind}
             rating={game.rating}
@@ -206,7 +211,7 @@ const sectionTitles = {
   }
 
   .about-section--media-next {
-    margin-top: 1.5rem;
+    margin-top: 2.25rem;
   }
 
   .about-heading {
@@ -216,7 +221,9 @@ const sectionTitles = {
   }
 
   .about-heading--media {
-    margin-bottom: 0.85rem;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 1rem;
   }
 
   .heading-anchor {
@@ -303,8 +310,7 @@ const sectionTitles = {
 
   .media-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.9rem;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .about-divider {
@@ -334,16 +340,8 @@ const sectionTitles = {
   }
 
   @media (max-width: 639px) {
-    .media-grid,
     .about-meta-grid {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .media-grid {
-      gap: 0.8rem;
-    }
-
-    .about-meta-grid {
       gap: 1rem;
     }
 

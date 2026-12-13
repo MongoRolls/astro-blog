@@ -35,266 +35,117 @@ const fallbackMonogram = monogram || name.slice(0, 1)
 const rssAriaLabel = locale === 'zh-CN' ? `订阅 ${name} 的 RSS` : `Subscribe to ${name} RSS feed`
 ---
 
-<article class:list={['info-card', `info-card--${tone}`]}>
-  <div class="info-card-main">
-    <div class="info-card-header">
-      {avatar
-? (
-        <span class="info-card-avatar">
-          <img
-            src={avatar}
-            alt={name}
-            width="44"
-            height="44"
-            loading="lazy"
-            decoding="async"
-          />
-        </span>
-      )
-: (
-        <span class:list={['info-card-monogram', `info-card-monogram--${tone}`]} aria-hidden="true">
-          {fallbackMonogram}
-        </span>
-      )}
+<article class="info-card">
+  <div class="info-card-header">
+    {avatar
+      ? <img class="info-card-mark" src={avatar} alt="" width="44" height="44" loading="lazy" decoding="async" />
+      : <span class="info-card-mark info-card-monogram" data-tone={tone} aria-hidden="true">{fallbackMonogram}</span>}
 
-      <div class="info-card-identity">
-        <div class="info-card-title-row">
-          <h3 class="info-card-name font-serif">
-            <a
-              class="info-card-link"
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {name}
-            </a>
-          </h3>
-          <svg
-            class="info-card-arrow"
-            xmlns="http://www.w3.org/2000/svg"
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M7 17 17 7"></path>
-            <path d="M7 7h10v10"></path>
-          </svg>
-        </div>
-        <p class="info-card-subtitle">{subtitle}</p>
-      </div>
+    <div class="info-card-identity">
+      <h3 class="info-card-name font-serif">
+        <a class="info-card-link" href={href} target="_blank" rel="noopener noreferrer">{name}</a>
+      </h3>
+      <p class="info-card-subtitle">{subtitle}</p>
     </div>
-
-    <p class="info-card-message">{description}</p>
+    <svg class="info-card-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m7 17 10-10M7 7h10v10" />
+    </svg>
   </div>
+
+  <p class="info-card-message">{description}</p>
 
   {(tags.length > 0 || badgeLabel || rssHref) && (
     <div class="info-card-footer">
-      <div class="info-card-tags">
-        {tags.map(tag => (
-          <span class="info-card-tag">{tag}</span>
-        ))}
-      </div>
-
-      {rssHref
-? (
-        <a
-          class="info-card-rss"
-          href={rssHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={rssAriaLabel}
-        >
-          RSS
-        </a>
-      )
-: badgeLabel && (
-        <span class="info-card-badge">{badgeLabel}</span>
+      {tags.length > 0 && (
+        <div class="info-card-tags">
+          {tags.map(tag => <span class="info-card-tag">{tag}</span>)}
+        </div>
       )}
+      {rssHref
+        ? (
+          <a class="info-card-rss" href={rssHref} target="_blank" rel="noopener noreferrer" aria-label={rssAriaLabel}>
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <circle cx="3" cy="13" r="1" fill="currentColor" stroke="none" />
+              <path d="M3 8a5 5 0 0 1 5 5M3 3a10 10 0 0 1 10 10" />
+            </svg>
+            RSS
+          </a>
+          )
+        : badgeLabel && <span class="info-card-badge">{badgeLabel}</span>}
     </div>
   )}
 </article>
 
 <style>
   .info-card {
+    container-type: inline-size;
     position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 0.85rem;
-    padding: 1.05rem 1.15rem;
-    border-radius: 12px;
-    border: 1px solid rgb(var(--color-border-card) / 0.85);
-    background-color: rgb(var(--color-bg-card));
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.035);
-    transition:
-      transform 220ms cubic-bezier(0.165, 0.84, 0.44, 1),
-      border-color 180ms ease,
-      box-shadow 220ms ease;
-  }
-
-  :global(html.dark) .info-card {
-    box-shadow: 0 4px 16px rgb(17 17 27 / 0.22);
-  }
-
-  .info-card:hover {
-    transform: translateY(-2px);
-    border-color: rgb(var(--color-brand) / 0.45);
-    box-shadow: var(--card-shadow);
-  }
-
-  .info-card:has(.info-card-link:focus-visible) {
-    border-color: rgb(var(--color-brand));
-    outline: 2px solid rgb(var(--color-brand));
-    outline-offset: 2px;
-  }
-
-  .info-card-main {
-    display: flex;
-    flex-direction: column;
     gap: 0.75rem;
     min-width: 0;
+    padding: 1.05rem 1.15rem;
+    border: 1px solid rgb(var(--color-border-card) / 0.85);
+    border-radius: 12px;
+    background: rgb(var(--color-bg-card));
+    overflow-wrap: anywhere;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
   }
 
   .info-card-header {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-width: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.65rem;
   }
 
-  .info-card-avatar,
-  .info-card-monogram {
-    flex-shrink: 0;
+  .info-card-mark {
+    display: block;
     width: 2.75rem;
     height: 2.75rem;
-    border-radius: 10px;
-    overflow: hidden;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .info-card-avatar {
-    border: 1px solid rgb(var(--color-border-card) / 0.75);
-    background-color: rgb(var(--color-bg-muted));
-  }
-
-  .info-card-avatar img {
-    width: 100%;
-    height: 100%;
     object-fit: cover;
-    border-radius: 0;
+    border: 1px solid rgb(var(--color-border-card) / 0.75);
+    border-radius: 10px;
+    background: rgb(var(--color-bg-muted));
   }
 
   .info-card-monogram {
-    font-family: var(--font-serif);
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    border: 1px solid transparent;
+    display: grid;
+    place-items: center;
+    font: 600 1.125rem/1 var(--font-serif);
+    color: var(--mark-ink);
+    background: color-mix(in srgb, currentColor 10%, rgb(var(--color-bg-card)));
+    border-color: color-mix(in srgb, currentColor 20%, rgb(var(--color-bg-card)));
   }
 
-  .info-card-monogram--blue {
-    background-color: rgb(59 130 246 / 0.1);
-    border-color: rgb(59 130 246 / 0.18);
-    color: rgb(43 84 156);
-  }
-
-  .info-card-monogram--sage {
-    background-color: rgb(16 140 100 / 0.1);
-    border-color: rgb(16 140 100 / 0.18);
-    color: rgb(30 112 85);
-  }
-
-  .info-card-monogram--rose {
-    background-color: rgb(219 88 124 / 0.1);
-    border-color: rgb(219 88 124 / 0.18);
-    color: rgb(159 58 88);
-  }
-
-  .info-card-monogram--lavender {
-    background-color: rgb(124 92 214 / 0.1);
-    border-color: rgb(124 92 214 / 0.18);
-    color: rgb(96 71 170);
-  }
-
-  .info-card-monogram--slate {
-    background-color: rgb(107 114 128 / 0.11);
-    border-color: rgb(107 114 128 / 0.2);
-    color: rgb(75 85 99);
-  }
-
-  :global(html.dark) .info-card-monogram--blue {
-    background-color: rgb(137 180 250 / 0.14);
-    border-color: rgb(137 180 250 / 0.24);
-    color: rgb(166 202 252);
-  }
-
-  :global(html.dark) .info-card-monogram--sage {
-    background-color: rgb(148 226 213 / 0.13);
-    border-color: rgb(148 226 213 / 0.22);
-    color: rgb(166 227 161);
-  }
-
-  :global(html.dark) .info-card-monogram--rose {
-    background-color: rgb(243 139 168 / 0.14);
-    border-color: rgb(243 139 168 / 0.24);
-    color: rgb(245 170 192);
-  }
-
-  :global(html.dark) .info-card-monogram--lavender {
-    background-color: rgb(203 166 247 / 0.14);
-    border-color: rgb(203 166 247 / 0.24);
-    color: rgb(214 186 250);
-  }
-
-  :global(html.dark) .info-card-monogram--slate {
-    background-color: rgb(166 173 200 / 0.14);
-    border-color: rgb(166 173 200 / 0.24);
-    color: rgb(186 194 222);
-  }
+  [data-tone='blue'] { --mark-ink: light-dark(#2b549c, #a6cafc); }
+  [data-tone='sage'] { --mark-ink: light-dark(#1e7055, #a6e3a1); }
+  [data-tone='rose'] { --mark-ink: light-dark(#9f3a58, #f5aac0); }
+  [data-tone='lavender'] { --mark-ink: light-dark(#6047aa, #d6bafa); }
+  [data-tone='slate'] { --mark-ink: light-dark(#4b5563, #bac2de); }
 
   .info-card-identity {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .info-card-title-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.4rem;
+    align-self: center;
   }
 
   .info-card-name {
     margin: 0;
-    min-width: 0;
-    font-size: 1.05rem;
+    font-size: 1.125rem;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.25;
     color: rgb(var(--color-text-main));
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .info-card-link {
     color: inherit;
     text-decoration: none;
-    transition: color 150ms ease;
   }
 
   .info-card-link::after {
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: inherit;
+    border-radius: 12px;
   }
 
   .info-card-link:focus-visible {
@@ -302,113 +153,118 @@ const rssAriaLabel = locale === 'zh-CN' ? `订阅 ${name} 的 RSS` : `Subscribe 
     color: rgb(var(--color-brand));
   }
 
-  .info-card:hover .info-card-link {
-    color: rgb(var(--color-brand));
+  .info-card-link:focus-visible::after,
+  .info-card-rss:focus-visible {
+    outline: 2px solid rgb(var(--color-brand));
+    outline-offset: 2px;
   }
 
   .info-card-arrow {
-    flex-shrink: 0;
-    color: rgb(var(--color-text-muted) / 0.7);
-    transition: transform 180ms ease, color 180ms ease;
-  }
-
-  .info-card:is(:hover, :focus-within) .info-card-arrow {
-    color: rgb(var(--color-brand));
-    transform: translate(2px, -2px);
+    margin-top: 0.2rem;
+    color: rgb(var(--color-text-muted));
   }
 
   .info-card-subtitle {
-    margin: 0.15rem 0 0;
-    font-size: 0.78rem;
+    margin: 0.18rem 0 0;
+    font-size: 0.8rem;
     line-height: 1.4;
     color: rgb(var(--color-text-muted));
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .info-card-message {
     margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.68;
+    font-size: 0.9rem;
+    line-height: 1.65;
     color: rgb(var(--color-text-p));
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
-  .info-card-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding-top: 0.7rem;
-    border-top: 1px dashed rgb(var(--color-border-card) / 0.65);
-  }
-
+  .info-card-footer,
   .info-card-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.32rem;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .info-card-footer {
+    margin-top: auto;
+    padding-top: 0.65rem;
+    border-top: 1px dashed rgb(var(--color-border-card) / 0.7);
+  }
+
+  .info-card-tags {
+    flex: 1 1 7rem;
     min-width: 0;
   }
 
   .info-card-tag {
-    display: inline-block;
-    padding: 0.08rem 0.42rem;
+    max-width: 100%;
+    padding: 0.1rem 0.42rem;
     border-radius: 0.3rem;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     line-height: 1.45;
-    font-weight: 500;
-    color: rgb(var(--color-text-muted));
-    background-color: rgb(var(--color-text-main) / 0.055);
-  }
-
-  :global(html.dark) .info-card-tag {
-    background-color: rgb(186 194 222 / 0.1);
+    color: rgb(var(--color-text-p));
+    background: rgb(var(--color-text-main) / 0.055);
   }
 
   .info-card-badge,
   .info-card-rss {
-    flex-shrink: 0;
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    line-height: 1.4;
-    letter-spacing: 0.02em;
-  }
-
-  .info-card-badge {
-    color: rgb(var(--color-text-muted) / 0.85);
+    margin-inline-start: auto;
+    color: rgb(var(--color-text-muted));
+    font: 0.75rem/1.4 var(--font-mono);
   }
 
   .info-card-rss {
     position: relative;
-    z-index: 2;
-    padding: 0.12rem 0.45rem;
-    border-radius: 9999px;
-    border: 1px solid rgb(var(--color-border-card) / 0.9);
-    color: rgb(var(--color-text-muted));
-    background-color: rgb(var(--color-bg-main));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.28rem;
+    min-height: 1.75rem;
+    padding-inline: 0.5rem;
+    border: 1px solid rgb(var(--color-border-card));
+    border-radius: 0.4rem;
     text-decoration: none;
-    transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
-  }
-
-  .info-card-rss:hover {
-    color: rgb(var(--color-brand));
-    border-color: rgb(var(--color-brand) / 0.55);
-    background-color: rgb(var(--color-brand) / 0.06);
   }
 
   .info-card-rss:focus-visible {
-    outline: 2px solid rgb(var(--color-brand));
-    outline-offset: 2px;
     color: rgb(var(--color-brand));
   }
 
-  @media (hover: none) {
-    .info-card:hover {
-      transform: none;
+  @container (max-width: 12rem) {
+    .info-card-header {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .info-card-identity {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (hover: hover) {
+    .info-card:has(.info-card-link:hover) {
+      border-color: rgb(var(--color-brand) / 0.5);
+      box-shadow: var(--card-shadow);
+    }
+
+    .info-card-link:hover,
+    .info-card-rss:hover {
+      color: rgb(var(--color-brand));
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+    }
+  }
+
+  @media print {
+    .info-card {
+      break-inside: avoid;
+    }
+  }
+
+  @media (any-pointer: coarse) {
+    .info-card-rss {
+      min-height: 2.75rem;
     }
   }
 </style>

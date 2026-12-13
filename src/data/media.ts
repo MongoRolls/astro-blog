@@ -1,5 +1,5 @@
 import type { Locale } from '../i18n/config'
-import type { MediaItem } from './about'
+import type { MediaItem, MediaKind } from './about'
 import { recentBooks, recentGames } from './about'
 import mediaNotesRaw from './media-notes.json'
 
@@ -16,6 +16,25 @@ export interface MediaCommunityInfo {
   quotes: readonly MediaCommunityQuote[]
 }
 
+export interface MediaDetail {
+  id: string
+  kind: MediaKind
+  kindLabel: string
+  title: string
+  subtitle?: string
+  origin?: string
+  releaseDate?: string
+  meta?: string
+  cover: string
+  coverAlt: string
+  rating: number
+  status?: string
+  defaults?: { rating: number, status?: string }
+  note: string
+  aiNote: string
+  community?: MediaCommunityInfo
+}
+
 export interface MediaUserOverride {
   note?: Partial<Record<Locale, string>>
   rating?: number
@@ -26,6 +45,7 @@ export interface MediaShelfItem extends Omit<MediaItem, 'note'> {
   note: Record<Locale, string>
   aiNote: Record<Locale, string>
   kindLabel?: Record<Locale, string>
+  editorDefaults?: Pick<MediaItem, 'rating' | 'status'>
   origin?: Record<Locale, string>
   releaseDate?: string
   meta?: Record<Locale, string>
@@ -43,6 +63,7 @@ function withUserOverrides(item: MediaBaseItem): MediaShelfItem {
 
   return {
     ...item,
+    editorDefaults: import.meta.env.DEV ? { rating: item.rating, status: item.status } : undefined,
     rating: override?.rating ?? item.rating,
     status: (statusZh || statusEn)
       ? {
@@ -127,27 +148,21 @@ const aboutEnrichment: Record<string, Pick<MediaBaseItem, 'origin' | 'releaseDat
       ],
     },
   },
-  'probably-stolen': {
+  'hades-2': {
     origin: {
-      'zh-CN': '加拿大',
-      'en': 'Canada',
+      'zh-CN': '美国',
+      'en': 'United States',
     },
-    releaseDate: '2026-10-28',
+    releaseDate: '2025-09-25',
     meta: {
-      'zh-CN': 'Questing Goose Studio · 赛博朋克当铺模拟经营',
-      'en': 'Questing Goose Studio · Cyberpunk Pawnshop Sim',
+      'zh-CN': 'Supergiant Games · 希腊神话动作肉鸽',
+      'en': 'Supergiant Games · Mythological Action Roguelike',
     },
     community: {
-      source: 'Steam 玩家',
-      score: '特别好评',
-      summary: '鉴定脏物、讨价还价与反乌托邦叙事结合，循环上头。',
-      quotes: [
-        {
-          author: 'Steam 评测摘要',
-          rating: '推荐',
-          text: '像《请出示证件》遇上赛博当铺，一边算账交房租一边从奇奇怪怪的典当品里拼出空间站的暗线故事，很容易一玩就停不下来。',
-        },
-      ],
+      source: 'Steam · English Reviews',
+      score: '96%',
+      summary: 'Steam 英文玩家评测的总体评价为「好评如潮」（Overwhelmingly Positive）。',
+      quotes: [],
     },
   },
 }
@@ -178,6 +193,7 @@ const rawBooks: readonly MediaBaseItem[] = [
       'en': 'Yi Ri Wei Jian',
     },
     cover: '/media/yi-ri-wei-jian.webp',
+    coverColor: '#b95853',
     coverAlt: {
       'zh-CN': '《以日为鉴：衰退时代生存指南》书籍封面',
       'en': 'Yi Ri Wei Jian book cover',
@@ -229,6 +245,7 @@ const rawShows: readonly MediaBaseItem[] = [
       'en': 'BanG Dream! It\'s MyGO!!!!!',
     },
     cover: '/media/bang-dream-mygo.webp',
+    coverColor: '#9253ae',
     coverAlt: {
       'zh-CN': '《BanG Dream! It\'s MyGO!!!!!》海报',
       'en': 'BanG Dream! It\'s MyGO!!!!! poster',
@@ -276,6 +293,7 @@ const rawShows: readonly MediaBaseItem[] = [
       'en': 'Rick and Morty',
     },
     cover: '/media/rick-and-morty.webp',
+    coverColor: '#2c9379',
     coverAlt: {
       'zh-CN': '《瑞克与莫蒂》海报',
       'en': 'Rick and Morty poster',
@@ -323,6 +341,7 @@ const rawShows: readonly MediaBaseItem[] = [
       'en': 'Mob Psycho 100',
     },
     cover: '/media/mob-psycho-100.webp',
+    coverColor: '#7570b0',
     coverAlt: {
       'zh-CN': '《灵能百分百》海报',
       'en': 'Mob Psycho 100 poster',
@@ -370,6 +389,7 @@ const rawShows: readonly MediaBaseItem[] = [
       'en': 'JoJo\'s Bizarre Adventure',
     },
     cover: '/media/jojos-bizarre-adventure.webp',
+    coverColor: '#af4f83',
     coverAlt: {
       'zh-CN': '《JOJO 的奇妙冒险》海报',
       'en': 'JoJo\'s Bizarre Adventure poster',
@@ -417,6 +437,7 @@ const rawShows: readonly MediaBaseItem[] = [
       'en': 'Grand Blue Dreaming',
     },
     cover: '/media/grand-blue.webp',
+    coverColor: '#2387b3',
     coverAlt: {
       'zh-CN': '《碧蓝之海》第一季海报',
       'en': 'Grand Blue Dreaming Season 1 poster',
@@ -464,6 +485,7 @@ const rawShows: readonly MediaBaseItem[] = [
       'en': 'Arcane',
     },
     cover: '/media/arcane.webp',
+    coverColor: '#5d609d',
     coverAlt: {
       'zh-CN': '《英雄联盟：双城之战》海报',
       'en': 'Arcane poster',
@@ -511,6 +533,7 @@ const rawShows: readonly MediaBaseItem[] = [
       'en': 'Teasing Master Takagi-san',
     },
     cover: '/media/takagi-san.webp',
+    coverColor: '#449cd3',
     coverAlt: {
       'zh-CN': '《擅长捉弄的高木同学》海报',
       'en': 'Teasing Master Takagi-san poster',
@@ -558,6 +581,7 @@ const rawShows: readonly MediaBaseItem[] = [
       'en': 'The Tatami Galaxy',
     },
     cover: '/media/tatami-galaxy.webp',
+    coverColor: '#ba7b18',
     coverAlt: {
       'zh-CN': '《四叠半神话大系》海报',
       'en': 'The Tatami Galaxy poster',
@@ -601,6 +625,7 @@ const rawShows: readonly MediaBaseItem[] = [
       'en': 'Airplane! (1980)',
     },
     cover: '/media/airplane-1980.webp',
+    coverColor: '#518fc6',
     coverAlt: {
       'zh-CN': '《空前绝后满天飞》(Airplane!) 电影海报',
       'en': 'Airplane! (1980) movie poster',
@@ -648,6 +673,7 @@ const rawShows: readonly MediaBaseItem[] = [
       'en': 'Love, Death & Robots',
     },
     cover: '/media/love-death-and-robots.webp',
+    coverColor: '#b33843',
     coverAlt: {
       'zh-CN': '《爱，死亡和机器人》海报',
       'en': 'Love, Death & Robots poster',
@@ -695,6 +721,7 @@ const rawShows: readonly MediaBaseItem[] = [
       'en': 'Family Guy',
     },
     cover: '/media/family-guy.webp',
+    coverColor: '#617aa9',
     coverAlt: {
       'zh-CN': '《恶搞之家》(Family Guy) 海报',
       'en': 'Family Guy poster',
@@ -742,6 +769,7 @@ const rawShows: readonly MediaBaseItem[] = [
       'en': 'Yes Minister / Yes, Prime Minister',
     },
     cover: '/media/yes-minister.webp',
+    coverColor: '#816246',
     coverAlt: {
       'zh-CN': '《是，大臣》(1980) 经典原版海报',
       'en': 'Yes Minister (1980) original series poster',
@@ -789,6 +817,7 @@ const rawShows: readonly MediaBaseItem[] = [
       'en': 'Tales of the Unusual',
     },
     cover: '/media/tales-of-the-unusual.webp',
+    coverColor: '#745bb2',
     coverAlt: {
       'zh-CN': '《世界奇妙物语》海报',
       'en': 'Tales of the Unusual poster',
@@ -835,6 +864,7 @@ const rawGames: readonly MediaBaseItem[] = [
       'en': 'Slay the Spire',
     },
     cover: '/media/slay-the-spire.webp',
+    coverColor: '#518c84',
     coverAlt: {
       'zh-CN': '《杀戮尖塔》游戏封面',
       'en': 'Slay the Spire game cover',
@@ -878,6 +908,7 @@ const rawGames: readonly MediaBaseItem[] = [
       'en': 'Broforce',
     },
     cover: '/media/broforce.webp',
+    coverColor: '#9c4935',
     coverAlt: {
       'zh-CN': '《武装原型》(Broforce) 游戏封面',
       'en': 'Broforce game cover',
@@ -921,6 +952,7 @@ const rawGames: readonly MediaBaseItem[] = [
       'en': 'PEAK',
     },
     cover: '/media/peak.webp',
+    coverColor: '#25989a',
     coverAlt: {
       'zh-CN': '《PEAK》游戏封面',
       'en': 'PEAK game cover',
@@ -964,6 +996,7 @@ const rawGames: readonly MediaBaseItem[] = [
       'en': 'Minecraft',
     },
     cover: '/media/minecraft.webp',
+    coverColor: '#619348',
     coverAlt: {
       'zh-CN': '《我的世界》(Minecraft) 游戏封面',
       'en': 'Minecraft game cover',
@@ -1007,6 +1040,7 @@ const rawGames: readonly MediaBaseItem[] = [
       'en': 'The Binding of Isaac: Rebirth',
     },
     cover: '/media/binding-of-isaac.webp',
+    coverColor: '#bf7565',
     coverAlt: {
       'zh-CN': '《以撒的结合：重生》游戏封面',
       'en': 'The Binding of Isaac: Rebirth game cover',
@@ -1029,6 +1063,51 @@ const rawGames: readonly MediaBaseItem[] = [
           author: 'Steam 评测摘要',
           rating: '力荐',
           text: '玩了几百个小时依然能撞见没见过的道具组合和隐藏机制，每一把开局都像拆盲盒，一上手就是真正的时间黑洞。',
+        },
+      ],
+    },
+  },
+  {
+    id: 'probably-stolen',
+    kind: 'game',
+    title: {
+      'zh-CN': '深空当铺',
+      'en': 'Probably Stolen',
+    },
+    cover: '/about/probably-stolen.webp',
+    coverColor: '#945a97',
+    coverAlt: {
+      'zh-CN': '《深空当铺：可能是偷的》游戏封面',
+      'en': 'Probably Stolen game cover',
+    },
+    rating: 4,
+    status: {
+      'zh-CN': '在玩',
+      'en': 'Playing',
+    },
+    aiNote: {
+      'zh-CN': '反乌托邦空间站背景的赛博朋克当铺模拟经营。一边鉴定议价、倒卖来路不明的货物，一边在各路势力与高额房租间周旋，上头又耐玩。',
+      'en': 'Cyberpunk pawnshop sim on a gritty space station. Haggling over shady goods amidst rival factions is addictive.',
+    },
+    href: 'https://store.steampowered.com/app/4348910/Probably_Stolen_Cyberpunk_Shopkeeper_Sim/',
+    origin: {
+      'zh-CN': '加拿大',
+      'en': 'Canada',
+    },
+    releaseDate: '2026-10-28',
+    meta: {
+      'zh-CN': 'Questing Goose Studio · 赛博朋克当铺模拟经营',
+      'en': 'Questing Goose Studio · Cyberpunk Pawnshop Sim',
+    },
+    community: {
+      source: 'Steam 玩家',
+      score: '特别好评',
+      summary: '鉴定脏物、讨价还价与反乌托邦叙事结合，循环上头。',
+      quotes: [
+        {
+          author: 'Steam 评测摘要',
+          rating: '推荐',
+          text: '像《请出示证件》遇上赛博当铺，一边算账交房租一边从奇奇怪怪的典当品里拼出空间站的暗线故事，很容易一玩就停不下来。',
         },
       ],
     },

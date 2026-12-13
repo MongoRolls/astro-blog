@@ -1,6 +1,7 @@
 ---
 import type { Locale } from '../i18n/config'
 import MediaCard from '../components/MediaCard.astro'
+import MediaIcon from '../components/MediaIcon.astro'
 import MediaModal from '../components/MediaModal.astro'
 import { mediaBooks, mediaGames, mediaShows } from '../data/media'
 import { defaultLocale } from '../i18n/config'
@@ -17,21 +18,21 @@ const description = locale === 'zh-CN'
 const sections = [
   {
     id: 'media-books',
-    emoji: '📚',
+    kind: 'book',
     title: locale === 'zh-CN' ? '书' : 'Books',
     desc: locale === 'zh-CN' ? '最近读过和翻过的书，点击卡片查看完整评语' : 'Books read recently—click any card for full notes',
     items: mediaBooks,
   },
   {
     id: 'media-shows',
-    emoji: '🎬',
+    kind: 'movie',
     title: locale === 'zh-CN' ? '影' : 'Shows & Movies',
     desc: locale === 'zh-CN' ? '喜欢的动画、剧集与老电影' : 'Favorite anime, series, and classic films',
     items: mediaShows,
   },
   {
     id: 'media-games',
-    emoji: '🎮',
+    kind: 'game',
     title: locale === 'zh-CN' ? '游' : 'Games',
     desc: locale === 'zh-CN' ? '沉迷过的单机、肉鸽与联机游戏' : 'Single-player, roguelike, and co-op games',
     items: mediaGames,
@@ -54,7 +55,7 @@ const allItems = [...mediaBooks, ...mediaShows, ...mediaGames]
         <div class="section-head">
           <div class="section-title-row">
             <h2 id={section.id} class="section-title font-serif">
-              <span class="media-section-emoji" aria-hidden="true">{section.emoji}</span>
+              <MediaIcon kind={section.kind} />
               <span>{section.title}</span>
             </h2>
             <span class="section-count">{section.items.length}</span>
@@ -67,6 +68,8 @@ const allItems = [...mediaBooks, ...mediaShows, ...mediaGames]
             <MediaCard
               title={item.title[locale]}
               cover={item.cover}
+              coverColor={item.coverColor}
+              year={item.releaseDate?.slice(0, 4)}
               coverAlt={item.coverAlt[locale]}
               kind={item.kind}
               kindLabel={item.kindLabel?.[locale]}
@@ -100,15 +103,16 @@ const allItems = [...mediaBooks, ...mediaShows, ...mediaGames]
     margin-top: 2.35rem;
   }
 
-  .media-section-emoji {
-    margin-right: 0.32rem;
-    font-size: 0.92em;
+  .section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
   }
 
   .media-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.9rem;
+    gap: 1.0625rem 1rem;
   }
 
   @media (max-width: 639px) {
@@ -118,7 +122,6 @@ const allItems = [...mediaBooks, ...mediaShows, ...mediaGames]
 
     .media-grid {
       grid-template-columns: minmax(0, 1fr);
-      gap: 0.8rem;
     }
   }
 </style>

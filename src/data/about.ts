@@ -13,6 +13,8 @@ export interface MediaItem {
   kind: MediaKind
   title: Record<Locale, string>
   cover: string
+  coverColor?: string
+  inProgress?: boolean
   coverAlt: Record<Locale, string>
   rating: number
   status?: Record<Locale, string>
@@ -64,6 +66,7 @@ export const recentBooks: readonly MediaItem[] = [
       'en': 'Thinking, Fast and Slow',
     },
     cover: '/about/thinking-fast-and-slow.webp',
+    coverColor: '#ad6743',
     coverAlt: {
       'zh-CN': '《思考，快与慢》书籍封面',
       'en': 'Thinking, Fast and Slow book cover',
@@ -81,12 +84,14 @@ export const recentBooks: readonly MediaItem[] = [
   },
   {
     id: 'almanack-of-naval-ravikant',
+    inProgress: true,
     kind: 'book',
     title: {
       'zh-CN': '纳瓦尔宝典',
       'en': 'The Almanack of Naval Ravikant',
     },
     cover: '/about/almanack-of-naval-ravikant.webp',
+    coverColor: '#857158',
     coverAlt: {
       'zh-CN': '《纳瓦尔宝典》书籍封面',
       'en': 'The Almanack of Naval Ravikant book cover',
@@ -113,6 +118,7 @@ export const recentGames: readonly MediaItem[] = [
       'en': 'Phantom Blade Zero',
     },
     cover: '/about/phantom-blade-zero.webp',
+    coverColor: '#546975',
     coverAlt: {
       'zh-CN': '《影之刃零》游戏封面',
       'en': 'Phantom Blade Zero game cover',
@@ -129,26 +135,28 @@ export const recentGames: readonly MediaItem[] = [
     href: 'https://store.steampowered.com/app/4115450/Phantom_Blade_Zero/',
   },
   {
-    id: 'probably-stolen',
+    id: 'hades-2',
+    inProgress: true,
     kind: 'game',
     title: {
-      'zh-CN': '深空当铺',
-      'en': 'Probably Stolen',
+      'zh-CN': '哈迪斯 2',
+      'en': 'Hades II',
     },
-    cover: '/about/probably-stolen.webp',
+    cover: '/about/hades-2.webp',
+    coverColor: '#16826b',
     coverAlt: {
-      'zh-CN': '《深空当铺：可能是偷的》游戏封面',
-      'en': 'Probably Stolen game cover',
+      'zh-CN': '《哈迪斯 2》游戏封面',
+      'en': 'Hades II game cover',
     },
-    rating: 4,
+    rating: 4.5,
     status: {
       'zh-CN': '在玩',
       'en': 'Playing',
     },
     note: {
-      'zh-CN': '反乌托邦空间站背景的赛博朋克当铺模拟经营。一边鉴定议价、倒卖来路不明的货物，一边在各路势力与高额房租间周旋，上头又耐玩。',
-      'en': 'Cyberpunk pawnshop sim on a gritty space station. Haggling over shady goods amidst rival factions is addictive.',
+      'zh-CN': '这一回，冥界公主要去挑战时间泰坦。每晚出发前选好卡牌，沿途再靠众神的祝福凑出一套新打法。回到营地，还有人等着聊上两句。',
+      'en': 'The Princess of the Underworld takes on the Titan of Time. Each night starts with a choice of Arcana cards, and the gods’ boons shape the run from there. Back at camp, there’s always someone to catch up with.',
     },
-    href: 'https://store.steampowered.com/app/4348910/Probably_Stolen_Cyberpunk_Shopkeeper_Sim/',
+    href: 'https://store.steampowered.com/app/1145350/Hades_II/',
   },
 ]

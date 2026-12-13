@@ -32,7 +32,7 @@ export interface ReadingBlogItem {
 export const friendLinks: readonly FriendItem[] = [
   {
     id: 'hongshen',
-    avatar: '/friends/hongshen.png',
+    avatar: '/friends/hongshen.webp',
     tone: 'blue',
     name: {
       'zh-CN': '红神',
@@ -56,7 +56,7 @@ export const friendLinks: readonly FriendItem[] = [
   },
   {
     id: 'bantang',
-    avatar: '/friends/bantang.png',
+    avatar: '/friends/bantang.webp',
     tone: 'sage',
     name: {
       'zh-CN': '半糖',
@@ -80,7 +80,7 @@ export const friendLinks: readonly FriendItem[] = [
   },
   {
     id: 'jinyu',
-    avatar: '/friends/jinyu.png',
+    avatar: '/friends/jinyu.webp',
     tone: 'lavender',
     name: {
       'zh-CN': '金鱼',

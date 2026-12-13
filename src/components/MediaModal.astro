@@ -1,30 +1,14 @@
 ---
 import type { MediaKind } from '../data/about'
-import type { MediaCommunityInfo, MediaShelfItem } from '../data/media'
+import type { MediaDetail, MediaShelfItem } from '../data/media'
 import type { Locale } from '../i18n/config'
 import { defaultLocale } from '../i18n/config'
+import { normalizeRating } from '../utils/media-rating'
+import MediaStars from './MediaStars.astro'
 
 interface Props {
   items: readonly MediaShelfItem[]
   locale?: Locale
-}
-
-interface SerializedMediaDetail {
-  id: string
-  kind: MediaKind
-  kindLabel: string
-  title: string
-  subtitle?: string
-  origin?: string
-  releaseDate?: string
-  meta?: string
-  cover: string
-  coverAlt: string
-  rating: number
-  status?: string
-  note: string
-  aiNote: string
-  community?: MediaCommunityInfo
 }
 
 const { items, locale = defaultLocale } = Astro.props
@@ -36,7 +20,7 @@ const DEFAULT_KIND_LABELS: Record<MediaKind, string> = {
   movie: 'Movie',
 }
 
-const serializedItems: SerializedMediaDetail[] = items.map((item) => {
+const serializedItems: MediaDetail[] = items.map((item) => {
   const localizedTitle = item.title[locale]
   const altLocale: Locale = locale === 'zh-CN' ? 'en' : 'zh-CN'
   const altTitle = item.title[altLocale]
@@ -53,8 +37,9 @@ const serializedItems: SerializedMediaDetail[] = items.map((item) => {
     meta: item.meta?.[locale],
     cover: item.cover,
     coverAlt: item.coverAlt[locale],
-    rating: Math.max(0, Math.min(5, Math.round(item.rating * 2) / 2)),
+    rating: normalizeRating(item.rating),
     status: item.status?.[locale],
+    defaults: isDev && item.editorDefaults ? { rating: item.editorDefaults.rating, status: item.editorDefaults.status?.[locale] } : undefined,
     note: item.note[locale],
     aiNote: item.aiNote[locale],
     community: item.community,
@@ -101,6 +86,7 @@ const copy = locale === 'zh-CN'
     }
 ---
 
+<media-detail-view>
 <script
   id="media-modal-data"
   type="application/json"
@@ -144,7 +130,7 @@ const copy = locale === 'zh-CN'
 
     <div class="media-modal-hero">
       <div class="media-modal-cover">
-        <img id="media-modal-cover-img" src="" alt="" width="300" height="450" />
+        <img id="media-modal-cover-img" alt="" width="300" height="450" />
       </div>
 
       <div class="media-modal-head">
@@ -175,7 +161,7 @@ const copy = locale === 'zh-CN'
           <div class="media-modal-score-card">
             <span class="media-modal-score-label">{copy.myRating}</span>
             <div class="media-modal-score-value">
-              <span id="media-modal-stars" class="media-modal-stars" aria-hidden="true"></span>
+              <MediaStars id="media-modal-stars" rating={0} size={14} />
               <span id="media-modal-my-score" class="media-modal-score-num"></span>
             </div>
           </div>
@@ -256,7 +242,6 @@ const copy = locale === 'zh-CN'
               </label>
             </div>
             <div class="media-modal-editor-actions">
-              <span id="media-modal-save-feedback" class="media-modal-feedback" aria-live="polite"></span>
               <div class="media-modal-editor-btns">
                 <button type="button" id="media-modal-cancel-btn" class="media-modal-btn">
                   {copy.cancel}
@@ -268,6 +253,7 @@ const copy = locale === 'zh-CN'
             </div>
           </form>
         )}
+        {isDev && <span id="media-modal-save-feedback" class="media-modal-feedback" role="status"></span>}
       </section>
 
       <section id="media-modal-ai-section" class="media-modal-section">
@@ -286,105 +272,15 @@ const copy = locale === 'zh-CN'
     </div>
   </div>
 </dialog>
+</media-detail-view>
 
 <script>
-interface MediaQuote {
-  author: string
-  text: string
-  rating?: string
-}
+import type { MediaDetail } from '../data/media'
+import { bindMediaNoteEditor } from '../scripts/media-note-editor'
 
-interface MediaCommunity {
-  source: string
-  score: string
-  summary?: string
-  quotes: MediaQuote[]
-}
-
-interface MediaDetail {
-  id: string
-  kind: 'game' | 'book' | 'movie'
-  kindLabel: string
-  title: string
-  subtitle?: string
-  origin?: string
-  releaseDate?: string
-  meta?: string
-  cover: string
-  coverAlt: string
-  rating: number
-  status?: string
-  note: string
-  aiNote: string
-  community?: MediaCommunity
-}
-
-let disposeMediaModal = () => {}
-
-function renderStars(container: HTMLElement, rating: number) {
-  container.textContent = ''
-  const svgNS = 'http://www.w3.org/2000/svg'
-  const starPath = 'M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.51L12 17.16l-5.84 3.07 1.11-6.51-4.72-4.6 6.53-.95L12 2.25z'
-  const halfPath = 'M12 2.25L9.08 8.17l-6.53.95 4.72 4.6-1.11 6.51L12 17.16V2.25z'
-
-  for (let i = 1; i <= 5; i++) {
-    const svg = document.createElementNS(svgNS, 'svg')
-    svg.setAttribute('width', '14')
-    svg.setAttribute('height', '14')
-    svg.setAttribute('viewBox', '0 0 24 24')
-    svg.setAttribute('aria-hidden', 'true')
-
-    if (rating >= i) {
-      svg.classList.add('media-modal-star', 'media-modal-star--full')
-      const path = document.createElementNS(svgNS, 'path')
-      path.setAttribute('fill', 'currentColor')
-      path.setAttribute('d', starPath)
-      svg.appendChild(path)
-    }
-    else if (rating >= i - 0.5) {
-      svg.classList.add('media-modal-star', 'media-modal-star--half')
-      const outline = document.createElementNS(svgNS, 'path')
-      outline.setAttribute('fill', 'none')
-      outline.setAttribute('stroke', 'currentColor')
-      outline.setAttribute('stroke-width', '1.8')
-      outline.setAttribute('stroke-linejoin', 'round')
-      outline.setAttribute('d', starPath)
-      const half = document.createElementNS(svgNS, 'path')
-      half.setAttribute('fill', 'currentColor')
-      half.setAttribute('d', halfPath)
-      svg.append(outline, half)
-    }
-    else {
-      svg.classList.add('media-modal-star', 'media-modal-star--empty')
-      const outline = document.createElementNS(svgNS, 'path')
-      outline.setAttribute('fill', 'none')
-      outline.setAttribute('stroke', 'currentColor')
-      outline.setAttribute('stroke-width', '1.8')
-      outline.setAttribute('stroke-linejoin', 'round')
-      outline.setAttribute('d', starPath)
-      svg.appendChild(outline)
-    }
-
-    container.appendChild(svg)
-  }
-}
-
-function initMediaModal() {
-  disposeMediaModal()
-
-  const dialog = document.querySelector<HTMLDialogElement>('#media-detail-dialog')
-  const dataEl = document.querySelector<HTMLScriptElement>('#media-modal-data')
-  if (!dialog || !dataEl?.textContent)
-    return
-
-  let items: MediaDetail[] = []
-  try {
-    items = JSON.parse(dataEl.textContent) as MediaDetail[]
-  }
-  catch {
-    return
-  }
-
+function initMediaModal(view: HTMLElement, signal: AbortSignal) {
+  const dialog = view.querySelector('dialog')!
+  const items = JSON.parse(view.querySelector('#media-modal-data')!.textContent!) as MediaDetail[]
   const itemMap = new Map(items.map(item => [item.id, item]))
   const closeBtn = dialog.querySelector<HTMLButtonElement>('#media-modal-close')
   const coverImg = dialog.querySelector<HTMLImageElement>('#media-modal-cover-img')
@@ -440,10 +336,7 @@ function initMediaModal() {
     return
   }
 
-  const controller = new AbortController()
-  const { signal } = controller
   let previouslyFocused: HTMLElement | null = null
-  let activeItem: MediaDetail | null = null
 
   function renderNoteDisplay(item: MediaDetail) {
     if (item.note.trim()) {
@@ -465,131 +358,15 @@ function initMediaModal() {
       statusEl!.hidden = true
     }
 
-    renderStars(starsEl!, item.rating)
+    starsEl!.style.setProperty('--rating', String(item.rating))
     myScoreEl!.textContent = `${item.rating.toFixed(1)} / 5`
   }
 
-  let hideDevEditor = () => {}
-
-  if (import.meta.env.DEV) {
-    const editBtn = dialog.querySelector<HTMLButtonElement>('#media-modal-edit-btn')
-    const editorForm = dialog.querySelector<HTMLFormElement>('#media-modal-editor')
-    const noteInput = dialog.querySelector<HTMLTextAreaElement>('#media-modal-note-input')
-    const ratingInput = dialog.querySelector<HTMLInputElement>('#media-modal-rating-input')
-    const statusInput = dialog.querySelector<HTMLInputElement>('#media-modal-status-input')
-    const cancelBtn = dialog.querySelector<HTMLButtonElement>('#media-modal-cancel-btn')
-    const saveBtn = dialog.querySelector<HTMLButtonElement>('#media-modal-save-btn')
-    const feedbackEl = dialog.querySelector<HTMLElement>('#media-modal-save-feedback')
-
-    if (editBtn && editorForm && noteInput && ratingInput && statusInput && cancelBtn && saveBtn && feedbackEl) {
-      const showEditor = () => {
-        if (!activeItem)
-          return
-        noteInput.value = activeItem.note
-        ratingInput.value = String(activeItem.rating)
-        statusInput.value = activeItem.status ?? ''
-        feedbackEl.textContent = ''
-        feedbackEl.dataset.state = ''
-        editorForm.hidden = false
-        noteEl.hidden = true
-        noteEmptyEl.hidden = true
-        editBtn.hidden = true
-        noteInput.focus()
-      }
-
-      hideDevEditor = () => {
-        editorForm.hidden = true
-        editBtn.hidden = false
-        feedbackEl.textContent = ''
-        if (activeItem)
-          renderNoteDisplay(activeItem)
-      }
-
-      editBtn.addEventListener('click', showEditor, { signal })
-      cancelBtn.addEventListener('click', hideDevEditor, { signal })
-
-      noteInput.addEventListener('keydown', (event) => {
-        if ((event.metaKey || event.ctrlKey) && (event.key === 'Enter' || event.key.toLowerCase() === 's')) {
-          event.preventDefault()
-          editorForm.requestSubmit()
-        }
-      }, { signal })
-
-      editorForm.addEventListener('submit', async (event) => {
-        event.preventDefault()
-        if (!activeItem)
-          return
-
-        const nextNote = noteInput.value.trim()
-        const nextStatus = statusInput.value.trim()
-        const rawRating = Number(ratingInput.value)
-        const nextRating = Number.isFinite(rawRating)
-          ? Math.max(0, Math.min(5, Math.round(rawRating * 2) / 2))
-          : activeItem.rating
-        const locale = dialog.dataset.locale ?? 'zh-CN'
-
-        saveBtn.disabled = true
-        saveBtn.textContent = dialog.dataset.savingLabel ?? '保存中…'
-        feedbackEl.textContent = ''
-
-        try {
-          const response = await fetch('/__dev/media-note', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              id: activeItem.id,
-              locale,
-              note: nextNote,
-              rating: nextRating,
-              status: nextStatus,
-            }),
-          })
-          const result = await response.json() as { ok?: boolean, error?: string }
-          if (!response.ok || !result.ok)
-            throw new Error(result.error || `HTTP ${response.status}`)
-
-          activeItem.note = nextNote
-          activeItem.rating = nextRating
-          activeItem.status = nextStatus || undefined
-
-          const cardEl = document.querySelector<HTMLElement>(`[data-media-card="${activeItem.id}"]`)
-          if (cardEl) {
-            const cardNoteEl = cardEl.querySelector<HTMLElement>('[data-media-card-note]')
-            const cardBadgeEl = cardEl.querySelector<HTMLElement>('.media-card-note-badge')
-            const cardScoreEl = cardEl.querySelector<HTMLElement>('.media-card-score')
-            const cardStatusEl = cardEl.querySelector<HTMLElement>('.media-card-status')
-            if (cardNoteEl)
-              cardNoteEl.textContent = nextNote || activeItem.aiNote
-            if (cardBadgeEl)
-              cardBadgeEl.hidden = Boolean(nextNote)
-            if (cardScoreEl)
-              cardScoreEl.textContent = nextRating.toFixed(1)
-            if (cardStatusEl && nextStatus)
-              cardStatusEl.textContent = nextStatus
-          }
-
-          feedbackEl.textContent = dialog.dataset.savedLabel ?? '已保存'
-          feedbackEl.dataset.state = 'ok'
-          editorForm.hidden = true
-          editBtn.hidden = false
-          renderNoteDisplay(activeItem)
-        }
-        catch (error) {
-          feedbackEl.textContent = error instanceof Error ? error.message : '保存失败'
-          feedbackEl.dataset.state = 'error'
-        }
-        finally {
-          saveBtn.disabled = false
-          saveBtn.textContent = dialog.dataset.saveLabel ?? '保存到原文件'
-        }
-      }, { signal })
-    }
-  }
+  const editor = import.meta.env.DEV ? bindMediaNoteEditor(dialog, signal, renderNoteDisplay) : undefined
 
   function openModal(item: MediaDetail, trigger: HTMLElement) {
     previouslyFocused = trigger
-    activeItem = item
-    hideDevEditor()
+    editor?.select(item)
 
     dialog!.dataset.kind = item.kind
     coverImg!.src = item.cover
@@ -702,7 +479,6 @@ function initMediaModal() {
 
     if (!dialog!.open) {
       dialog!.showModal()
-      document.documentElement.style.overflow = 'hidden'
     }
   }
 
@@ -733,28 +509,51 @@ function initMediaModal() {
   }, { signal })
 
   dialog.addEventListener('close', () => {
-    hideDevEditor()
-    document.documentElement.style.overflow = ''
+    if (dialog.open)
+      return
+    editor?.dismiss()
     if (previouslyFocused && previouslyFocused.isConnected) {
-      previouslyFocused.focus()
+      previouslyFocused.focus({ preventScroll: true })
     }
     previouslyFocused = null
   }, { signal })
 
-  disposeMediaModal = () => {
-    controller.abort()
+  signal.addEventListener('abort', () => {
+    editor?.preserve()
     if (dialog.open)
       dialog.close()
-    document.documentElement.style.overflow = ''
+  }, { once: true })
+
+  const restoreId = editor?.takeReloadItem()
+  const item = restoreId && itemMap.get(restoreId)
+  const trigger = item && document.querySelector<HTMLElement>(`[data-media-trigger="${CSS.escape(item.id)}"]`)
+  if (item && trigger && editor?.hasDraft(item)) {
+    openModal(item, trigger)
+    editor.edit()
   }
 }
 
-initMediaModal()
-document.addEventListener('astro:page-load', initMediaModal)
-document.addEventListener('astro:before-swap', () => disposeMediaModal())
+class MediaDetailView extends HTMLElement {
+  private events?: AbortController
+
+  connectedCallback() {
+    this.events = new AbortController()
+    initMediaModal(this, this.events.signal)
+  }
+
+  disconnectedCallback() {
+    this.events?.abort()
+  }
+}
+
+if (!customElements.get('media-detail-view'))
+  customElements.define('media-detail-view', MediaDetailView)
 </script>
 
 <style>
+  media-detail-view { display: contents; }
+  :global(html:has(.media-modal[open])) { overflow: hidden; }
+
   .media-modal {
     --media-accent: 64 118 82;
 
@@ -1042,21 +841,6 @@ document.addEventListener('astro:before-swap', () => disposeMediaModal())
     gap: 0.35rem;
   }
 
-  .media-modal-stars {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.08rem;
-    color: #d98a1b;
-  }
-
-  :global(html.dark) .media-modal-stars {
-    color: #f5c25b;
-  }
-
-  :global(.media-modal-star--empty) {
-    color: rgb(var(--color-text-muted) / 0.35);
-  }
-
   .media-modal-score-num {
     font-family: var(--font-mono);
     font-size: 0.82rem;
@@ -1221,7 +1005,7 @@ document.addEventListener('astro:before-swap', () => disposeMediaModal())
   }
 
   .media-modal-feedback[data-state='ok'] {
-    color: rgb(22 163 74);
+    color: rgb(22 128 60);
   }
 
   :global(html.dark) .media-modal-feedback[data-state='ok'] {
@@ -1258,7 +1042,7 @@ document.addEventListener('astro:before-swap', () => disposeMediaModal())
       opacity 150ms ease;
   }
 
-  .media-modal-btn:hover:not(:disabled) {
+  .media-modal-btn:hover:not([aria-disabled='true']) {
     background-color: rgb(var(--color-bg-muted));
   }
 
@@ -1272,12 +1056,13 @@ document.addEventListener('astro:before-swap', () => disposeMediaModal())
     color: #181825;
   }
 
-  .media-modal-btn--primary:hover:not(:disabled) {
+  .media-modal-btn--primary:hover:not([aria-disabled='true']) {
     opacity: 0.9;
     background-color: rgb(var(--color-brand));
   }
 
-  .media-modal-btn:disabled {
+  .media-modal-btn[aria-disabled='true'],
+  .media-modal-edit-btn[aria-disabled='true'] {
     opacity: 0.6;
     cursor: not-allowed;
   }
