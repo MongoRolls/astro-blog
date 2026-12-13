@@ -1,6 +1,7 @@
 ---
 import type { Locale } from '../i18n/config'
-import { defaultLocale } from '../i18n/config'
+import { getSiteConfig } from '../data/site-config'
+import { defaultLocale, localizedPath } from '../i18n/config'
 
 interface Props {
   title?: string
@@ -11,34 +12,26 @@ interface Props {
   locale?: Locale
 }
 
+const { locale = defaultLocale } = Astro.props
+const site = getSiteConfig(locale)
+const base = Astro.site ?? new URL(site.website ?? Astro.url.origin)
 const {
-  title = 'MongoRolls',
-  description = 'MongoRolls 的前端技术博客，记录工程实践与个人思考。',
-  website = 'https://mongorolls.cn',
-  avatar = 'https://mongorolls.cn/logo.png',
-  rss = 'https://mongorolls.cn/rss.xml',
-  locale = defaultLocale,
+  title = site.title,
+  description = site.description,
+  website = new URL(localizedPath(locale), base).href,
+  avatar = new URL(site.logo?.src ?? '/logo.png', base).href,
+  rss = new URL(localizedPath(locale, '/rss.xml'), base).href,
 } = Astro.props
 
-const yamlEntries = [
-  { key: 'title', value: title },
-  { key: 'description', value: description },
-  { key: 'website', value: website },
-  { key: 'avatar', value: avatar },
-  { key: 'rss', value: rss },
-]
-
-const copyLabel = locale === 'zh-CN' ? '复制 YAML' : 'Copy YAML'
+const yamlEntries = Object.entries({ title, description, website, avatar, rss })
+const copyLabel = locale === 'zh-CN' ? '复制' : 'Copy'
 const copiedLabel = locale === 'zh-CN' ? '已复制' : 'Copied'
 const failedLabel = locale === 'zh-CN' ? '复制失败' : 'Copy failed'
 ---
 
-<div class="site-info-card">
+<site-info-card class="site-info-card">
   <div class="site-info-header">
-    <div class="site-info-heading">
-      <span class="site-info-title font-serif">{locale === 'zh-CN' ? '本站卡片信息' : 'Site card details'}</span>
-      <span class="site-info-lang">yaml</span>
-    </div>
+    <span class="site-info-lang">YAML</span>
 
     <button
       class="site-copy-button"
@@ -52,24 +45,20 @@ const failedLabel = locale === 'zh-CN' ? '复制失败' : 'Copy failed'
         <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
         <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
       </svg>
-      <span class="site-copy-label">{copyLabel}</span>
+      <span class="site-copy-label" data-copy-label>{copyLabel}</span>
     </button>
   </div>
 
-  <div class="site-info-body">
-    {yamlEntries.map(entry => (
-      <div class="yaml-item">
-        <span class="yaml-key">{entry.key}:</span>
-        <span class="yaml-value">'{entry.value}'</span>
-      </div>
-    ))}
-  </div>
+  <pre class="site-info-body"><code>{yamlEntries.map(([key, value], index) => (
+    <><span class="yaml-key">{key}:</span>{' '}<span class="yaml-value">{JSON.stringify(value)}</span>{index < yamlEntries.length - 1 && '\n'}</>
+  ))}</code></pre>
 
   <span class="sr-only" data-copy-status role="status" aria-live="polite"></span>
-</div>
+</site-info-card>
 
 <style>
   .site-info-card {
+    display: block;
     width: 100%;
     border-radius: 12px;
     border: 1px solid rgb(var(--color-border-card) / 0.85);
@@ -85,33 +74,22 @@ const failedLabel = locale === 'zh-CN' ? '复制失败' : 'Copy failed'
   .site-info-header {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 0.5rem;
     padding: 0.7rem 1rem;
     background-color: rgb(var(--color-bg-muted) / 0.65);
     border-bottom: 1px solid rgb(var(--color-border-card) / 0.65);
   }
 
-  .site-info-heading {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    min-width: 0;
-  }
-
-  .site-info-title {
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: rgb(var(--color-text-main));
-  }
-
   .site-info-lang {
-    padding: 0.06rem 0.4rem;
-    border-radius: 9999px;
-    background-color: rgb(var(--color-text-main) / 0.07);
-    color: rgb(var(--color-text-muted));
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
+    color: rgb(var(--color-text-p));
+    font: 0.75rem/1.5 var(--font-mono);
+    letter-spacing: 0.05em;
+  }
+
+  site-info-card:not(:defined) .site-copy-button {
+    display: none;
   }
 
   .site-copy-button {
@@ -130,7 +108,7 @@ const failedLabel = locale === 'zh-CN' ? '复制失败' : 'Copy failed'
     transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
   }
 
-  .site-copy-button:hover {
+  .site-copy-button:hover:not([data-state]) {
     color: rgb(var(--color-brand));
     border-color: rgb(var(--color-brand) / 0.5);
     background-color: rgb(var(--color-brand) / 0.06);
@@ -162,104 +140,64 @@ const failedLabel = locale === 'zh-CN' ? '复制失败' : 'Copy failed'
   }
 
   .site-info-body {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     padding: 0.9rem 1rem;
     font-family: var(--font-mono);
     font-size: 0.8125rem;
     line-height: 1.7;
   }
 
-  .yaml-item {
-    display: flex;
-    align-items: baseline;
-    gap: 0.45rem;
-    min-width: 0;
-  }
-
   .yaml-key {
-    flex-shrink: 0;
     color: rgb(var(--color-brand));
-    font-weight: 500;
   }
 
   .yaml-value {
-    min-width: 0;
     color: rgb(var(--color-text-p));
-    overflow-wrap: break-word;
-    word-break: break-word;
   }
 
   @media (max-width: 639px) {
     .site-info-body {
-      font-size: 0.76rem;
+      padding-inline: 0.8rem;
     }
   }
 
-  @media (max-width: 767px) {
+  @media (any-pointer: coarse) {
     .site-copy-button {
-      min-height: 2.5rem;
+      min-height: 2.75rem;
       padding-inline: 0.85rem;
+    }
+  }
+  @media print {
+    .site-info-card {
+      break-inside: avoid;
+    }
+
+    .site-copy-button {
+      display: none;
     }
   }
 </style>
 
 <script>
-  let disposeSiteInfoCards = () => {}
+  import { bindCopyButton } from '../scripts/clipboard'
 
-  function initSiteInfoCards() {
-    disposeSiteInfoCards()
-    const controller = new AbortController()
-    const timers: number[] = []
+  class SiteInfoCard extends HTMLElement {
+    private controller?: AbortController
 
-    document.querySelectorAll<HTMLElement>('.site-info-card').forEach((card) => {
-      const button = card.querySelector<HTMLButtonElement>('.site-copy-button')
-      const label = card.querySelector<HTMLElement>('.site-copy-label')
-      const status = card.querySelector<HTMLElement>('[data-copy-status]')
+    connectedCallback() {
+      this.controller = new AbortController()
+      const button = this.querySelector('button')!
+      const yaml = this.querySelector('code')!.textContent ?? ''
+      const status = this.querySelector<HTMLElement>('[data-copy-status]')!
+      bindCopyButton(button, yaml, this.controller.signal, status)
+    }
 
-      button?.addEventListener('click', async () => {
-        const yamlText = Array.from(card.querySelectorAll<HTMLElement>('.yaml-item'))
-          .map((item) => {
-            const key = item.querySelector('.yaml-key')?.textContent?.trim() ?? ''
-            const value = item.querySelector('.yaml-value')?.textContent?.trim() ?? ''
-            return `${key} ${value}`.trim()
-          })
-          .join('\n')
-
-        const defaultText = button.dataset.labelDefault ?? 'Copy YAML'
-        const successText = button.dataset.labelSuccess ?? 'Copied'
-        const failedText = button.dataset.labelFailed ?? 'Copy failed'
-
-        try {
-          await navigator.clipboard.writeText(yamlText)
-          button.dataset.state = 'success'
-          if (label)
-            label.textContent = successText
-          if (status)
-            status.textContent = successText
-        }
-        catch {
-          button.dataset.state = 'error'
-          if (label)
-            label.textContent = failedText
-          if (status)
-            status.textContent = failedText
-        }
-
-        timers.push(window.setTimeout(() => {
-          delete button.dataset.state
-          if (label)
-            label.textContent = defaultText
-          if (status)
-            status.textContent = ''
-        }, 2000))
-      }, { signal: controller.signal })
-    })
-
-    disposeSiteInfoCards = () => {
-      controller.abort()
-      timers.forEach(timer => window.clearTimeout(timer))
+    disconnectedCallback() {
+      this.controller?.abort()
     }
   }
 
-  document.addEventListener('astro:page-load', initSiteInfoCards)
-  document.addEventListener('astro:before-swap', () => disposeSiteInfoCards())
+  customElements.define('site-info-card', SiteInfoCard)
 </script>

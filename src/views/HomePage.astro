@@ -4,12 +4,13 @@ import heroCover from '../assets/blog-cover.webp'
 import Button from '../components/Button.astro'
 import FormattedDate from '../components/FormattedDate.astro'
 import TechStack from '../components/TechStack.astro'
-import { getHeroImageSrc } from '../config/image'
+import { getHeroImageSrc, getHeroImageSrcset } from '../config/image'
 import { getSiteConfig } from '../data/site-config'
 import { defaultLocale, localizedPath } from '../i18n/config'
 import { useTranslations } from '../i18n/ui'
 import BaseLayout from '../layouts/BaseLayout.astro'
-import { getPostUrl, getPublishedBlogPosts } from '../utils/data-utils'
+import { getPublishedBlogPosts } from '../publishing/queries'
+import { getPostUrl } from '../publishing/urls'
 
 type Props = { locale?: Locale }
 const { locale = defaultLocale } = Astro.props
@@ -26,6 +27,7 @@ const heroData = {
         : 'I write about frontend engineering, web tooling, AI, algorithms, and the occasional personal reflection. I hope you find something useful here.',
     image: {
         src: getHeroImageSrc(heroCover.src),
+        srcset: getHeroImageSrcset(),
         alt: locale === 'zh-CN' ? '博客封面图' : 'Blog cover',
     },
     actions: [
@@ -57,6 +59,8 @@ const heroData = {
                     <img
                       class="hero-image w-full h-auto"
                       src={heroData.image.src}
+                      srcset={heroData.image.srcset}
+                      sizes={heroData.image.srcset && 'min(674px, calc(100vw - 2.5rem))'}
                       alt={heroData.image.alt || ''}
                       loading="eager"
                       fetchpriority="high"
@@ -74,7 +78,7 @@ const heroData = {
                           href={fallbackRandomUrl}
                           class="w-full md:w-auto"
                           data-random-post
-                          data-random-urls={JSON.stringify(randomPostUrls)}
+                          data-random-urls={randomPostUrls.join('\n')}
                         >
                             {locale === 'zh-CN' ? '🎲 随便看看' : '🎲 Surprise me'}
                         </Button>
@@ -335,45 +339,5 @@ const heroData = {
 </style>
 
 <script>
-  let disposeHomeActions = () => {}
-
-  document.addEventListener('astro:page-load', () => {
-    disposeHomeActions()
-    const controller = new AbortController()
-    const randomLink = document.querySelector<HTMLAnchorElement>('.hero-actions [data-random-post]')
-
-    if (randomLink) {
-      let pool: string[] = []
-      try {
-        const parsed = JSON.parse(randomLink.dataset.randomUrls ?? '[]')
-        if (Array.isArray(parsed))
-          pool = parsed.filter((item): item is string => typeof item === 'string' && item.length > 0)
-      }
-      catch {
-        pool = []
-      }
-
-      const pickRandomHref = (avoidCurrent = false) => {
-        if (pool.length === 0)
-          return
-        const currentPath = new URL(randomLink.href, window.location.origin).pathname
-        const candidates = avoidCurrent && pool.length > 1
-          ? pool.filter(url => url !== currentPath)
-          : pool
-        const list = candidates.length > 0 ? candidates : pool
-        const nextUrl = list[Math.floor(Math.random() * list.length)]
-        if (nextUrl)
-          randomLink.href = nextUrl
-      }
-
-      pickRandomHref()
-      randomLink.addEventListener('click', () => pickRandomHref(true), { signal: controller.signal })
-    }
-
-    disposeHomeActions = () => {
-      controller.abort()
-    }
-  })
-
-  document.addEventListener('astro:before-swap', () => disposeHomeActions())
+  import '../scripts/random-post'
 </script>

@@ -6,13 +6,12 @@ import https from 'node:https'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
-// eslint-disable-next-line test/no-import-node-test -- 复用 Node 内置测试运行器，无需额外依赖。
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import sharp from 'sharp'
-import { automaticLinkPreview } from '../src/utils/automatic-link-image.mjs'
-import { citationImageLayout, citationSummary, placeCitation } from '../src/utils/citation-card.mjs'
-import { linkImageFilename } from '../src/utils/link-image-filename.mjs'
+import { automaticLinkPreview } from '../../src/utils/automatic-link-image.mjs'
+import { citationImageLayout, citationSummary, placeCitation } from '../../src/utils/citation-card.mjs'
+import { linkImageFilename } from '../../src/utils/link-image-filename.mjs'
 
 test('引用图按宽高比分为横幅和缩略图', () => {
   assert.equal(citationImageLayout(736, 368), 'banner')

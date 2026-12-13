@@ -4,7 +4,8 @@ import Button from '../components/Button.astro'
 import FormattedDate from '../components/FormattedDate.astro'
 import { defaultLocale, localizedPath } from '../i18n/config'
 import BaseLayout from '../layouts/BaseLayout.astro'
-import { getPostUrl, getPublishedBlogPosts } from '../utils/data-utils'
+import { getPublishedBlogPosts } from '../publishing/queries'
+import { getPostUrl } from '../publishing/urls'
 
 type Props = { locale?: Locale }
 const { locale = defaultLocale } = Astro.props

@@ -5,8 +5,7 @@ const pageSize = 20
 
 export function initSearchDialog(signal: AbortSignal) {
   const searchIcon = document.querySelector<HTMLElement>('#search-icon')
-  const searchBox = document.querySelector<HTMLElement>('#search-box')
-  const searchBackdrop = document.querySelector<HTMLElement>('#search-backdrop')
+  const searchBox = document.querySelector<HTMLDialogElement>('#search-box')
   const searchContainer = document.querySelector<HTMLElement>('#search-container')
   const searchInput = document.querySelector<HTMLInputElement>('#search-input')
   const searchClose = document.querySelector<HTMLButtonElement>('#search-close')
@@ -15,6 +14,7 @@ export function initSearchDialog(signal: AbortSignal) {
   if (!searchIcon || !searchBox || !searchContainer || !searchInput || !resultsElement)
     return
 
+  const dialog = searchBox
   const searchResults = resultsElement
   const input = searchInput
   const indexUrl = searchBox.dataset.indexUrl ?? '/search-index.json'
@@ -27,10 +27,8 @@ export function initSearchDialog(signal: AbortSignal) {
   const resultTemplate = searchBox.dataset.resultTemplate ?? '{count} results found'
   const listenerOptions = { signal }
   let previouslyFocused: HTMLElement | null = null
-  let closeTimer: number | undefined
   let searchTimer: number | undefined
-  let openFrame: number | undefined
-  let isOpen = false
+  let composing = false
   let requestId = 0
   let matches: SearchMatch[] = []
   let displayed = 0
@@ -117,7 +115,7 @@ export function initSearchDialog(signal: AbortSignal) {
     const id = requestId
     const query = activeQuery
     loadingMore = true
-    moreButton.disabled = true
+    moreButton.setAttribute('aria-disabled', 'true')
     moreButton.textContent = loadingMessage
     searchResults.setAttribute('aria-busy', 'true')
     try {
@@ -134,7 +132,7 @@ export function initSearchDialog(signal: AbortSignal) {
     finally {
       if (isCurrent(id, query)) {
         loadingMore = false
-        moreButton.disabled = false
+        moreButton.removeAttribute('aria-disabled')
         if (moreButton.textContent === loadingMessage)
           moreButton.textContent = loadMoreMessage
         searchResults.removeAttribute('aria-busy')
@@ -144,38 +142,34 @@ export function initSearchDialog(signal: AbortSignal) {
 
   moreButton.addEventListener('click', () => void loadMore(), listenerOptions)
 
-  function openSearch() {
-    if (isOpen) {
+  function openSearch(trigger?: HTMLElement) {
+    if (dialog.open) {
       input.focus()
       return
     }
-    isOpen = true
-    // 先让引用卡把焦点交还正文，再记录搜索关闭后的返回位置。
+    // 引用卡先归还正文焦点。收起移动菜单后，键盘返回位置应为菜单按钮。
     document.dispatchEvent(new Event('blog:search-opening'))
-    previouslyFocused = document.activeElement as HTMLElement | null
-    document.querySelector<HTMLButtonElement>('.menu-toggle[aria-expanded="true"]')?.click()
-    if (closeTimer)
-      window.clearTimeout(closeTimer)
-    document.body.style.overflow = 'hidden'
-    searchBox?.classList.remove('hidden')
-    openFrame = requestAnimationFrame(() => {
-      searchContainer?.classList.remove('opacity-0', 'scale-95')
-      searchContainer?.classList.add('opacity-100', 'scale-100')
-      input.focus()
-    })
+    const origin = trigger ?? document.activeElement
+    const menuToggle = document.querySelector<HTMLButtonElement>('.menu-toggle[aria-expanded="true"]')
+    previouslyFocused = origin instanceof HTMLElement ? origin : null
+    if (menuToggle) {
+      if (origin?.closest('#menu-items'))
+        previouslyFocused = menuToggle
+      menuToggle.click()
+    }
+    dialog.showModal()
   }
 
   function closeSearch() {
-    if (!isOpen)
+    if (!dialog.open)
       return
-    isOpen = false
-    if (openFrame !== undefined)
-      cancelAnimationFrame(openFrame)
-    document.body.style.overflow = ''
-    searchContainer?.classList.remove('opacity-100', 'scale-100')
-    searchContainer?.classList.add('opacity-0', 'scale-95')
-    closeTimer = window.setTimeout(() => searchBox?.classList.add('hidden'), 300)
-    previouslyFocused?.focus()
+    dialog.close()
+    // 保存完成等异步操作可能已收起原控件，此时把焦点交回仍打开的详情层。
+    const destination = previouslyFocused?.getClientRects().length
+      ? previouslyFocused
+      : previouslyFocused?.closest<HTMLDialogElement>('dialog[open]') ?? searchIcon
+    destination?.focus({ preventScroll: true })
+    previouslyFocused = null
   }
 
   async function handleSearch(value: string) {
@@ -203,7 +197,7 @@ export function initSearchDialog(signal: AbortSignal) {
       matches = results
       displayed = data.length
       activeQuery = value
-      moreButton.disabled = false
+      moreButton.removeAttribute('aria-disabled')
       moreButton.textContent = loadMoreMessage
       renderResults(data)
     }
@@ -218,16 +212,45 @@ export function initSearchDialog(signal: AbortSignal) {
     }
   }
 
-  searchIcon.addEventListener('click', openSearch, listenerOptions)
+  searchIcon.addEventListener('click', () => openSearch(searchIcon), listenerOptions)
   searchClose?.addEventListener('click', closeSearch, listenerOptions)
-  searchBackdrop?.addEventListener('click', closeSearch, listenerOptions)
-  document.addEventListener('blog:open-search', openSearch, listenerOptions)
-  document.addEventListener('click', (event) => {
-    const target = event.target
-    if (target instanceof Element && target.closest('[data-open-search]'))
-      openSearch()
+  searchBox.addEventListener('cancel', (event) => {
+    event.preventDefault()
+    closeSearch()
   }, listenerOptions)
-  input.addEventListener('input', () => {
+  let pressedBackdrop = false
+  searchBox.addEventListener('pointerdown', (event) => {
+    pressedBackdrop = event.target === searchBox
+  }, listenerOptions)
+  searchBox.addEventListener('click', (event) => {
+    if (pressedBackdrop && event.target === searchBox)
+      closeSearch()
+  }, listenerOptions)
+  document.addEventListener('blog:open-search', () => openSearch(), listenerOptions)
+  document.addEventListener('click', (event) => {
+    const trigger = event.target instanceof Element && event.target.closest<HTMLElement>('[data-open-search]')
+    if (trigger)
+      openSearch(trigger)
+  }, listenerOptions)
+  searchResults.addEventListener('click', (event) => {
+    // 同页片段跳转没有页面替换事件，也应在浏览器处理锚点之前收起搜索。
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return
+    const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href]')
+    if (!link)
+      return
+    const owner = previouslyFocused?.closest<HTMLDialogElement>('dialog[open]')
+    closeSearch()
+    if (owner?.open && link.origin === location.origin && link.pathname === location.pathname && link.search === location.search) {
+      // 目标在背景页面里。尊重源文件编辑器对未保存内容的取消处理。
+      if (owner.dispatchEvent(new Event('cancel', { cancelable: true })))
+        owner.close()
+      if (owner.open)
+        event.preventDefault()
+    }
+  }, listenerOptions)
+
+  function scheduleSearch() {
     requestId++
     matches = []
     loadingMore = false
@@ -243,16 +266,28 @@ export function initSearchDialog(signal: AbortSignal) {
     searchResults.setAttribute('aria-busy', 'true')
     renderMessage(loadingMessage)
     searchTimer = window.setTimeout(() => void handleSearch(value), 250)
+  }
+  input.addEventListener('compositionstart', () => {
+    composing = true
+    requestId++
+    clearTimeout(searchTimer)
+  }, listenerOptions)
+  input.addEventListener('compositionend', () => {
+    composing = false
+    scheduleSearch()
+  }, listenerOptions)
+  input.addEventListener('input', () => {
+    if (!composing)
+      scheduleSearch()
   }, listenerOptions)
   document.addEventListener('keydown', (event) => {
+    if (event.isComposing)
+      return
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault()
       openSearch()
     }
-    else if (event.key === 'Escape' && isOpen) {
-      closeSearch()
-    }
-    else if (event.key === 'Tab' && isOpen) {
+    else if (event.key === 'Tab' && searchBox.open) {
       const focusable = Array.from(searchContainer.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input, [tabindex]:not([tabindex="-1"])'))
       const first = focusable[0]
       const last = focusable.at(-1)
@@ -269,12 +304,9 @@ export function initSearchDialog(signal: AbortSignal) {
 
   signal.addEventListener('abort', () => {
     requestId++
-    if (openFrame !== undefined)
-      cancelAnimationFrame(openFrame)
-    if (closeTimer)
-      window.clearTimeout(closeTimer)
     if (searchTimer)
       window.clearTimeout(searchTimer)
-    document.body.style.overflow = ''
+    if (searchBox.open)
+      searchBox.close()
   }, { once: true })
 }

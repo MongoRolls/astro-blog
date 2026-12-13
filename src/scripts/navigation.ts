@@ -4,7 +4,10 @@ export function initNavigation(signal: AbortSignal) {
   if (!menu || !toggle)
     return
 
+  let compact = toggle.getClientRects().length > 0
+
   const setOpen = (isOpen: boolean) => {
+    menu.inert = compact && !isOpen
     const openLabel = toggle.dataset.labelOpen ?? 'Open menu'
     const closeLabel = toggle.dataset.labelClose ?? 'Close menu'
     toggle.classList.toggle('is-active', isOpen)
@@ -13,6 +16,7 @@ export function initNavigation(signal: AbortSignal) {
     menu.classList.toggle('is-visible', isOpen)
   }
 
+  setOpen(false)
   toggle.addEventListener('click', () => {
     setOpen(toggle.getAttribute('aria-expanded') !== 'true')
   }, { signal })
@@ -34,15 +38,22 @@ export function initNavigation(signal: AbortSignal) {
   })
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+    if (!event.isComposing && event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
       setOpen(false)
       toggle.focus()
     }
   }, { signal })
 
-  window.addEventListener('resize', () => {
-    if (window.innerWidth >= 768) {
-      setOpen(false)
-    }
-  }, { signal })
+  const layout = new ResizeObserver(() => {
+    const next = toggle.getClientRects().length > 0
+    if (next === compact)
+      return
+    const focusWasInside = menu.contains(document.activeElement)
+    compact = next
+    setOpen(false)
+    if (compact && focusWasInside)
+      toggle.focus({ preventScroll: true })
+  })
+  layout.observe(toggle)
+  signal.addEventListener('abort', () => layout.disconnect(), { once: true })
 }

@@ -1,14 +1,10 @@
 import { Buffer } from 'node:buffer'
-import { existsSync } from 'node:fs'
-import { readFile, stat, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { existsSync, realpathSync } from 'node:fs'
+import { readFile, realpath, stat } from 'node:fs/promises'
 import path from 'node:path'
+import { writeFileAtomic } from '../src/utils/write-file-atomic.mjs'
 
-const workspaceRoot = path.resolve('.')
-const mediaNotesFile = path.resolve(workspaceRoot, 'src/data/media-notes.json')
-const allowedContentRoots = [
-  path.resolve(workspaceRoot, 'src/content/blog'),
-  path.resolve(workspaceRoot, 'src/content/pages'),
-]
 const ALLOWED_EXTS = new Set(['.md', '.mdx'])
 const ALLOWED_LOCALES = new Set(['zh-CN', 'en'])
 const MAX_BODY_BYTES = 2 * 1024 * 1024
@@ -55,22 +51,29 @@ function readJsonBody(req) {
     let size = 0
 
     req.on('data', (chunk) => {
+      if (size > MAX_BODY_BYTES)
+        return
       size += chunk.length
       if (size > MAX_BODY_BYTES) {
-        reject(new Error('Request body too large'))
-        req.destroy()
+        chunks.length = 0
+        reject(Object.assign(new Error('请求内容超过 2 MiB'), { status: 413 }))
         return
       }
       chunks.push(chunk)
     })
 
     req.on('end', () => {
+      if (size > MAX_BODY_BYTES)
+        return
       try {
         const raw = Buffer.concat(chunks).toString('utf8')
-        resolve(raw ? JSON.parse(raw) : {})
+        const body = JSON.parse(raw || '{}')
+        if (!body || typeof body !== 'object' || Array.isArray(body))
+          throw new Error('Expected an object')
+        resolve(body)
       }
       catch {
-        reject(new Error('Invalid JSON body'))
+        reject(Object.assign(new Error('请求正文必须是 JSON 对象'), { status: 400 }))
       }
     })
 
@@ -78,32 +81,33 @@ function readJsonBody(req) {
   })
 }
 
-async function resolveEditableContentFile(relativePath) {
+async function resolveEditableContentFile(workspaceRoot, relativePath) {
   if (typeof relativePath !== 'string' || !relativePath.trim())
     return null
 
-  const normalized = relativePath.replaceAll('\\', '/').replace(/^\/+/, '')
-  const resolved = path.resolve(workspaceRoot, normalized)
-  const insideAllowedRoot = allowedContentRoots.some(root =>
-    resolved.startsWith(`${root}${path.sep}`),
-  )
-  if (!insideAllowedRoot || !ALLOWED_EXTS.has(path.extname(resolved)))
-    return null
-  if (!existsSync(resolved))
+  const roots = ['src/content/blog', 'src/content/pages'].map(root => path.join(workspaceRoot, root) + path.sep)
+  const isEditable = file => roots.some(root => file.startsWith(root)) && ALLOWED_EXTS.has(path.extname(file))
+  const requested = path.resolve(workspaceRoot, relativePath.replaceAll('\\', '/').replace(/^\/+/, ''))
+  if (!isEditable(requested))
     return null
 
-  const fileStat = await stat(resolved)
-  if (!fileStat.isFile())
-    return null
-
-  return {
-    resolved,
-    relative: path.relative(workspaceRoot, resolved).replaceAll('\\', '/'),
+  try {
+    const resolved = await realpath(requested)
+    if (!isEditable(resolved))
+      return null
+    const info = await stat(resolved)
+    if (!info.isFile())
+      return null
+    return { resolved, relative: path.relative(workspaceRoot, requested).replaceAll('\\', '/') }
+  }
+  catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR')
+      return null
+    throw error
   }
 }
 
-async function handleMediaNoteSave(req, res) {
-  const body = await readJsonBody(req)
+async function handleMediaNoteSave(body, res, mediaNotesFile) {
   const { id, locale = 'zh-CN', note, rating, status } = body
 
   if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id))
@@ -130,6 +134,8 @@ async function handleMediaNoteSave(req, res) {
   if (existsSync(mediaNotesFile)) {
     const raw = await readFile(mediaNotesFile, 'utf8')
     data = raw.trim() ? JSON.parse(raw) : {}
+    if (!data || typeof data !== 'object' || Array.isArray(data))
+      throw new Error('媒体短评文件必须包含一个 JSON 对象')
   }
 
   const current = typeof data[id] === 'object' && data[id] !== null ? { ...data[id] } : {}
@@ -170,7 +176,7 @@ async function handleMediaNoteSave(req, res) {
   else
     delete data[id]
 
-  await writeFile(mediaNotesFile, `${JSON.stringify(data, null, 2)}\n`, 'utf8')
+  await writeFileAtomic(mediaNotesFile, `${JSON.stringify(data, null, 2)}\n`)
   return sendJson(res, 200, {
     ok: true,
     file: 'src/data/media-notes.json',
@@ -178,31 +184,47 @@ async function handleMediaNoteSave(req, res) {
   })
 }
 
-async function handleContentSourceGet(requestUrl, res) {
+function revisionOf(content) {
+  return createHash('sha256').update(content).digest('hex')
+}
+
+async function handleContentSourceGet(requestUrl, res, workspaceRoot) {
   const url = new URL(requestUrl, 'http://localhost')
   const fileParam = url.searchParams.get('file')
-  const target = await resolveEditableContentFile(fileParam)
+  const target = await resolveEditableContentFile(workspaceRoot, fileParam)
   if (!target)
     return sendJson(res, 404, { ok: false, error: '未找到允许编辑的源文件' })
 
   const content = await readFile(target.resolved, 'utf8')
-  return sendJson(res, 200, { ok: true, file: target.relative, content })
+  return sendJson(res, 200, { ok: true, file: target.relative, content, revision: revisionOf(content) })
 }
 
-async function handleContentSourceSave(req, res) {
-  const body = await readJsonBody(req)
-  const target = await resolveEditableContentFile(body.file)
+async function handleContentSourceSave(body, res, workspaceRoot) {
+  const target = await resolveEditableContentFile(workspaceRoot, body.file)
   if (!target)
     return sendJson(res, 400, { ok: false, error: '无效或不允许编辑的源文件路径' })
 
   if (typeof body.content !== 'string')
     return sendJson(res, 400, { ok: false, error: '文件内容必须是字符串' })
 
-  await writeFile(target.resolved, body.content, 'utf8')
+  const current = await readFile(target.resolved, 'utf8')
+  const revision = revisionOf(current)
+  if (current !== body.content) {
+    if (body.revision !== undefined && body.revision !== revision) {
+      return sendJson(res, 409, {
+        ok: false,
+        error: '源文件已修改',
+        content: current,
+        revision,
+      })
+    }
+    await writeFileAtomic(target.resolved, body.content)
+  }
   return sendJson(res, 200, {
     ok: true,
     file: target.relative,
     bytes: Buffer.byteLength(body.content, 'utf8'),
+    revision: current === body.content ? revision : revisionOf(body.content),
   })
 }
 
@@ -211,6 +233,16 @@ export function devEditorPlugin() {
     name: 'dev-source-editor',
     apply: 'serve',
     configureServer(server) {
+      const workspaceRoot = realpathSync(server.config.root)
+      const mediaNotesFile = path.join(workspaceRoot, 'src/data/media-notes.json')
+      // 同一开发服务的写入串行执行“读取、检查、替换”；失败不阻塞下一次保存。
+      let pending = Promise.resolve()
+      function enqueue(save) {
+        const result = pending.then(save)
+        pending = result.catch(() => {})
+        return result
+      }
+
       server.middlewares.use(async (req, res, next) => {
         const requestUrl = req.url ?? ''
         if (!requestUrl.startsWith('/__dev/'))
@@ -221,20 +253,24 @@ export function devEditorPlugin() {
 
         const pathname = requestUrl.split('?')[0]
         try {
-          if (pathname === '/__dev/media-note' && req.method === 'POST')
-            return await handleMediaNoteSave(req, res)
+          if (pathname === '/__dev/media-note' && req.method === 'POST') {
+            const body = await readJsonBody(req)
+            return await enqueue(() => handleMediaNoteSave(body, res, mediaNotesFile))
+          }
 
           if (pathname === '/__dev/content-source' && req.method === 'GET')
-            return await handleContentSourceGet(requestUrl, res)
+            return await handleContentSourceGet(requestUrl, res, workspaceRoot)
 
-          if (pathname === '/__dev/content-source' && req.method === 'POST')
-            return await handleContentSourceSave(req, res)
+          if (pathname === '/__dev/content-source' && req.method === 'POST') {
+            const body = await readJsonBody(req)
+            return await enqueue(() => handleContentSourceSave(body, res, workspaceRoot))
+          }
 
           return sendJson(res, 405, { ok: false, error: '不支持的请求方法' })
         }
         catch (error) {
           const message = error instanceof Error ? error.message : '写入源文件失败'
-          return sendJson(res, 500, { ok: false, error: message })
+          return sendJson(res, error.status ?? 500, { ok: false, error: message })
         }
       })
     },

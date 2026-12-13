@@ -1,5 +1,5 @@
 import type { APIContext } from 'astro'
-import { createLlmsResponse } from '../../utils/llms-index'
+import { createLlmsResponse } from '../../publishing/llms-index'
 
 export const prerender = true
 

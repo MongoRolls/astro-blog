@@ -3,21 +3,9 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { imageSource } from './env'
+import { OSS_PREFIX, ossAsset } from './image-assets.mjs'
 
-const OSS_HOST = 'https://mongorolls-images.oss-cn-shenzhen.aliyuncs.com'
-const OSS_PREFIX = 'blog'
-
-export const COVER_WIDTH = 1200
-export const COVER_HEIGHT = 630
-
-export function ossAsset(...segments: string[]) {
-  const objectPath = [OSS_PREFIX, ...segments]
-    .flatMap(segment => segment.split('/'))
-    .map(segment => segment.replace(/^\/+|\/+$/g, ''))
-    .filter(Boolean)
-    .join('/')
-  return `${OSS_HOST}/${objectPath}`
-}
+export { COVER_HEIGHT, COVER_WIDTH, ossAsset } from './image-assets.mjs'
 
 const LOCAL_DEFAULT_OG_IMAGE = '/cover-images/og-default.webp'
 const OSS_DEFAULT_OG_IMAGE = ossAsset('cover-images/og-default.webp')
@@ -118,4 +106,13 @@ export function getPostOgImage(
 
 export function getHeroImageSrc(localSrc: string, options?: { source?: ImageSource }) {
   return resolveSource(options) === 'local' ? localSrc : OSS_HERO_IMAGE
+}
+
+export function getHeroImageSrcset(options?: { source?: ImageSource }) {
+  if (resolveSource(options) === 'local')
+    return undefined
+
+  return [360, 480, 768, 1024, 1440, 2048, 2880]
+    .map(width => `${OSS_HERO_IMAGE}?x-oss-process=image/resize,w_${width} ${width}w`)
+    .join(', ')
 }

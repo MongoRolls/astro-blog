@@ -6,19 +6,28 @@ import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+import { parseFrontmatter } from 'astro/markdown'
 import sharp from 'sharp'
-
-const TARGET_WIDTH = 1200
-const TARGET_HEIGHT = 630
-const MAX_BYTES = 150 * 1024
+import { COVER_HEIGHT, COVER_WIDTH, MAX_COVER_BYTES, ossAsset } from '../src/config/image-assets.mjs'
+import { getContentSlug } from '../src/publishing/metadata.ts'
 
 const rootDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const blogDirectory = path.join(rootDirectory, 'src/content/blog')
 const stagedBlogDirectory = path.join(rootDirectory, 'public/blog')
-const strict = process.argv.includes('--strict')
+const { values: { strict, help } } = parseArgs({
+  options: {
+    strict: { type: 'boolean' },
+    help: { type: 'boolean', short: 'h' },
+  },
+})
+if (help) {
+  console.log('用法：pnpm cover:audit [--strict]；严格模式将警告视为失败。')
+  process.exit(0)
+}
 
 async function walk(directory) {
-  const entries = await readdir(directory, { withFileTypes: true }).catch(() => [])
+  const entries = await readdir(directory, { withFileTypes: true })
   const files = await Promise.all(entries.map(async (entry) => {
     const fullPath = path.join(directory, entry.name)
     return entry.isDirectory() ? walk(fullPath) : [fullPath]
@@ -26,82 +35,10 @@ async function walk(directory) {
   return files.flat().sort()
 }
 
-function unquote(value = '') {
-  const trimmed = value.trim()
-  if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith('\'') && trimmed.endsWith('\'')))
-    return trimmed.slice(1, -1).trim()
-  return trimmed
-}
-
-function parseFrontmatter(content) {
-  const lines = content.split(/\r?\n/)
-  if (lines[0]?.trim() !== '---')
-    return {}
-  const endIndex = lines.indexOf('---', 1)
-  if (endIndex === -1)
-    return {}
-  const fmLines = lines.slice(1, endIndex)
-
-  const fields = {
-    title: '',
-    draft: false,
-    lang: 'zh-CN',
-    slug: '',
-    route: '',
-    translationKey: '',
-    image: '',
-    seoImageSrc: '',
-    seoImageAlt: '',
-  }
-
-  let section = ''
-  let subSection = ''
-
-  for (const line of fmLines) {
-    if (!line.trim() || line.trim().startsWith('#'))
-      continue
-    const indent = line.length - line.trimStart().length
-    const trimmed = line.trim()
-    const colon = trimmed.indexOf(':')
-    if (colon <= 0)
-      continue
-    const key = trimmed.slice(0, colon).trim()
-    const value = unquote(trimmed.slice(colon + 1))
-
-    if (indent === 0) {
-      section = key
-      subSection = ''
-      if (key === 'title')
-        fields.title = value
-      else if (key === 'draft')
-        fields.draft = value === 'true'
-      else if (key === 'lang' && value)
-        fields.lang = value
-      else if (key === 'slug')
-        fields.slug = value
-      else if (key === 'route')
-        fields.route = value
-      else if (key === 'translationKey')
-        fields.translationKey = value
-      else if (key === 'image')
-        fields.image = value
-    }
-    else if (section === 'seo' && indent === 2) {
-      subSection = key
-    }
-    else if (section === 'seo' && subSection === 'image' && indent >= 4) {
-      if (key === 'src')
-        fields.seoImageSrc = value
-      else if (key === 'alt')
-        fields.seoImageAlt = value
-    }
-  }
-
-  return fields
-}
+const ossRoot = `${ossAsset()}/`
 
 function normalizeCoverForCompare(src) {
-  return src.replace(/^https:\/\/mongorolls-images\.oss-cn-shenzhen\.aliyuncs\.com\/blog\//, '')
+  return src.startsWith(ossRoot) ? src.slice(ossRoot.length) : src
 }
 
 async function auditPosts() {
@@ -110,22 +47,24 @@ async function auditPosts() {
 
   for (const file of files) {
     const content = await readFile(file, 'utf8')
-    const meta = parseFrontmatter(content)
-    if (meta.draft)
+    const rel = path.relative(blogDirectory, file).split(path.sep).join('/')
+    let meta
+    try {
+      meta = parseFrontmatter(content).frontmatter
+    }
+    catch (error) {
+      throw new Error(`无法解析 ${rel} 的 frontmatter：${error.message}`)
+    }
+    if (meta.draft || new Date(meta.publishDate).getTime() > Date.now())
       continue
-    const rel = path.relative(blogDirectory, file)
-    const basename = path.basename(file).replace(/\.(?:md|mdx)$/, '')
-    const slug = meta.route || meta.slug || basename
-    const translationKey = meta.translationKey || slug
+    const translationKey = meta.translationKey ?? getContentSlug({ id: rel, data: meta })
+    const image = meta.seo?.image
     posts.push({
       file: rel,
-      basename,
       translationKey,
-      lang: meta.lang,
-      title: meta.title,
-      coverSrc: meta.seoImageSrc || meta.image,
-      coverAlt: meta.seoImageAlt,
-      usesLegacyTopImage: !meta.seoImageSrc && Boolean(meta.image),
+      coverSrc: image?.src?.trim() || meta.image?.trim() || '',
+      coverAlt: image?.alt?.trim(),
+      usesLegacyTopImage: !image?.src && Boolean(meta.image),
     })
   }
 
@@ -181,28 +120,46 @@ async function auditPosts() {
   return { posts, errors, warnings }
 }
 
-async function auditStagedCovers() {
-  const files = (await walk(stagedBlogDirectory)).filter(file => /cover.*\.webp$/i.test(file))
-  const ogDefault = path.join(rootDirectory, 'public/cover-images/og-default.webp')
-  const targets = [...files, ogDefault]
+async function auditStagedCovers(posts) {
+  let stagedFiles
+  try {
+    stagedFiles = await walk(stagedBlogDirectory)
+  }
+  catch (error) {
+    if (error.code !== 'ENOENT' || error.path !== stagedBlogDirectory)
+      throw error
+    stagedFiles = []
+  }
+  const configured = new Set(posts.filter(post => post.coverSrc).map(post => normalizeCoverForCompare(post.coverSrc)))
+  const targets = stagedFiles.filter((file) => {
+    const key = path.relative(stagedBlogDirectory, file).split(path.sep).join('/')
+    return /^cover.*\.webp$/i.test(path.basename(file)) || configured.has(key)
+  })
+  targets.push(path.join(rootDirectory, 'public/cover-images/og-default.webp'))
   const errors = []
-  const checked = []
+  let checked = 0
 
   for (const file of targets) {
+    const rel = path.relative(rootDirectory, file)
     try {
-      const metadata = await sharp(file).metadata()
-      const size = (await readFile(file)).length
-      const rel = path.relative(rootDirectory, file)
-      checked.push({ rel, width: metadata.width, height: metadata.height, size })
-      if (metadata.format !== 'webp' || metadata.space !== 'srgb' || metadata.exif)
-        errors.push(`封面应为 WebP、sRGB 且不含 EXIF: ${rel}`)
-      if (metadata.width !== TARGET_WIDTH || metadata.height !== TARGET_HEIGHT)
-        errors.push(`尺寸不合规 (${metadata.width}x${metadata.height} ≠ ${TARGET_WIDTH}x${TARGET_HEIGHT}): ${rel}`)
-      if (size > MAX_BYTES)
-        errors.push(`体积超限 (${(size / 1024).toFixed(1)} KB > 150 KB): ${rel}`)
+      const source = await readFile(file)
+      const image = sharp(source)
+      const metadata = await image.metadata()
+      if (metadata.format !== 'webp')
+        errors.push(`格式不合规 (${metadata.format} ≠ webp): ${rel}`)
+      if (metadata.width !== COVER_WIDTH || metadata.height !== COVER_HEIGHT)
+        errors.push(`尺寸不合规 (${metadata.width}x${metadata.height} ≠ ${COVER_WIDTH}x${COVER_HEIGHT}): ${rel}`)
+      if (source.length > MAX_COVER_BYTES)
+        errors.push(`体积超限 (${(source.length / 1024).toFixed(1)} KB > ${MAX_COVER_BYTES / 1024} KB): ${rel}`)
+      if (metadata.space !== 'srgb' || metadata.exif)
+        errors.push(`封面应使用 sRGB 并移除 EXIF: ${rel}`)
+      // 头部完整的截断文件也可能返回尺寸；合规大小的图再验证像素解码。
+      if (metadata.width === COVER_WIDTH && metadata.height === COVER_HEIGHT && source.length <= MAX_COVER_BYTES)
+        await image.raw().toBuffer()
+      checked++
     }
-    catch {
-      errors.push(`无法读取封面: ${path.relative(rootDirectory, file)}`)
+    catch (error) {
+      errors.push(`无法读取封面 ${rel}: ${error.message}`)
     }
   }
 
@@ -211,14 +168,14 @@ async function auditStagedCovers() {
 
 async function main() {
   const postAudit = await auditPosts()
-  const stagedAudit = await auditStagedCovers()
+  const stagedAudit = await auditStagedCovers(postAudit.posts)
 
   const errors = [...postAudit.errors, ...stagedAudit.errors]
   const warnings = [...postAudit.warnings]
 
   const coveredCount = postAudit.posts.filter(post => Boolean(post.coverSrc)).length
   console.log(`已发布文章封面巡检：${coveredCount}/${postAudit.posts.length} 篇已配置封面（含中英文）`)
-  console.log(`本地已校验 WebP 封面：${stagedAudit.checked.length} 张`)
+  console.log(`本地已校验 WebP 封面：${stagedAudit.checked} 张`)
 
   if (warnings.length > 0) {
     console.log('\n提示 / 待优化项：')

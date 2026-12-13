@@ -3,7 +3,9 @@ import type { Locale } from '../i18n/config'
 import { getRssString } from '@astrojs/rss'
 import { getSiteConfig } from '../data/site-config'
 import { localizedPath } from '../i18n/config'
-import { getPostUrl, getPublishedBlogPosts } from './data-utils'
+import { getPostExcerpt } from './metadata'
+import { getPublishedBlogPosts } from './queries'
+import { getPostUrl } from './urls'
 
 export async function createRss(locale: Locale, context: APIContext) {
   const siteConfig = getSiteConfig(locale)
@@ -18,7 +20,7 @@ export async function createRss(locale: Locale, context: APIContext) {
     customData: `<language>${siteConfig.language}</language>`,
     items: posts.map(item => ({
       title: item.data.title,
-      description: item.data.excerpt || item.data.description || (locale === 'en' ? 'No description' : '暂无描述'),
+      description: getPostExcerpt(item.data) || (locale === 'en' ? 'No description' : '暂无描述'),
       link: getPostUrl(item),
       pubDate: item.data.publishDate,
       author: item.data.author || siteConfig.author || 'MongoRolls',

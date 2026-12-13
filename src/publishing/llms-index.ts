@@ -2,7 +2,9 @@ import type { SiteConfig } from '../data/site-config'
 import type { Locale } from '../i18n/config'
 import { getSiteConfig } from '../data/site-config'
 import { localizedPath } from '../i18n/config'
-import { getPostUrl, getPublishedBlogPosts } from './data-utils'
+import { getPostMetaDescription } from './metadata'
+import { getPublishedBlogPosts } from './queries'
+import { getPostUrl } from './urls'
 
 function toSingleLine(value: string) {
   return value.replaceAll(/\s+/g, ' ').trim()
@@ -34,7 +36,7 @@ export async function createLlmsResponse(locale: Locale, site?: URL) {
 
   const articleLinks = posts.map((post) => {
     const title = toMarkdownLabel(post.data.title)
-    const summary = post.data.seo?.description ?? post.data.excerpt ?? post.data.description
+    const summary = getPostMetaDescription(post.data)
     const suffix = summary ? `: ${toSingleLine(summary)}` : ''
     return `- [${title}](${absoluteUrl(getPostUrl(post))})${suffix}`
   })

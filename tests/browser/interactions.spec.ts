@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
+import { nowUpdates, recentBooks, recentGames } from '../../src/data/about'
+import { friendLinks, readingBlogs } from '../../src/data/friends'
 
 async function search(page: Page, query: string) {
   await page.locator('#search-icon').click()
@@ -70,7 +72,11 @@ test('search only loads one batch of details and ignores stale queries', async (
     contentType: 'text/javascript',
     body: `export function createInstance() {
       return { init: async () => {}, destroy: async () => {}, search: async (query) => {
-        if (query === 'old') await new Promise(resolve => setTimeout(resolve, 800));
+        if (query === 'old') {
+          window.oldQueryStarted = true;
+          await new Promise(resolve => document.addEventListener('finish-old-query', resolve, { once: true }));
+          window.oldQueryReturned = true;
+        }
         return { results: Array.from({length: 45}, (_, i) => ({ data: async () => {
           window.detailCalls = (window.detailCalls || []).concat(query);
           return {excerpt:'example', meta:{title:query + ' ' + i}, url:'/blog/test-' + i + '/'};
@@ -84,17 +90,21 @@ test('search only loads one batch of details and ignores stale queries', async (
   await expect(page.locator('#results')).toContainText('找到 45 条结果')
   const detailCalls = () => page.evaluate(() => (window as Window & { detailCalls?: string[] }).detailCalls)
   expect(await detailCalls()).toHaveLength(20)
-  await page.getByRole('button', { name: '加载更多', exact: true }).click()
+  const more = page.getByRole('button', { name: '加载更多', exact: true })
+  await more.focus()
+  await page.keyboard.press('Enter')
   await expect(page.locator('.search-result')).toHaveCount(40)
+  await expect(page.locator('.search-result a').nth(20)).toBeFocused()
   expect(await detailCalls()).toHaveLength(40)
   await page.getByRole('button', { name: '加载更多', exact: true }).click()
   await expect(page.locator('.search-result')).toHaveCount(45)
   await expect(page.getByRole('button', { name: '加载更多', exact: true })).toHaveCount(0)
   await page.locator('#search-input').fill('old')
-  await page.waitForTimeout(400)
+  await page.waitForFunction(() => 'oldQueryStarted' in window)
   await page.locator('#search-input').fill('new')
   await expect(page.locator('.search-result a').first()).toHaveText('new 0')
-  await page.waitForTimeout(800)
+  await page.evaluate(() => document.dispatchEvent(new Event('finish-old-query')))
+  await page.waitForFunction(() => 'oldQueryReturned' in window)
   expect(await detailCalls()).not.toContain('old')
   await expect(page.locator('.search-result')).toHaveCount(20)
   await page.locator('#search-input').fill('')
@@ -189,15 +199,30 @@ test('friends and reading page displays both message card sections without overf
     await expect(page.locator('.friends-header, .friends-anchors')).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 2, name: friendsHeading })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2, name: readingHeading })).toBeVisible()
-    await expect(page.locator('section[aria-labelledby="friends"] .info-card')).toHaveCount(3)
-    await expect(page.locator('section[aria-labelledby="reading"] .info-card')).toHaveCount(4)
+    await expect(page.locator('section[aria-labelledby="friends"] .info-card')).toHaveCount(friendLinks.length)
+    await expect(page.locator('section[aria-labelledby="reading"] .info-card')).toHaveCount(readingBlogs.length)
     await expect(page.locator('.info-card-rss').first()).toHaveAttribute('href', /^https:\/\//)
     await expect(page.locator('.site-info-card .site-copy-button')).toBeVisible()
 
-    for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 812 }]) {
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 320, height: 740 }]) {
       await page.setViewportSize(viewport)
       const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
       expect(hasHorizontalOverflow).toBe(false)
+      await page.evaluate(() => document.fonts.ready)
+      const clippedText = await page.locator('.info-card h3, .info-card p').evaluateAll(elements => elements
+        .filter(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
+        .map(el => el.textContent))
+      expect(clippedText).toEqual([])
+
+      const card = page.locator('section[aria-labelledby="reading"] .info-card').first()
+      await card.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      await card.locator('.info-card-link').click({ trial: true })
+      await card.locator('.info-card-rss').click({ trial: true })
+      const bodyHit = await card.locator('.info-card-message').evaluate((el) => {
+        const rect = el.getBoundingClientRect()
+        return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)?.closest('a')?.className
+      })
+      expect(bodyHit).toContain('info-card-link')
     }
   }
 
@@ -238,14 +263,76 @@ test('friends and reading page displays both message card sections without overf
   await expect(copyButton).toHaveAttribute('aria-label', '复制代码')
 })
 
-test('about page displays now updates, book and game media cards, and heading anchors without overflow', async ({ page }) => {
-  for (const { path, expectedBooks, expectedGames } of [
-    { path: '/about/', expectedBooks: ['思考，快与慢', '纳瓦尔宝典'], expectedGames: ['影之刃零', '深空当铺'] },
-    { path: '/en/about/', expectedBooks: ['Thinking, Fast and Slow', 'The Almanack of Naval Ravikant'], expectedGames: ['Phantom Blade Zero', 'Probably Stolen'] },
+test('the exchange invitation leads keyboard users to the copy action at large text sizes', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.goto('/en/friends/')
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  const button = page.getByRole('button', { name: 'Copy site information' })
+  await expect(button).toBeVisible()
+  const invitation = page.getByRole('link', { name: 'Exchange links View site info', exact: true })
+  await invitation.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#site-info')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(button).toBeFocused()
+  // 锚点跳转可能仍在滚动，两处边界需要使用同一帧的视口坐标。
+  const separated = await button.evaluate((element) => {
+    const format = element.closest('.site-info-header')!.querySelector('.site-info-lang')!.getBoundingClientRect()
+    const action = element.getBoundingClientRect()
+    return format.right <= action.left || format.bottom <= action.top
+  })
+  expect(separated).toBe(true)
+  await page.emulateMedia({ media: 'print' })
+  await expect(button).toBeHidden()
+})
+
+test.describe('static site information', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('the YAML remains readable on screen and paper without inactive controls', async ({ page }) => {
+    await page.goto('/friends/')
+    const yaml = page.locator('.site-info-card code')
+    await expect(yaml).toBeVisible()
+    await expect(page.locator('.site-copy-button')).toBeHidden()
+    await page.emulateMedia({ media: 'print' })
+    await expect(yaml).toBeVisible()
+    await expect(page.locator('nav[aria-label]').first()).toBeHidden()
+    await expect(page.locator('.back-to-top')).toBeHidden()
+    await expect(page.locator('.info-card').first()).toHaveCSS('break-inside', 'avoid')
+  })
+})
+
+test('site information copies the displayed YAML in the current language', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/friends/')
+  for (const [locale, home, feedback] of [
+    ['zh-CN', 'https://mongorolls.cn/', '已复制'],
+    ['en', 'https://mongorolls.cn/en/', 'Copied'],
   ]) {
+    if (locale === 'en')
+      await switchLanguage(page, locale)
+    const card = page.locator('.site-info-card')
+    const button = card.getByRole('button')
+    await button.focus()
+    await page.keyboard.press('Enter')
+    await expect(card.getByRole('status')).toHaveText(feedback)
+    const yaml = await page.evaluate(() => navigator.clipboard.readText())
+    expect(yaml).toBe(await card.locator('code').textContent())
+    expect(yaml.split('\n')).toHaveLength(5)
+    expect(yaml).toContain(`website: "${home}"`)
+    expect(yaml).toContain(`rss: "${home}rss.xml"`)
+    expect(yaml).toMatch(locale === 'en' ? /frontend engineering blog/ : /前端技术博客/)
+    await expect(button).toBeFocused()
+  }
+})
+
+test('about page displays now updates, book and game media cards, and heading anchors without overflow', async ({ page }) => {
+  for (const [path, locale] of [['/about/', 'zh-CN'], ['/en/about/', 'en']] as const) {
     await page.goto(path)
     await expect(page.locator('nav.toc')).toHaveCount(0)
-    await expect(page.locator('.about-now-item')).toHaveCount(4)
+    await expect(page.locator('.about-now-item')).toHaveCount(nowUpdates.length)
 
     const nowHeading = page.locator('h2#about-me-now')
     const nowAnchor = nowHeading.locator('.heading-anchor')
@@ -254,18 +341,21 @@ test('about page displays now updates, book and game media cards, and heading an
     await expect(nowAnchor).toHaveCSS('opacity', '1')
 
     const bookCards = page.locator('section[aria-labelledby="about-me-books"] .media-card')
-    await expect(bookCards).toHaveCount(2)
-    await expect(bookCards.locator('.media-card-kind')).toHaveText(['Book', 'Book'])
-    await expect(bookCards.locator('.media-card-title')).toHaveText(expectedBooks)
+    await expect(bookCards.locator('.media-card-note')).toHaveText(recentBooks.map(book => book.note[locale]))
+    await expect(bookCards.locator('.media-card-title')).toHaveText(recentBooks.map(book => book.title[locale]))
 
     const gameCards = page.locator('section[aria-labelledby="about-me-games"] .media-card')
-    await expect(gameCards).toHaveCount(2)
-    await expect(gameCards.locator('.media-card-kind')).toHaveText(['Game', 'Game'])
-    await expect(gameCards.locator('.media-card-title')).toHaveText(expectedGames)
-    await expect(gameCards.locator('.media-card-link').first()).toHaveAttribute('href', /^https:\/\/store\.steampowered\.com\/app\//)
+    await expect(gameCards.locator('.media-card-note')).toHaveText(recentGames.map(game => game.note[locale]))
+    await expect(gameCards.locator('.media-card-title')).toHaveText(recentGames.map(game => game.title[locale]))
+    const links = await gameCards.locator('.media-card-link').evaluateAll(items => items.map(link => link.getAttribute('href')))
+    expect(links).toEqual(recentGames.flatMap(game => game.href ? [game.href] : []))
 
     for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 812 }]) {
       await page.setViewportSize(viewport)
+      const fits = await page.locator('.media-card-note').evaluateAll(notes =>
+        notes.every(note => note.scrollHeight <= note.clientHeight && note.scrollWidth <= note.clientWidth),
+      )
+      expect(fits).toBe(true)
       const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
       expect(hasHorizontalOverflow).toBe(false)
     }
@@ -286,11 +376,18 @@ test('media page is accessible from nav, opens detail modal, and avoids overflow
     await expect(page.getByRole('heading', { level: 2, name: gamesHeading })).toBeVisible()
     await expect(page.locator('nav .nav-link[href$="/media/"]')).toBeVisible()
 
-    const trigger = page.locator('[data-media-trigger="yes-minister"]')
-    await trigger.click()
+    const ticket = page.locator('[data-media-card="yes-minister"]')
+    const trigger = ticket.locator('[data-media-trigger]')
+    await expect(ticket.locator('.media-card-kind')).toHaveText('TV · 1980')
+    await ticket.click({ position: { x: 50, y: 60 } })
     const dialog = page.locator('#media-detail-dialog')
     await expect(dialog).toBeVisible()
     await expect(page.locator('#media-modal-date-value')).toHaveText('1980-02-25')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(trigger).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(dialog).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
 

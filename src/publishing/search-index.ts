@@ -1,5 +1,7 @@
 import type { Locale } from '../i18n/config'
-import { getPageUrl, getPostUrl, getPublishedBlogPosts, getPublishedPages } from './data-utils'
+import { getPostExcerpt } from './metadata'
+import { getPublishedBlogPosts, getPublishedPages } from './queries'
+import { getPageUrl, getPostUrl } from './urls'
 
 export async function buildSearchIndex(locale: Locale) {
   const [posts, pages] = await Promise.all([
@@ -9,14 +11,14 @@ export async function buildSearchIndex(locale: Locale) {
 
   return [
     ...posts.map(post => ({
-      excerpt: post.data.excerpt ?? post.data.description ?? '',
+      excerpt: getPostExcerpt(post.data) ?? '',
       meta: { title: post.data.title },
       searchText: post.body,
       url: getPostUrl(post),
     })),
     ...pages.map(page => ({
       excerpt: page.data.seo?.description ?? '',
-      meta: { title: page.data.seo?.title ?? page.data.title },
+      meta: { title: page.data.title },
       searchText: page.body,
       url: getPageUrl(page),
     })),

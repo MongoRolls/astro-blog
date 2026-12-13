@@ -17,8 +17,15 @@ const copy = locale === 'zh-CN'
       saving: '保存中…',
       saved: '已保存到原文件',
       unsaved: '未保存',
+      restore: '恢复草稿',
+      restored: '已恢复此标签页的草稿',
+      conflict: '磁盘上的文件已变更。请对照下方版本合并，再保存。',
+      disk: '查看磁盘版本',
+      useDisk: '采用磁盘版本',
+      confirmMerge: '用编辑框里的合并结果替换磁盘上的版本？',
       close: '关闭编辑器',
       confirmDiscard: '当前还有未保存的修改，确定放弃并关闭吗？',
+      confirmPending: '保存请求已经发出，仍可能写入磁盘。关闭编辑器并放弃随后输入的修改？',
       stats: (lines: number, chars: number) => `${lines} 行 · ${chars} 字符`,
     }
   : {
@@ -29,13 +36,20 @@ const copy = locale === 'zh-CN'
       saving: 'Saving…',
       saved: 'Saved to source file',
       unsaved: 'Unsaved',
+      restore: 'Restore draft',
+      restored: 'Draft restored from this tab',
+      conflict: 'The file changed on disk. Compare the versions and save your merged text.',
+      disk: 'View version on disk',
+      useDisk: 'Use disk version',
+      confirmMerge: 'Replace the version on disk with the merged text in the editor?',
       close: 'Close editor',
       confirmDiscard: 'You have unsaved changes. Discard and close?',
+      confirmPending: 'The save request may still update the file. Close and discard any edits made since then?',
       stats: (lines: number, chars: number) => `${lines} lines · ${chars} chars`,
     }
 ---
 
-<span class="dev-source-root not-prose">
+<dev-source-editor class="dev-source-root not-prose">
   <button
     type="button"
     class="dev-source-trigger"
@@ -59,7 +73,7 @@ const copy = locale === 'zh-CN'
       <path d="M12 20h9"></path>
       <path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"></path>
     </svg>
-    <span>{copy.trigger}</span>
+    <span data-trigger-label>{copy.trigger}</span>
   </button>
 
   <dialog
@@ -71,6 +85,11 @@ const copy = locale === 'zh-CN'
     data-saving-label={copy.saving}
     data-saved-label={copy.saved}
     data-confirm-discard={copy.confirmDiscard}
+    data-confirm-pending={copy.confirmPending}
+    data-restore-label={copy.restore}
+    data-restored-label={copy.restored}
+    data-conflict-label={copy.conflict}
+    data-confirm-merge={copy.confirmMerge}
     data-locale={locale}
   >
     <div class="dev-source-panel">
@@ -104,6 +123,12 @@ const copy = locale === 'zh-CN'
         </div>
       </header>
 
+      <details class="dev-source-conflict" hidden>
+        <summary>{copy.disk}</summary>
+        <pre><code></code></pre>
+        <button type="button" class="dev-source-btn" data-use-disk>{copy.useDisk}</button>
+      </details>
+
       <textarea
         id="dev-source-textarea"
         class="dev-source-textarea"
@@ -117,212 +142,20 @@ const copy = locale === 'zh-CN'
       </footer>
     </div>
   </dialog>
-</span>
+</dev-source-editor>
 
 <script>
-let disposeDevSourceEditor = () => {}
-
-function initDevSourceEditor() {
-  disposeDevSourceEditor()
-  if (!import.meta.env.DEV)
-    return
-
-  const dialog = document.querySelector<HTMLDialogElement>('#dev-source-dialog')
-  const openBtn = document.querySelector<HTMLButtonElement>('[data-dev-source-open]')
-  if (!dialog || !openBtn)
-    return
-
-  const filepathEl = dialog.querySelector<HTMLElement>('#dev-source-filepath')
-  const dirtyEl = dialog.querySelector<HTMLElement>('#dev-source-dirty')
-  const saveBtn = dialog.querySelector<HTMLButtonElement>('#dev-source-save')
-  const closeBtn = dialog.querySelector<HTMLButtonElement>('#dev-source-close')
-  const textarea = dialog.querySelector<HTMLTextAreaElement>('#dev-source-textarea')
-  const statsEl = dialog.querySelector<HTMLElement>('#dev-source-stats')
-  const feedbackEl = dialog.querySelector<HTMLElement>('#dev-source-feedback')
-
-  if (!filepathEl || !dirtyEl || !saveBtn || !closeBtn || !textarea || !statsEl || !feedbackEl)
-    return
-
-  const controller = new AbortController()
-  const { signal } = controller
-  const filePath = openBtn.dataset.devSourceOpen ?? ''
-  const locale = dialog.dataset.locale ?? 'zh-CN'
-  let originalContent = ''
-  let isDirty = false
-  let isSaving = false
-
-  function updateStats() {
-    const text = textarea!.value
-    const lines = text ? text.split('\n').length : 0
-    const chars = text.length
-    statsEl!.textContent = locale === 'zh-CN'
-      ? `${lines} 行 · ${chars} 字符`
-      : `${lines} lines · ${chars} chars`
-  }
-
-  function setDirty(nextDirty: boolean) {
-    isDirty = nextDirty
-    dirtyEl!.hidden = !nextDirty
-    saveBtn!.disabled = !nextDirty || isSaving
-  }
-
-  async function openEditor() {
-    filepathEl!.textContent = filePath
-    feedbackEl!.textContent = dialog!.dataset.loadingLabel ?? '正在读取源文件…'
-    feedbackEl!.dataset.state = ''
-    textarea!.value = ''
-    textarea!.disabled = true
-    saveBtn!.disabled = true
-    dirtyEl!.hidden = true
-
-    if (!dialog!.open) {
-      dialog!.showModal()
-      document.documentElement.style.overflow = 'hidden'
-    }
-
-    try {
-      const response = await fetch(`/__dev/content-source?file=${encodeURIComponent(filePath)}`)
-      const result = await response.json() as { ok?: boolean, content?: string, error?: string }
-      if (!response.ok || !result.ok || typeof result.content !== 'string')
-        throw new Error(result.error || `HTTP ${response.status}`)
-
-      originalContent = result.content
-      textarea!.value = result.content
-      textarea!.disabled = false
-      feedbackEl!.textContent = ''
-      setDirty(false)
-      updateStats()
-      textarea!.focus()
-      textarea!.setSelectionRange(0, 0)
-      textarea!.scrollTop = 0
-    }
-    catch (error) {
-      feedbackEl!.textContent = error instanceof Error ? error.message : '读取源文件失败'
-      feedbackEl!.dataset.state = 'error'
-    }
-  }
-
-  async function saveSource() {
-    if (isSaving || textarea!.disabled)
-      return
-
-    isSaving = true
-    saveBtn!.disabled = true
-    saveBtn!.textContent = dialog!.dataset.savingLabel ?? '保存中…'
-    feedbackEl!.textContent = ''
-    feedbackEl!.dataset.state = ''
-
-    try {
-      const response = await fetch('/__dev/content-source', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          file: filePath,
-          content: textarea!.value,
-        }),
-      })
-      const result = await response.json() as { ok?: boolean, error?: string }
-      if (!response.ok || !result.ok)
-        throw new Error(result.error || `HTTP ${response.status}`)
-
-      originalContent = textarea!.value
-      setDirty(false)
-      feedbackEl!.textContent = dialog!.dataset.savedLabel ?? '已保存到原文件'
-      feedbackEl!.dataset.state = 'ok'
-    }
-    catch (error) {
-      feedbackEl!.textContent = error instanceof Error ? error.message : '保存失败'
-      feedbackEl!.dataset.state = 'error'
-    }
-    finally {
-      isSaving = false
-      saveBtn!.textContent = dialog!.dataset.saveLabel ?? '保存 (⌘S)'
-      saveBtn!.disabled = !isDirty
-    }
-  }
-
-  function requestClose() {
-    if (isDirty) {
-      const message = dialog!.dataset.confirmDiscard ?? '当前还有未保存的修改，确定放弃并关闭吗？'
-      // eslint-disable-next-line no-alert
-      if (!window.confirm(message))
-        return
-    }
-    if (dialog!.open)
-      dialog!.close()
-  }
-
-  openBtn.addEventListener('click', () => {
-    void openEditor()
-  }, { signal })
-
-  saveBtn.addEventListener('click', () => {
-    void saveSource()
-  }, { signal })
-
-  closeBtn.addEventListener('click', requestClose, { signal })
-
-  textarea.addEventListener('input', () => {
-    updateStats()
-    setDirty(textarea.value !== originalContent)
-    if (feedbackEl.dataset.state === 'ok')
-      feedbackEl.textContent = ''
-  }, { signal })
-
-  textarea.addEventListener('keydown', (event) => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
-      event.preventDefault()
-      if (isDirty)
-        void saveSource()
-      return
-    }
-
-    if (event.key === 'Tab') {
-      event.preventDefault()
-      const start = textarea.selectionStart
-      const end = textarea.selectionEnd
-      textarea.value = `${textarea.value.slice(0, start)}  ${textarea.value.slice(end)}`
-      textarea.selectionStart = textarea.selectionEnd = start + 2
-      updateStats()
-      setDirty(textarea.value !== originalContent)
-    }
-  }, { signal })
-
-  dialog.addEventListener('cancel', (event) => {
-    if (isDirty) {
-      event.preventDefault()
-      requestClose()
-    }
-  }, { signal })
-
-  dialog.addEventListener('click', (event) => {
-    if (event.target === dialog)
-      requestClose()
-  }, { signal })
-
-  dialog.addEventListener('close', () => {
-    document.documentElement.style.overflow = ''
-    if (openBtn.isConnected)
-      openBtn.focus()
-  }, { signal })
-
-  disposeDevSourceEditor = () => {
-    controller.abort()
-    if (dialog.open)
-      dialog.close()
-    document.documentElement.style.overflow = ''
-  }
-}
-
-initDevSourceEditor()
-document.addEventListener('astro:page-load', initDevSourceEditor)
-document.addEventListener('astro:before-swap', () => disposeDevSourceEditor())
+  import '../scripts/dev-source-editor'
 </script>
 
 <style>
   .dev-source-root {
     display: inline-flex;
     align-items: center;
+  }
+
+  dev-source-editor:not(:defined) {
+    display: none;
   }
 
   .dev-source-trigger {
@@ -389,6 +222,23 @@ document.addEventListener('astro:before-swap', () => disposeDevSourceEditor())
 
   :global(html.dark) .dev-source-dialog::backdrop {
     background-color: rgba(11, 11, 18, 0.7);
+  }
+
+  :global(html:has(.dev-source-dialog[open])) {
+    overflow: hidden;
+  }
+
+  .dev-source-conflict {
+    padding: 0.5rem 1rem;
+    max-height: 30dvh;
+    overflow: auto;
+    border-bottom: 1px solid rgb(var(--color-border-card));
+  }
+
+  .dev-source-conflict pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.85rem;
   }
 
   .dev-source-panel {

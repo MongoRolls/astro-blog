@@ -8,18 +8,21 @@ type Props = {
     locale?: Locale
 }
 
-const { date, format = 'local', locale = defaultLocale } = Astro.props;
+const { date, format = 'local', locale = defaultLocale } = Astro.props
+const formatter = new Intl.DateTimeFormat(locale, {
+  year: 'numeric',
+  month: format === 'iso' ? '2-digit' : 'long',
+  day: format === 'iso' ? '2-digit' : 'numeric',
+  timeZone: 'Asia/Shanghai',
+})
+let label
+if (format === 'iso') {
+  const { year, month, day } = Object.fromEntries(formatter.formatToParts(date).map(part => [part.type, part.value]))
+  label = `${year}-${month}-${day}`
+}
+else {
+  label = formatter.format(date)
+}
 ---
 
-<time datetime={date.toISOString()}>
-    {
-        format === 'iso'
-            ? date.toISOString().split('T')[0]
-            : date.toLocaleDateString(locale, {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-                timeZone: 'Asia/Shanghai',
-            })
-    }
-</time>
+<time datetime={date.toISOString()}>{label}</time>

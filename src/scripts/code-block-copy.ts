@@ -1,40 +1,8 @@
+import { copyText } from './clipboard'
+
 const COPY_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>'
 const SUCCESS_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>'
 const ERROR_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>'
-
-function fallbackCopy(text: string) {
-  const previouslyFocused = document.activeElement as HTMLElement | null
-  const textarea = document.createElement('textarea')
-  textarea.value = text
-  textarea.setAttribute('readonly', '')
-  textarea.style.position = 'fixed'
-  textarea.style.opacity = '0'
-  document.body.appendChild(textarea)
-  try {
-    textarea.select()
-    if (!document.execCommand('copy'))
-      throw new Error('浏览器不支持复制操作')
-  }
-  finally {
-    textarea.remove()
-    previouslyFocused?.focus({ preventScroll: true })
-  }
-}
-
-async function copyText(text: string, signal: AbortSignal) {
-  if (navigator.clipboard && window.isSecureContext) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return
-    }
-    catch {
-      // 权限受限时继续尝试兼容方案。
-    }
-  }
-
-  signal.throwIfAborted()
-  fallbackCopy(text)
-}
 
 function setButtonState(
   button: HTMLButtonElement,

@@ -1,8 +1,9 @@
-import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, stat } from 'node:fs/promises'
 import sharp from 'sharp'
 import { fetchLinkPage, fetchThumbnail } from './fetch-link-image.mjs'
 import { linkImageFilename } from './link-image-filename.mjs'
+import { writeFileAtomic } from './write-file-atomic.mjs'
 
 const week = 7 * 24 * 60 * 60 * 1000
 const pending = new Map()
@@ -39,15 +40,8 @@ async function cached(file) {
 }
 
 async function save(file, data) {
-  const temp = new URL(`${file.href}.${randomUUID()}.tmp`)
-  try {
-    await mkdir(new URL('.', file), { recursive: true })
-    await writeFile(temp, data)
-    await rename(temp, file)
-  }
-  finally {
-    await rm(temp, { force: true })
-  }
+  await mkdir(new URL('.', file), { recursive: true })
+  await writeFileAtomic(file, data)
 }
 
 async function cachedPage(page, file, signal) {
@@ -100,7 +94,7 @@ async function localCover(file, metadata, signal, { dev, outDir }) {
   const filename = `${hash}.webp`
   const directory = new URL('link-previews/', outDir)
   await mkdir(directory, { recursive: true })
-  await writeFile(new URL(filename, directory), image)
+  await writeFileAtomic(new URL(filename, directory), image)
   return { src: `/link-previews/${filename}`, width, height }
 }
 

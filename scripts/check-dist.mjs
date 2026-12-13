@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { access, readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
-import { parse, parseFragment } from 'parse5'
+import { fileURLToPath } from 'node:url'
+import { parseFragment } from 'parse5'
+import { checkSiteLinks, findDistTarget } from './site-links.mjs'
 
-const distDirectory = path.resolve('dist')
+const distDirectory = fileURLToPath(new URL('../dist', import.meta.url))
 const distOrigin = 'https://dist.invalid'
-const referenceAttributes = new Set(['href', 'src', 'data-src'])
 const maximumDistSize = 10 * 1024 * 1024
 const requiredFiles = [
   'index.html',
@@ -40,31 +41,6 @@ async function walk(directory) {
   return files.flat()
 }
 
-function* htmlReferences(node) {
-  for (const { name, value } of node.attrs ?? []) {
-    if (referenceAttributes.has(name) && value.trim())
-      yield value
-  }
-  for (const child of node.content?.childNodes ?? node.childNodes ?? [])
-    yield* htmlReferences(child)
-}
-
-function hasDistTarget(pathname, filePaths) {
-  const relativePath = pathname.slice(1)
-  const candidates = new Set([relativePath])
-  try {
-    candidates.add(decodeURIComponent(relativePath))
-  }
-  catch {
-    // 保留包含字面百分号的原始路径。
-  }
-
-  return [...candidates].some((candidate) => {
-    const target = path.join(distDirectory, candidate)
-    return filePaths.has(target) || filePaths.has(path.join(target, 'index.html'))
-  })
-}
-
 await Promise.all(requiredFiles.map(file => access(path.join(distDirectory, file))))
 
 const files = await walk(distDirectory)
@@ -77,30 +53,7 @@ if (totalSize > maximumDistSize) {
 }
 
 const htmlFiles = files.filter(file => file.endsWith('.html'))
-const missingReferences = new Set()
-let thumbnailExample
-
-for (const htmlFile of htmlFiles) {
-  const html = await readFile(htmlFile, 'utf8')
-  if (!thumbnailExample) {
-    const thumbnail = html.match(/<img\s[^>]*data-cover="([^"]+)"[^>]*data-layout="thumbnail"/)
-    if (thumbnail)
-      thumbnailExample = `${path.relative(distDirectory, htmlFile)} → ${thumbnail[1]}`
-  }
-  const relativeFile = path.relative(distDirectory, htmlFile)
-  const pagePath = relativeFile.split(path.sep).map(encodeURIComponent).join('/')
-  const pageUrl = new URL(`/${pagePath.replace(/(^|\/)index\.html$/, '$1')}`, distOrigin)
-  for (const reference of htmlReferences(parse(html, { scriptingEnabled: false }))) {
-    // 用占位来源解析相对路径，不发出网络请求。
-    const url = URL.parse(reference, pageUrl)
-    if (url?.origin === distOrigin && !hasDistTarget(url.pathname, filePaths))
-      missingReferences.add(`${relativeFile} -> ${reference}`)
-  }
-}
-
-if (missingReferences.size > 0) {
-  throw new Error(`发现失效的站内链接或资源：\n${[...missingReferences].join('\n')}`)
-}
+await checkSiteLinks(distDirectory, filePaths)
 
 const [
   chineseHome,
@@ -134,6 +87,29 @@ const [
 
 assert.match(chineseHome, /<html lang="zh-CN"/)
 assert.match(englishHome, /<html lang="en"/)
+for (const home of [chineseHome, englishHome]) {
+  const tag = home.match(/<img\s[^>]*class="[^"]*\bhero-image\b[^"]*"[^>]*>/)?.[0]
+  assert.ok(tag, '首页应保留 Hero 封面')
+  const image = Object.fromEntries(parseFragment(tag).childNodes[0].attrs.map(({ name, value }) => [name, value]))
+  const original = new URL(image.src, distOrigin)
+  if (original.origin === distOrigin) {
+    assert.ok(findDistTarget(distDirectory, filePaths, original.pathname), '本地 Hero 原图应随构建发布')
+    assert.equal(image.srcset, undefined)
+    assert.equal(image.sizes, undefined)
+    continue
+  }
+  assert.equal(original.pathname, '/blog/site/blog-cover.webp')
+  assert.ok(image.sizes, 'OSS Hero 应声明渲染宽度')
+  const candidates = (image.srcset ?? '').split(/(?<=\dw),\s*/)
+  assert.ok(candidates.length > 1, 'OSS Hero 应按设备提供多个宽度')
+  for (const candidate of candidates) {
+    const [, href, width] = candidate.match(/^(\S+)\s+([1-9]\d*)w$/) ?? []
+    assert.ok(href, `无效的 Hero 候选图：${candidate}`)
+    const resized = new URL(href)
+    assert.equal(resized.origin + resized.pathname, original.origin + original.pathname)
+    assert.equal(resized.searchParams.get('x-oss-process'), `image/resize,w_${width}`)
+  }
+}
 assert.match(chineseHome, /hreflang="en" href="https:\/\/mongorolls\.cn\/en\/"/)
 assert.match(englishHome, /hreflang="zh-CN" href="https:\/\/mongorolls\.cn\/"/)
 assert.match(chinesePost, /hreflang="en" href="https:\/\/mongorolls\.cn\/en\/blog\/26-08-21-ai-text-watermarking\/"/)
@@ -213,7 +189,5 @@ for (const [feed, locale, homePath] of [
 }
 
 const autoImages = files.filter(file => path.dirname(file) === path.join(distDirectory, 'link-previews') && file.endsWith('.webp'))
-if (thumbnailExample)
-  console.log(`Compact citation example: ${thumbnailExample}`)
 console.log(`Automatic link preview images: ${autoImages.length}`)
 console.log(`Smoke check passed: ${htmlFiles.length} HTML files, ${(totalSize / 1024 / 1024).toFixed(2)} MB`)

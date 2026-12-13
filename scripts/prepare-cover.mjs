@@ -5,53 +5,17 @@
  * 默认输出到 public/blog/{content-id}/cover.webp（供 pnpm oss:sync 上传到 blog/{content-id}/cover.webp）。
  * 使用 --site-og 时输出到 public/cover-images/og-default.webp。
  */
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
 import sharp from 'sharp'
+import { COVER_HEIGHT, COVER_WIDTH, MAX_COVER_BYTES } from '../src/config/image-assets.mjs'
+import { writeFileAtomic } from '../src/utils/write-file-atomic.mjs'
 
-const TARGET_WIDTH = 1200
-const TARGET_HEIGHT = 630
-const MAX_BYTES = 150 * 1024
-const QUALITY_FALLBACKS = [84, 78, 72, 66, 60]
-
+const QUALITY_FALLBACKS = [84, 78, 72, 66, 60, 54, 48, 40]
 const rootDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-
-function parseArgs(argv) {
-  const positionals = []
-  let name = 'cover.webp'
-  let quality = 84
-  let siteOg = false
-
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i]
-    if (arg === '--site-og') {
-      siteOg = true
-    }
-    else if (arg === '--name') {
-      name = argv[++i] || name
-    }
-    else if (arg === '--quality') {
-      quality = Number.parseInt(argv[++i] || '84', 10)
-    }
-    else if (arg === '-h' || arg === '--help') {
-      printUsage()
-      process.exit(0)
-    }
-    else {
-      positionals.push(arg)
-    }
-  }
-
-  return {
-    input: positionals[0],
-    contentId: positionals[1],
-    name,
-    quality: Number.isFinite(quality) ? Math.min(95, Math.max(40, quality)) : 84,
-    siteOg,
-  }
-}
 
 function printUsage() {
   console.log(`用法：
@@ -63,37 +27,56 @@ function printUsage() {
   pnpm cover:prepare ~/Downloads/og.png --site-og`)
 }
 
+function isCoverPathSegment(value) {
+  return value && value === value.trim() && value !== '.' && value !== '..' && !/[\\/%?#]/.test(value)
+}
+
 async function encodeWebpUnderBudget(inputPath, startQuality) {
   const candidates = [startQuality, ...QUALITY_FALLBACKS.filter(q => q < startQuality)]
-  let lastResult = null
+  // 裁切与色彩转换只做一次，之后仅重试 WebP 编码质量。
+  const { data, info } = await sharp(inputPath)
+    .rotate()
+    .resize(COVER_WIDTH, COVER_HEIGHT, { fit: 'cover', position: 'centre' })
+    .toColorspace('srgb')
+    .raw()
+    .toBuffer({ resolveWithObject: true })
 
-  for (const q of candidates) {
-    const buffer = await sharp(inputPath)
-      .rotate()
-      .resize(TARGET_WIDTH, TARGET_HEIGHT, {
-        fit: 'cover',
-        position: 'centre',
-      })
-      .toColorspace('srgb')
-      .webp({ quality: q, effort: 6 })
-      .toBuffer()
-
-    lastResult = { buffer, quality: q }
-    if (buffer.length <= MAX_BYTES)
-      return lastResult
+  const { width, height, channels } = info
+  for (const quality of candidates) {
+    const buffer = await sharp(data, { raw: { width, height, channels } }).webp({ quality, effort: 6 }).toBuffer()
+    if (buffer.length <= MAX_COVER_BYTES)
+      return { buffer, quality }
   }
-
-  return lastResult
+  throw new Error(`封面压缩后仍超过 ${MAX_COVER_BYTES / 1024} KB，请调整原图细节后重试`)
 }
 
 async function main() {
-  const { input, contentId, name, quality, siteOg } = parseArgs(process.argv.slice(2))
-
-  if (!input || (!siteOg && !contentId)) {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      'site-og': { type: 'boolean' },
+      'name': { type: 'string', default: 'cover.webp' },
+      'quality': { type: 'string', default: '84' },
+      'help': { type: 'boolean', short: 'h' },
+    },
+  })
+  if (values.help)
+    return printUsage()
+  const [input, contentId] = positionals
+  const { 'site-og': siteOg, name } = values
+  if (!input || (!siteOg && !contentId) || positionals.length > 2) {
     printUsage()
     process.exitCode = 1
     return
   }
+  if (!siteOg && !isCoverPathSegment(contentId))
+    throw new Error('content-id 需要是单个目录名，且不含 URL 保留字符 %、?、#')
+  if (!siteOg && (!isCoverPathSegment(name) || /\s/.test(name) || name.startsWith('.') || !name.toLowerCase().endsWith('.webp')))
+    throw new Error('--name 需要不含空白、目录和 %、?、# 的 WebP 文件名，例如 cover-v2.webp')
+  const requestedQuality = Number(values.quality)
+  if (!values.quality.trim() || !Number.isInteger(requestedQuality))
+    throw new Error('--quality 需要整数')
+  const quality = Math.min(95, Math.max(40, requestedQuality))
 
   const resolvedInput = path.resolve(input)
   const outputPath = siteOg
@@ -101,20 +84,17 @@ async function main() {
     : path.join(rootDirectory, 'public/blog', contentId, name)
 
   const result = await encodeWebpUnderBudget(resolvedInput, quality)
-  if (!result)
-    throw new Error('图片编码失败')
 
   await mkdir(path.dirname(outputPath), { recursive: true })
-  await writeFile(outputPath, result.buffer)
+  await writeFileAtomic(outputPath, result.buffer)
 
   const kb = (result.buffer.length / 1024).toFixed(1)
   const relOut = path.relative(rootDirectory, outputPath)
-  const status = result.buffer.length <= MAX_BYTES ? 'OK' : 'WARN(>150KB)'
-  console.log(`[${status}] ${relOut} (${TARGET_WIDTH}x${TARGET_HEIGHT}, q=${result.quality}, ${kb} KB)`)
+  console.log(`[OK] ${relOut} (${COVER_WIDTH}x${COVER_HEIGHT}, q=${result.quality}, ${kb} KB)`)
 
   if (!siteOg) {
     console.log(`  OSS key : blog/${contentId}/${name}`)
-    console.log(`  frontmatter seo.image.src: '${contentId}/${name}'`)
+    console.log(`  frontmatter seo.image.src: ${JSON.stringify(`${contentId}/${name}`)}`)
   }
   else {
     console.log('  OSS key : blog/cover-images/og-default.webp')

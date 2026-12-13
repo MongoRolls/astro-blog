@@ -13,15 +13,6 @@ export interface Link {
   href: string
 }
 
-export interface Friend {
-  avatar: string
-  name: string
-  description: string
-  tags: string[]
-  link?: string
-  github?: string
-}
-
 export interface SiteConfig {
   logo?: Image
   title: string
@@ -32,7 +23,6 @@ export interface SiteConfig {
   headerNavLinks?: Link[]
   socialLinks?: Link[]
   postsPerPage?: number
-  friends: Friend[]
   author?: string
   language?: string
   locale?: string
@@ -68,29 +58,6 @@ const siteConfig: SiteConfig = {
     },
   ],
   postsPerPage: 6,
-  friends: [
-    {
-      avatar: '/friends/hongshen.png',
-      name: '红神',
-      description: '莞青CTO',
-      tags: ['快手', '小黑盒', '后端'],
-      github: 'https://github.com/interca/',
-    },
-    {
-      avatar: '/friends/bantang.png',
-      name: '半糖',
-      description: '开源大佬',
-      tags: ['小米', '百度', '后端'],
-      github: 'https://github.com/BanTanger',
-    },
-    {
-      avatar: '/friends/jinyu.png',
-      name: '金鱼',
-      description: 'ab实验室，ak实验室',
-      tags: ['字节', '小鹅通', '后端'],
-      github: 'https://github.com/dbinggo',
-    },
-  ] as Friend[],
 }
 
 const localizedMetadata = {

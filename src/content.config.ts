@@ -3,6 +3,11 @@ import { glob } from 'astro/loaders'
 import { z } from 'astro/zod'
 import { defineCollection } from 'astro:content'
 
+// slug 与 route 属于公开 URL；文件路径用作集合 ID，避免中英同名条目互相覆盖。
+function markdownFiles(base: string) {
+  return glob({ base, pattern: '**/*.{md,mdx}', generateId: ({ entry }) => entry })
+}
+
 const localeSchema = z.enum(['zh-CN', 'en'])
 
 const seoImageCreditSchema = z.object({
@@ -25,7 +30,7 @@ const seoSchema = z.object({
 
 // 博客 Collection
 const blog = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/blog' }),
+  loader: markdownFiles('./src/content/blog'),
   schema: z.object({
     title: z.string(),
     excerpt: z.string().optional(),
@@ -52,7 +57,7 @@ const blog = defineCollection({
 })
 
 const pages = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/pages' }),
+  loader: markdownFiles('./src/content/pages'),
   schema: z.object({
     title: z.string(),
     draft: z.boolean().default(false),

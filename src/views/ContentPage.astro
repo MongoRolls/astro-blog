@@ -7,7 +7,7 @@ import DevSourceEditor from '../components/DevSourceEditor.astro'
 import { defaultLocale } from '../i18n/config'
 import { useTranslations } from '../i18n/ui'
 import BaseLayout from '../layouts/BaseLayout.astro'
-import { getPageUrl } from '../utils/data-utils'
+import { getPageUrl } from '../publishing/urls'
 
 type Props = { page: CollectionEntry<'pages'>, translation: CollectionEntry<'pages'> | null, locale?: Locale }
 

@@ -1,12 +1,12 @@
 import process from 'node:process'
 import { unified } from '@astrojs/markdown-remark'
 import mdx from '@astrojs/mdx'
-import sitemap from '@astrojs/sitemap'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'astro/config'
 // 实现https://github.com/orgs/community/discussions/16925
 import { remarkAlert } from 'remark-github-blockquote-alert'
 import { visualizer } from 'rollup-plugin-visualizer'
+import { contentSitemap } from './scripts/content-sitemap.mjs'
 import { devEditorPlugin } from './scripts/dev-editor-plugin.mjs'
 import { pagefindDevPlugin } from './scripts/pagefind-dev-plugin.mjs'
 import siteConfig from './src/data/site-config'
@@ -28,15 +28,9 @@ const redirects = {
   '/en/blog/25-04-07-ssr': '/en/blog/rendering-modes',
 }
 
-function normalizePathname(url) {
-  const { pathname } = new URL(url)
-  return decodeURIComponent(pathname.replace(/\/+$/, '') || '/')
-}
-
-const redirectPaths = new Set(Object.keys(redirects))
-
 export default defineConfig({
   site: siteConfig.website,
+  prerenderConflictBehavior: 'error',
   i18n: {
     locales: ['zh-CN', 'en'],
     defaultLocale: 'zh-CN',
@@ -55,36 +49,13 @@ export default defineConfig({
   },
   integrations: [
     mdx(),
-    sitemap({
-      i18n: {
-        defaultLocale: 'zh-CN',
-        locales: {
-          'zh-CN': 'zh-CN',
-          'en': 'en',
-        },
-      },
-      filter: (page) => {
-        const pathname = normalizePathname(page)
-        if (redirectPaths.has(pathname))
-          return false
-        if (pathname.endsWith('/search-index.json') || pathname === '/search-index.json')
-          return false
-        return true
-      },
-      serialize(item) {
-        const pathname = normalizePathname(item.url)
-        const routePathname = pathname.replace(/^\/en(?=\/|$)/, '') || '/'
-        if (routePathname === '/')
-          return { ...item, changefreq: 'weekly', priority: 1 }
-        if (routePathname === '/blog' || routePathname === '/post' || routePathname === '/media' || routePathname === '/about')
-          return { ...item, changefreq: 'weekly', priority: 0.8 }
-        if (routePathname.startsWith('/blog/'))
-          return { ...item, changefreq: 'monthly', priority: 0.7 }
-        return { ...item, changefreq: 'monthly', priority: 0.5 }
-      },
-    }),
+    contentSitemap(),
   ],
   vite: {
+    build: {
+      // 多页复用的脚本和样式交给浏览器缓存，仅将很小的资源内联。
+      assetsInlineLimit: 512,
+    },
     esbuild: {
       target: 'esnext',
     },

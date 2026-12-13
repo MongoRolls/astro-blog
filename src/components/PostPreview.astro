@@ -4,7 +4,8 @@ import type { Locale } from '../i18n/config'
 import { COVER_HEIGHT, COVER_WIDTH, getPostCoverImage } from '../config/image'
 import { defaultLocale } from '../i18n/config'
 import { useTranslations } from '../i18n/ui'
-import { getPostUrl } from '../utils/data-utils'
+import { getPostExcerpt } from '../publishing/metadata'
+import { getPostUrl } from '../publishing/urls'
 import { getReadingStats, stripInlineMarkdown } from '../utils/reading-stats'
 import FormattedDate from './FormattedDate.astro'
 
@@ -51,12 +52,12 @@ function formatWordCount(words: number) {
 
 const { post, class: className, headingLevel = 'h2', locale = defaultLocale } = Astro.props
 const t = useTranslations(locale)
-const { title, publishDate, excerpt, description, tags = [] } = post.data
+const { title, publishDate, tags = [] } = post.data
 const TitleTag = headingLevel
 const postUrl = getPostUrl(post)
 const coverImage = getPostCoverImage(post.data, title)
 const uniqueTags = [...new Set(tags.map(tag => tag.trim()).filter(Boolean))]
-const summary = excerpt?.trim() || description?.trim() || extractFirstParagraph(post.body)
+const summary = getPostExcerpt(post.data) || extractFirstParagraph(post.body)
 const readingStats = getReadingStats(post.body)
 const minutesRead = readingStats.minutesRead
 const formattedWords = formatWordCount(readingStats.words)

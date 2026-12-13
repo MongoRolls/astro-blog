@@ -2,6 +2,30 @@
 @plugin "@tailwindcss/typography";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@font-face {
+  font-family: "Fira Code";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/fira-code/files/fira-code-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Fira Code";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("@fontsource/fira-code/files/fira-code-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Fira Code";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("@fontsource/fira-code/files/fira-code-latin-600-normal.woff2") format("woff2");
+}
+
 @theme {
   --font-sans: "Inter Variable", "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-serif: "Newsreader Variable", "Newsreader", "Source Han Serif SC", "Noto Serif SC", Georgia, ui-serif, Cambria, "Times New Roman", Times, serif;
@@ -468,6 +492,8 @@ main :where(h2[id], h3[id], [data-article-fragment-anchor][id]) {
   height: 1rem;
   max-width: 1rem;
   margin: 0;
+  margin-inline-end: 0.25em;
+  vertical-align: -0.14em;
   padding: 0;
   border-radius: 0.15rem;
 }

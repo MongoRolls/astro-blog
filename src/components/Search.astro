@@ -9,16 +9,16 @@ const { locale = defaultLocale } = Astro.props
 const t = useTranslations(locale)
 ---
 
-<IconButton type="button" class="nav-action" id="search-icon" aria-label={t.search.button} title={t.search.button}>
+<IconButton type="button" class="nav-action" id="search-icon" aria-haspopup="dialog" aria-controls="search-box" aria-label={t.search.button} title={t.search.button}>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     <circle cx="10.75" cy="10.75" r="7.25"></circle>
     <path d="m16 16 4.5 4.5"></path>
   </svg>
 </IconButton>
 
-<div
-  class="hidden"
+<dialog
   id="search-box"
+  aria-label={t.search.dialog}
   data-locale={locale}
   data-load-more-message={t.search.loadMore}
   data-index-url={localizedPath(locale, '/search-index.json')}
@@ -29,16 +29,8 @@ const t = useTranslations(locale)
   data-result-template={t.search.resultCount(123).replace('123', '{count}')}
 >
   <div
-    id="search-backdrop"
-    class="fixed z-[1000] left-0 top-0 backdrop-blur-xl h-screen w-screen overflow-hidden flex justify-center items-start bg-zinc-900/30 dark:bg-zinc-600/30"
-  >
-  </div>
-  <div
-    class="fixed left-1/2 top-20 sm:top-32 -translate-x-1/2 z-[1001] w-[calc(100%-2rem)] max-w-[560px] bg-white/95 dark:bg-zinc-800/95 rounded-xl overflow-hidden shadow-xl dark:shadow-2xl backdrop-blur-md transform transition-all duration-300 opacity-0 scale-95 border border-blue-500/30"
+    class="bg-white/95 dark:bg-zinc-800/95 rounded-xl overflow-hidden shadow-xl dark:shadow-2xl backdrop-blur-md border border-blue-500/30"
     id="search-container"
-    role="dialog"
-    aria-modal="true"
-    aria-label={t.search.dialog}
   >
     <div class="p-4 relative">
       <input
@@ -75,10 +67,30 @@ const t = useTranslations(locale)
       </div>
     </div>
   </div>
-</div>
+</dialog>
 
 <style>
-  :global(.dark) #search-backdrop { background: rgb(var(--color-bg-main) / 0.55); }
+  #search-box {
+    --search-top: min(5rem, 10dvh);
+    position: fixed;
+    inset: var(--search-top) 0 auto;
+    margin: 0 auto;
+    width: min(35rem, calc(100% - 2rem));
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: transparent;
+    color: inherit;
+  }
+
+  #search-box::backdrop {
+    background: rgb(24 24 27 / 0.3);
+    backdrop-filter: blur(24px);
+  }
+  :global(.dark) #search-box::backdrop { background: rgb(var(--color-bg-main) / 0.55); }
+  :global(html:has(#search-box[open])) { overflow: hidden; }
   :global(.dark) #search-container { background: rgb(var(--color-bg-card) / 0.96); border-color: rgb(var(--color-border-card)); }
   :global(.dark) #search-input { background: rgb(var(--color-bg-main)); color: rgb(var(--color-text-main)); border-color: rgb(var(--color-primary) / 0.65); }
   :global(.dark) #search-input::placeholder { color: rgb(var(--color-text-muted)); }
@@ -87,8 +99,6 @@ const t = useTranslations(locale)
   :global(.dark .search-result mark) { background: rgb(var(--color-primary) / 0.18); color: rgb(var(--color-brand)); }
 
   #search-container {
-    --search-top: min(5rem, 10dvh);
-    top: var(--search-top);
     max-height: calc(100dvh - var(--search-top) - 1rem);
     display: flex;
     flex-direction: column;
@@ -104,9 +114,24 @@ const t = useTranslations(locale)
   }
 
   @media (min-width: 640px) {
-    #search-container {
+    #search-box {
       --search-top: min(8rem, 10dvh);
     }
+  }
+
+  @media (scripting: none) {
+    :global([data-open-search]) { display: none; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #search-box[open] #search-container {
+      animation: search-appear 160ms ease-out;
+    }
+  }
+
+  @keyframes search-appear {
+    from { opacity: 0; transform: scale(0.98); }
+    to { opacity: 1; transform: scale(1); }
   }
 
   /* 搜索结果卡片动画 */

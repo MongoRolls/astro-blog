@@ -2,13 +2,13 @@
  * 可选：将指定页面的分享图固定在仓库中，优先于自动生成的缩略图。
  * pnpm link:image https://github.com/openai/codex https://www.typeless.com/
  */
-import { randomUUID } from 'node:crypto'
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { fetchLinkImage } from '../src/utils/fetch-link-image.mjs'
 import { linkImageFilename } from '../src/utils/link-image-filename.mjs'
+import { writeFileAtomic } from '../src/utils/write-file-atomic.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const imageDir = path.join(root, 'src/assets/link-previews')
@@ -26,14 +26,7 @@ for (const href of urls) {
     if (!thumbnail)
       throw new Error('页面没有可用的分享图')
     const destination = path.join(imageDir, linkImageFilename(url))
-    const temporary = `${destination}.${randomUUID()}.tmp`
-    try {
-      await writeFile(temporary, thumbnail)
-      await rename(temporary, destination)
-    }
-    finally {
-      await rm(temporary, { force: true })
-    }
+    await writeFileAtomic(destination, thumbnail)
     console.log(`${url.href} → ${path.relative(root, destination)}`)
   }
   catch (error) {

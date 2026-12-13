@@ -12,10 +12,13 @@ import { COVER_HEIGHT, COVER_WIDTH, getPostCoverImage, getPostOgImage } from '..
 import { defaultLocale } from '../i18n/config'
 import { useTranslations } from '../i18n/ui'
 import BaseLayout from '../layouts/BaseLayout.astro'
-import { getPostTagBadges, getPostUrl } from '../utils/data-utils'
+import { getPostMetaDescription } from '../publishing/metadata'
+import { getPostTagBadges } from '../publishing/tags'
+import { getPostUrl } from '../publishing/urls'
 
 type Props = {
   post: CollectionEntry<'blog'>
+  postsByPath: ReadonlyMap<string, CollectionEntry<'blog'>>
   translation: CollectionEntry<'blog'> | null
   prevPost: CollectionEntry<'blog'> | null
   nextPost: CollectionEntry<'blog'> | null
@@ -27,6 +30,7 @@ type Props = {
 // const { href } = Astro.url
 const {
   post,
+  postsByPath,
   translation,
   prevPost,
   nextPost,
@@ -40,8 +44,8 @@ const alternateUrls = {
     [locale]: getPostUrl(post),
     ...(translation ? { [translation.data.lang]: getPostUrl(translation) } : {}),
 }
-const { title, publishDate, updatedDate, excerpt, description, tags = [], keywords = [], seo, author } = post.data
-const summary = seo?.description ?? excerpt ?? description
+const { title, publishDate, updatedDate, tags = [], keywords = [], seo, author } = post.data
+const summary = getPostMetaDescription(post.data)
 const coverImage = getPostCoverImage(post.data, t.post.coverAlt(title))
 const ogImage = getPostOgImage(post.data, title)
 const { Content, headings, remarkPluginFrontmatter } = await render(post)
@@ -98,7 +102,7 @@ const { minutesRead } = remarkPluginFrontmatter;
                 <hr class="my-4 border-0 border-t border-card/80" />
             </header>
 
-            <ArticleLinkPreview hrefs={remarkPluginFrontmatter.articleLinkHrefs ?? []} configured={post.data.linkPreviews}>
+            <ArticleLinkPreview hrefs={remarkPluginFrontmatter.articleLinkHrefs ?? []} configured={post.data.linkPreviews} postsByPath={postsByPath}>
                 <Content components={{ Link }} />
             </ArticleLinkPreview>
 
@@ -124,6 +128,7 @@ const { minutesRead } = remarkPluginFrontmatter;
                 >
                     {t.post.share}
                 </Button>
+                <span class="sr-only" data-share-status role="status"></span>
             </div>
         </article>
     </div>
@@ -183,7 +188,7 @@ const { minutesRead } = remarkPluginFrontmatter;
                               class="post-pager-random"
                               href={fallbackRandomUrl}
                               data-random-post
-                              data-random-urls={JSON.stringify(randomPostUrls)}
+                              data-random-urls={randomPostUrls.join('\n')}
                             >
                                 {t.post.randomPost}
                             </a>
@@ -489,66 +494,18 @@ const { minutesRead } = remarkPluginFrontmatter;
 
 
 <script>
-  let disposePostFooter = () => {}
+  import { bindCopyButton } from '../scripts/clipboard'
+  import '../scripts/random-post'
 
+  let events: AbortController | undefined
   document.addEventListener('astro:page-load', () => {
-    disposePostFooter()
-    const controller = new AbortController()
-    let resetTimer: number | undefined
-    const copyUrlButton = document.querySelector('.copy-url-button') as HTMLButtonElement | null
-    copyUrlButton?.addEventListener('click', async () => {
-      await copyUrl(copyUrlButton)
-    }, { signal: controller.signal })
-
-    const randomLink = document.querySelector<HTMLAnchorElement>('.post-pager [data-random-post]')
-    if (randomLink) {
-      let pool: string[] = []
-      try {
-        const parsed = JSON.parse(randomLink.dataset.randomUrls ?? '[]')
-        if (Array.isArray(parsed))
-          pool = parsed.filter((item): item is string => typeof item === 'string' && item.length > 0)
-      }
-      catch {
-        pool = []
-      }
-
-      const pickRandomHref = () => {
-        if (pool.length === 0)
-          return
-        const currentPath = window.location.pathname
-        const candidates = pool.filter(url => url !== currentPath)
-        const list = candidates.length > 0 ? candidates : pool
-        const nextUrl = list[Math.floor(Math.random() * list.length)]
-        if (nextUrl)
-          randomLink.href = nextUrl
-      }
-
-      pickRandomHref()
-      randomLink.addEventListener('click', pickRandomHref, { signal: controller.signal })
-    }
-
-    async function copyUrl(button: HTMLButtonElement) {
-      const url = button.getAttribute('data-url') || ''
-      const label = button.dataset.labelDefault ?? button.textContent
-      try {
-        await navigator.clipboard.writeText(url)
-        button.textContent = button.dataset.labelSuccess ?? 'Copied'
-      }
-      catch {
-        button.textContent = button.dataset.labelFailed ?? 'Copy failed'
-      }
-
-      resetTimer = window.setTimeout(() => {
-        button.textContent = label
-      }, 2500)
-    }
-
-    disposePostFooter = () => {
-      controller.abort()
-      if (resetTimer)
-        window.clearTimeout(resetTimer)
+    events?.abort()
+    const button = document.querySelector<HTMLButtonElement>('.copy-url-button')
+    const status = document.querySelector<HTMLElement>('[data-share-status]')
+    if (button?.dataset.url && status) {
+      events = new AbortController()
+      bindCopyButton(button, button.dataset.url, events.signal, status)
     }
   })
-
-  document.addEventListener('astro:before-swap', () => disposePostFooter())
+  document.addEventListener('astro:before-swap', () => events?.abort())
 </script>

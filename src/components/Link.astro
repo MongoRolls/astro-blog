@@ -15,7 +15,7 @@ const url = normalizedHref && URL.canParse(normalizedHref, base) ? new URL(norma
 const safe = url && !['javascript:', 'data:', 'vbscript:'].includes(url.protocol)
 const externalWeb = url && /^https?:$/.test(url.protocol) && url.origin !== base.origin
 const openInNewTab = external && (isExternalLink(normalizedHref) || externalWeb)
-const [faviconHref, ...fallbacks] = showIcon && externalWeb ? getFaviconCandidates(url.href) : []
+const [faviconHref] = showIcon && externalWeb ? getFaviconCandidates(url.href) : []
 ---
 
 {safe
@@ -36,17 +36,39 @@ const [faviconHref, ...fallbacks] = showIcon && externalWeb ? getFaviconCandidat
           decoding="async"
           referrerpolicy="no-referrer"
           aria-hidden="true"
-          data-fallbacks={fallbacks.join('|')}
-          onerror="const next=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(next.length){this.src=next.shift();this.dataset.fallbacks=next.join('|')}else{this.remove()}"
         />
       )}<slot>{href}</slot>
     </a>
   )
   : <span><slot>{href}</slot></span>}
 
-<style>
-  .link__icon {
-    margin-inline-end: 0.25em !important;
-    vertical-align: -0.14em;
+<script>
+  import { getFaviconCandidates } from '../utils/link-metadata'
+
+  function retryIcon(image: HTMLImageElement) {
+    if (!image.complete || image.naturalWidth)
+      return
+    const link = image.closest<HTMLAnchorElement>('a.link')
+    if (!link)
+      return
+    const sources = getFaviconCandidates(link.href)
+    const current = sources.indexOf(image.src)
+    if (current >= 0 && current + 1 < sources.length)
+      image.src = sources[current + 1]
+    else
+      image.remove()
   }
-</style>
+
+  // 图片的 error 不冒泡；捕获监听也适用于 Astro 换页后的新图标。
+  document.addEventListener('error', ({ target }) => {
+    if (target instanceof HTMLImageElement && target.matches('.link__icon'))
+      retryIcon(target)
+  }, true)
+
+  // 模块执行前失败的首屏图片可能已发出过 error。
+  function retryFailedIcons() {
+    document.querySelectorAll<HTMLImageElement>('img.link__icon').forEach(retryIcon)
+  }
+  retryFailedIcons()
+  document.addEventListener('astro:page-load', retryFailedIcons)
+</script>

@@ -19,7 +19,8 @@ tmp.mdx
 
 # environment variables
 .env
-.env.production
+.env.*
+!.env.example
 
 # article images live on OSS; local copies are staging only
 public/blog/

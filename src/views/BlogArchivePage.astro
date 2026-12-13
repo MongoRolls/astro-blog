@@ -3,7 +3,7 @@ import type { Locale } from '../i18n/config'
 import PostPreview from '../components/PostPreview.astro'
 import { defaultLocale } from '../i18n/config'
 import BaseLayout from '../layouts/BaseLayout.astro'
-import { getPublishedBlogPosts } from '../utils/data-utils'
+import { getPublishedBlogPosts } from '../publishing/queries'
 
 type Props = { locale?: Locale }
 

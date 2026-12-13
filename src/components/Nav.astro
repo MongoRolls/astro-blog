@@ -15,6 +15,7 @@ const t = useTranslations(locale)
 const navLinks = getSiteConfig(locale).headerNavLinks || [];
 ---
 
+<div class="nav-viewport print:hidden">
 <nav data-pagefind-ignore class="nav" aria-label={t.nav.navigation}>
     {
             navLinks.length > 0 && (
@@ -22,7 +23,7 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
                 <div class="flex items-center justify-between w-full">
                     <div class="flex items-center">
                         <button
-                          class="menu-toggle w-11 h-11 flex items-center justify-center relative z-30 md:hidden mr-3 rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                          class="menu-toggle items-center justify-center relative z-30 rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                           type="button"
                           aria-label={t.nav.openMenu}
                           aria-expanded="false"
@@ -34,8 +35,8 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
                         </button>
 
                         <ul id="menu-items" class="menu flex items-center gap-1">
-                            <li class="flex items-center"><a href={localizedPath(locale, '/')} aria-label={t.nav.home}>
-                            {/* 红色 bb3a46 */}
+                            <li class="home-item flex items-center"><a class="home-link font-serif" href={localizedPath(locale, '/')} aria-label={t.nav.home}>
+                            <span class="home-label">{t.nav.home}</span>
                             <AnimatedSignature
                               width="105px"
                               height="45px"
@@ -71,12 +72,22 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
         )
     }
 </nav>
+</div>
 
 <style>
     @reference "../styles/global.css";
 
-    @media (max-width: 767px) {
-        /* 移动端菜单 */
+    .menu-toggle, .home-label { display: none; }
+    .home-item { margin-inline: 0.5rem; }
+    .home-link :global(.signature-container) { display: inline-block; }
+
+    @container (width < 48rem) {
+        .menu-toggle { display: flex; width: 44px; height: 44px; }
+        .home-item { margin-inline: 0; }
+        .home-label { display: inline; }
+        .home-link :global(.signature-container) { display: none; }
+
+        /* 容器查询随放大字号一起切换。 */
         .menu {
             @apply flex-col items-stretch gap-1 absolute top-full left-1/2 mt-3 px-2 py-2 bg-main border border-main/10 invisible opacity-0 rounded-xl;
             width: min(20rem, calc(100vw - 2rem));
@@ -91,15 +102,15 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
                 transform 0.18s ease,
                 visibility 0s linear 0.18s;
         }
-        .menu > li:first-child {
-            display: none;
-        }
         .menu .nav-item {
             width: 100%;
             padding: 0;
         }
-        .menu :global(.nav-link) {
-            display: block;
+        .menu .nav-item :global(.nav-link),
+        .menu .home-link {
+            display: flex;
+            align-items: center;
+            min-height: 44px;
             width: 100%;
             padding: 0.55rem 0.75rem;
             border-radius: 0.375rem;
@@ -155,16 +166,22 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
         }
     }
 
-    .nav {
+    .nav-viewport {
         position: fixed;
-        top: calc(1rem + env(safe-area-inset-top, 0px));
-        left: 0;
-        right: 0;
+        inset: calc(1rem + env(safe-area-inset-top, 0px)) 0 auto;
+        z-index: 9999;
+        container-type: inline-size;
+        pointer-events: none;
+    }
+
+    .nav {
+        position: relative;
+        isolation: isolate;
         width: fit-content;
         max-width: calc(100% - 2.5rem);
         margin-inline: auto;
-        z-index: 9999;
         border-radius: 999px;
+        pointer-events: auto;
     }
 
     /* Keep the glass on a separate layer so the search dialog stays viewport-fixed. */
@@ -195,10 +212,6 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
         padding: 0.375rem 0.625rem;
     }
 
-    .menu > li:first-child {
-        margin-inline: 0.5rem 0.5rem;
-    }
-
     .menu :global(.nav-link) {
         display: block;
         padding: 0.375rem 0.65rem;
@@ -226,9 +239,8 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
         border-left: 1px solid rgb(var(--color-text-main) / 0.12);
     }
 
-    @media (max-width: 767px) {
+    @container (width < 48rem) {
         .nav-inner { padding: 0.375rem; }
-        .menu-toggle { margin-right: 0; }
         .nav-actions { margin-left: 0.375rem; padding-left: 0.375rem; }
         .menu { max-height: calc(100dvh - 7rem); overflow-y: auto; }
     }
@@ -272,10 +284,38 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
         height: 20px;
     }
 
-    @media (max-width: 767px) {
+    @container (width < 48rem) {
         .nav-actions :global(.nav-action) {
             width: 44px;
             height: 44px;
+        }
+    }
+    @media (scripting: none) {
+        .nav-viewport { position: static; margin-bottom: 1.5rem; }
+        :global(body > div:has(> .nav-viewport)) { padding-top: 1rem; }
+        .nav::before { content: none; }
+        .nav-inner > div { justify-content: center; flex-wrap: wrap; }
+        .menu-toggle, .nav-actions :global(button.nav-action) { display: none; }
+        .nav-actions { margin: 0; padding: 0; border: 0; }
+
+        @container (width < 48rem) {
+            .menu {
+                position: static;
+                flex-flow: row wrap;
+                justify-content: center;
+                width: auto;
+                max-height: none;
+                margin: 0;
+                padding: 0;
+                border: 0;
+                background: transparent;
+                box-shadow: none;
+                visibility: visible;
+                opacity: 1;
+                transform: none;
+                translate: none;
+            }
+            .menu .nav-item { width: auto; }
         }
     }
 </style>

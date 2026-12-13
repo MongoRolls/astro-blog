@@ -1,4 +1,4 @@
-import { buildSearchIndex } from '../../utils/search-index'
+import { buildSearchIndex } from '../../publishing/search-index'
 
 export async function GET() {
   const index = await buildSearchIndex('en')

@@ -1,12 +1,10 @@
 ---
 import type { Locale } from '../i18n/config'
+import { COVER_HEIGHT, COVER_WIDTH } from '../config/image'
 import { getSiteConfig } from '../data/site-config'
 import { defaultLocale, localeInfo, localizedPath } from '../i18n/config'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/newsreader'
-import '@fontsource/fira-code/latin-400.css'
-import '@fontsource/fira-code/latin-500.css'
-import '@fontsource/fira-code/latin-600.css'
 import 'remark-github-blockquote-alert/alert.css'
 import '../styles/global.css'
 
@@ -156,8 +154,8 @@ function toJsonLd(data: unknown) {
   <meta property="og:locale:alternate" content={localeInfo[alternateLocale].ogLocale} />
 ))}
 {resolvedImage?.src && <meta property="og:image" content={resolvedImage.src} />}
-{resolvedImage?.src && <meta property="og:image:width" content="1200" />}
-{resolvedImage?.src && <meta property="og:image:height" content="630" />}
+{resolvedImage?.src && <meta property="og:image:width" content={String(COVER_WIDTH)} />}
+{resolvedImage?.src && <meta property="og:image:height" content={String(COVER_HEIGHT)} />}
 {resolvedImage?.alt && <meta property="og:image:alt" content={resolvedImage.alt} />}
 {pageType === 'article' && author && <meta property="article:author" content={author} />}
 {pageType === 'article' && publishDate && <meta property="article:published_time" content={publishDate.toISOString()} />}

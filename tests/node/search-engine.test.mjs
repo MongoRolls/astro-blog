@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
-// eslint-disable-next-line test/no-import-node-test -- 复用仓库现有的 Node 内置测试运行器。
 import { test } from 'node:test'
-import { loadSearchEngine, searchFirstPage } from '../src/scripts/search-engine.ts'
+import { loadSearchEngine, searchFirstPage } from '../../src/scripts/search-engine.ts'
 
 test('降级搜索优先匹配标题，并保留组内顺序', async () => {
   const items = [
