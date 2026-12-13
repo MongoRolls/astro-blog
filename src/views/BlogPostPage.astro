@@ -199,7 +199,7 @@ const { minutesRead } = remarkPluginFrontmatter;
         )
     }
 
-    <div data-pagefind-ignore><MyComment locale={locale} /></div>
+    <div data-pagefind-ignore>{post.data.commentKey && !post.data.draft && post.data.publishDate <= new Date() && <MyComment locale={locale} commentKey={post.data.commentKey} />}</div>
 </BaseLayout>
 
 <style>

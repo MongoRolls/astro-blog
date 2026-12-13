@@ -1,0 +1,294 @@
+interface Message {
+  id: string
+  body: string
+  parent: string | null
+  root: string
+  nick: string
+  created: number
+  owner: number
+}
+function mount(el: HTMLElement) {
+  const thread = el.dataset.thread!
+  const endpoint = `${el.dataset.api}/v1/threads/${thread}/comments`
+  const lifecycle = new AbortController()
+  const { signal } = lifecycle
+  const t = (zh: string, en: string) => (el.lang === 'en' ? en : zh)
+  const get = <E extends HTMLElement>(q: string) => el.querySelector<E>(q)!
+  const form = get<HTMLFormElement>('form')
+  const field = get<HTMLTextAreaElement>('textarea')
+  const nick = get<HTMLInputElement>('[name=nick]')
+  const send = get<HTMLButtonElement>('[type=submit]')
+  const banner = get('[data-target]')
+  const feedback = get('[data-feedback]')
+  const list = get('[data-list]')
+  const retry = get<HTMLButtonElement>('[data-loading] button')
+  const loading = get('[data-loading] span')
+  const count = get('[data-count]')
+  const hint = feedback.textContent
+  let parent: string | null = null
+  let token = ''
+  let pending = false
+  const draftKey = () => ['mc', thread, parent || 'main'].join('/')
+  function save(change = true) {
+    if (change)
+      token = ''
+    get('[data-length]').textContent = `${field.value.length} / 2000`
+    try {
+      if (field.value || nick.value)
+        sessionStorage.setItem(draftKey(), JSON.stringify({ body: field.value, nick: nick.value, token }))
+      else sessionStorage.removeItem(draftKey())
+    }
+    catch {}
+  }
+  function restore() {
+    nick.value = field.value = token = ''
+    try {
+      const data = JSON.parse(sessionStorage.getItem(draftKey()) || '{}')
+      field.value = data.body || ''
+      nick.value = data.nick || ''
+      token = data.token || ''
+    }
+    catch {}
+    save(false)
+  }
+  function select(comment?: Message) {
+    if (pending)
+      return
+    parent = comment?.id || null
+    banner.hidden = !comment
+    get('[data-target] span').textContent = comment
+      ? t('回复 ', 'Reply to ') + (comment.nick || t('匿名', 'Anonymous'))
+      : ''
+    feedback.textContent = hint
+    feedback.classList.remove('active')
+    restore()
+    field.focus({ preventScroll: true })
+    form.scrollIntoView({ block: 'center' })
+  }
+  restore()
+  const preview = el.dataset.readonly === 'true'
+  if (preview) {
+    form.hidden = true
+    feedback.textContent = t('当前为只读预览。', 'Read-only preview.')
+  }
+  send.disabled = preview
+  field.addEventListener(
+    'keydown',
+    (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault()
+        form.requestSubmit()
+      }
+    },
+    { signal },
+  )
+  form.addEventListener('input', () => save(), { signal })
+  get('[data-cancel]').addEventListener('click', () => select(), { signal })
+  function render(messages: Message[]) {
+    const byId = new Map(messages.map(m => [m.id, m]))
+    if (
+      messages.some(
+        m =>
+          !m
+          || typeof m.body !== 'string'
+          || typeof m.nick !== 'string'
+          || !/^[a-z0-9-]+$/i.test(m.id)
+          || !byId.has(m.root)
+          || (m.parent && !byId.has(m.parent)),
+      )
+    ) {
+      throw new Error('invalid snapshot')
+    }
+    const fragment = document.createDocumentFragment()
+    function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '') {
+      const node = document.createElement(tag)
+      node.textContent = text
+      return node
+    }
+    const groups = new Map<string, Message[]>()
+    for (const m of messages) {
+      if (!groups.has(m.root))
+        groups.set(m.root, [])
+      if (m.parent)
+        groups.get(m.root)!.push(m)
+    }
+    for (const root of messages.filter(m => !m.parent).reverse()) {
+      for (const m of [root, ...groups.get(root.id)!]) {
+        const article = element('article')
+        article.className = m.parent ? 'comment reply' : 'comment'
+        article.id = `comment-${m.id}`
+        const author = element('div')
+        author.className = 'byline'
+        author.append(element('strong', m.nick || t('匿名', 'Anonymous')))
+        if (m.owner === 1)
+          author.append(element('em', t('博主', 'Author')))
+        const date = new Date(m.created)
+        const time = element('time', date.toLocaleDateString(el.lang, { dateStyle: 'medium' }))
+        time.dateTime = date.toISOString()
+        const link = element('a')
+        link.href = `#${article.id}`
+        link.append(time)
+        link.title = t('评论链接', 'Permalink')
+        const reply = element('button', t('回复', 'Reply'))
+        reply.addEventListener('click', () => select(m), { signal })
+        author.append(link)
+        if (!preview)
+          author.append(reply)
+        const body = element('p')
+        if (m.parent) {
+          const ref = element('a', `@${byId.get(m.parent)?.nick || t('匿名', 'Anonymous')}`)
+          ref.href = `#comment-${m.parent}`
+          body.append(ref)
+        }
+        body.append(m.body)
+        article.append(author, body)
+        fragment.append(article)
+      }
+    }
+    list.replaceChildren(fragment)
+    count.textContent = String(messages.length)
+    loading.textContent = messages.length ? '' : t('还没有评论，来写第一条吧。', 'Be the first to comment.')
+    if (location.hash.startsWith('#comment-'))
+      document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  }
+  async function load() {
+    retry.hidden = true
+    loading.textContent = t('加载评论中…', 'Loading comments…')
+    try {
+      const response = await fetch(`${endpoint}.json`, {
+        cache: 'no-store',
+        signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
+      })
+      if (!response.ok)
+        throw new Error('Comment request failed')
+      const data = await response.json()
+      if (data.thread !== thread || !Array.isArray(data.comments))
+        throw new Error('Comment request failed')
+      if (!signal.aborted)
+        render(data.comments)
+    }
+    catch {
+      if (signal.aborted)
+        return
+      loading.textContent = t('暂时无法读取评论。', 'Comments unavailable.')
+      retry.hidden = false
+    }
+  }
+  retry.addEventListener('click', load, { signal })
+  form.addEventListener(
+    'submit',
+    async (event) => {
+      event.preventDefault()
+      if (pending)
+        return
+      if (!field.value.trim()) {
+        feedback.textContent = t('请先写点内容。', 'Please enter a comment.')
+        field.focus()
+        return
+      }
+      pending = send.disabled = field.readOnly = nick.readOnly = true
+      const done = send.textContent
+      send.textContent = t('提交中…', 'Sending…')
+      feedback.classList.add('active')
+      feedback.textContent = ''
+      try {
+        token ||= crypto.randomUUID()
+        save(false)
+        const payload = {
+          parent,
+          token,
+          body: field.value,
+          nick: nick.value,
+          company: get<HTMLInputElement>('[name=company]').value,
+        }
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+        })
+        if (signal.aborted)
+          return
+        if (res.status === 403) {
+          feedback.textContent = t('暂未开放留言，草稿已保留。', 'Comments are closed. Your draft is saved.')
+          return
+        }
+        if (res.status === 429) {
+          feedback.textContent = t('留言太频繁，请稍后重试。', 'Please wait before posting again.')
+          return
+        }
+        if (res.status === 409) {
+          feedback.textContent = t('可能已提交，请勿重复发送。', 'This may already be submitted.')
+          return
+        }
+        if (res.status === 400) {
+          feedback.textContent = t(
+            '请检查昵称、链接数量和回复对象。',
+            'Check the nickname, links and reply target.',
+          )
+          return
+        }
+        if (res.status !== 202 || (await res.json()).status !== 'received')
+          throw new Error('Comment request failed')
+        if (signal.aborted)
+          return
+        field.value = nick.value = ''
+        save()
+        banner.hidden = true
+        parent = null
+        restore()
+        feedback.textContent = t(
+          '已收到，审核通过后会显示在这里。',
+          'Received. Your comment is awaiting review.',
+        )
+      }
+      catch {
+        if (!signal.aborted) {
+          feedback.textContent = t(
+            '尚未确认送达，草稿已保留。请原样重试。',
+            'Delivery unconfirmed. Draft kept. Retry without editing.',
+          )
+        }
+      }
+      finally {
+        pending = send.disabled = field.readOnly = nick.readOnly = false
+        send.textContent = done
+      }
+    },
+    { signal },
+  )
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some(e => e.isIntersecting) || signal.aborted)
+        return
+      observer.disconnect()
+      void load()
+    },
+    { rootMargin: '400px 0px' },
+  )
+  if (location.hash.startsWith('#comment-'))
+    void load()
+  else observer.observe(el)
+  return () => {
+    observer.disconnect()
+    lifecycle.abort()
+  }
+}
+let mounted: HTMLElement | null = null
+let dispose: (() => void) | undefined
+function init() {
+  const el = document.querySelector<HTMLElement>('.mc[data-thread]')
+  if (el === mounted)
+    return
+  dispose?.()
+  mounted = el
+  dispose = el ? mount(el) : undefined
+}
+document.addEventListener('astro:page-load', init)
+document.addEventListener('astro:before-swap', () => {
+  dispose?.()
+  dispose = undefined
+  mounted = null
+})
+init()
+export {}

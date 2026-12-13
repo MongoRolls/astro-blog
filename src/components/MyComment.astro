@@ -1,135 +1,37 @@
 ---
-import type { Locale } from '../i18n/config'
-import { defaultLocale } from '../i18n/config'
-import { useTranslations } from '../i18n/ui'
+import '../styles/comments.css'
 
-type Props = { locale?: Locale }
-const { locale = defaultLocale } = Astro.props
-const t = useTranslations(locale)
+interface Props {
+  locale: 'zh-CN' | 'en'
+  commentKey: string
+}
+const { locale, commentKey } = Astro.props
+const english = locale === 'en'
+const endpoint = import.meta.env.PUBLIC_COMMENTS_URL ?? (import.meta.env.PROD ? 'https://comments.mongorolls.cn' : '')
+const thread = `${locale}:${commentKey}`
 ---
-
-<div class="flex items-center gap-2">
-    <span class="font-serif text-sm">{t.common.visits}</span>
-    <span id="twikoo_visitors" class="font-serif text-sm">0</span>
-</div>
-
-<div id="tcomment" data-unavailable-message={t.common.commentsUnavailable}></div>
-
+{endpoint && (
+  <section class="mc" data-readonly={import.meta.env.PUBLIC_COMMENTS_READONLY === '1' ? 'true' : 'false'} data-thread={thread} data-api={endpoint} aria-labelledby="discussion" lang={locale}>
+    <header>
+      <h2 id="discussion">{english ? 'Comments' : '评论'}</h2>
+      <span data-count></span>
+    </header>
+    <form>
+      <div data-target hidden><span></span><button type="button" data-cancel>{english ? 'Cancel reply' : '取消回复'}</button></div>
+      <textarea aria-label={english ? 'Comment' : '评论内容'} required maxlength="2000" rows="4" placeholder={english ? 'What are your thoughts?' : '读到这里，你有什么想法？'}></textarea>
+      <input name="company" hidden tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <footer>
+        <input name="nick" aria-label={english ? 'Nickname' : '昵称'} autocomplete="nickname" maxlength="32" placeholder={english ? 'Nickname (optional)' : '昵称（选填）'} />
+        <small data-length>0 / 2000</small>
+        <button type="submit" disabled>{english ? 'Post comment' : '提交评论'}</button>
+      </footer>
+    </form>
+    <p role="status" data-feedback>{english ? 'Comments appear after review.' : '评论审核后公开。'}</p>
+    <div data-list></div>
+    <div data-loading role="status"><span></span> <button type="button" hidden>{english ? 'Try again' : '重新加载'}</button></div>
+    <noscript>{english ? 'Enable JavaScript to read comments.' : '请开启 JavaScript 查看评论。'}</noscript>
+  </section>
+)}
 <script>
-interface TwikooInitOptions {
-  el: string
-  emotionCDN: string
-  envId: string
-  lang: string
-}
-
-type TwikooWindow = Window & {
-  twikoo?: {
-    init: (options: TwikooInitOptions) => void | Promise<void>
-  }
-  __twikooComments?: {
-    init: () => void
-    dispose: () => void
-  }
-}
-
-const commentsGlobal = window as TwikooWindow
-const scriptId = 'twikoo-script'
-
-function createCommentsController() {
-  let twikooPromise: Promise<void> | undefined
-  let disposeObserver = () => {}
-  let mountGeneration = 0
-
-  async function loadTwikoo() {
-    if (commentsGlobal.twikoo)
-      return
-
-    twikooPromise ||= new Promise<void>((resolve, reject) => {
-      const existingScript = document.getElementById(scriptId) as HTMLScriptElement | null
-      if (existingScript) {
-        existingScript.addEventListener('load', () => resolve(), { once: true })
-        existingScript.addEventListener('error', () => reject(new Error('Twikoo 加载失败')), { once: true })
-        if (commentsGlobal.twikoo)
-          resolve()
-        return
-      }
-
-      const script = document.createElement('script')
-      script.id = scriptId
-      script.src = 'https://cdn.jsdelivr.net/npm/twikoo@1.6.44/dist/twikoo.min.js?v=1.0.0'
-      script.addEventListener('load', () => resolve(), { once: true })
-      script.addEventListener('error', () => reject(new Error('Twikoo 加载失败')), { once: true })
-      document.body.appendChild(script)
-    })
-
-    try {
-      await twikooPromise
-    }
-    catch (error) {
-      twikooPromise = undefined
-      throw error
-    }
-
-    if (!commentsGlobal.twikoo)
-      throw new Error('Twikoo 加载失败')
-  }
-
-  async function mountComments(commentRoot: HTMLElement) {
-    const generation = ++mountGeneration
-    await loadTwikoo()
-    if (generation !== mountGeneration || !commentRoot.isConnected)
-      return
-
-    const twikoo = commentsGlobal.twikoo
-    if (!twikoo)
-      throw new Error('Twikoo 加载失败')
-
-    await twikoo.init({
-      envId: 'https://comment.mongorolls.cn/',
-      el: '#tcomment',
-      emotionCDN: 'https://mongorolls.cn/owo.json?v=1.0.0',
-      lang: document.documentElement.lang === 'en' ? 'en' : 'zh-CN',
-    })
-  }
-
-  function init() {
-    dispose()
-    const commentRoot = document.querySelector<HTMLElement>('#tcomment')
-    if (!commentRoot)
-      return
-
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some(entry => entry.isIntersecting))
-        return
-      observer.disconnect()
-      void mountComments(commentRoot).catch((error) => {
-        console.warn('评论区加载失败:', error)
-        if (!commentRoot.isConnected)
-          return
-        commentRoot.setAttribute('role', 'status')
-        commentRoot.textContent = commentRoot.dataset.unavailableMessage ?? 'Comments are temporarily unavailable.'
-      })
-    }, { rootMargin: '400px 0px' })
-
-    observer.observe(commentRoot)
-    disposeObserver = () => observer.disconnect()
-  }
-
-  function dispose() {
-    mountGeneration++
-    disposeObserver()
-    disposeObserver = () => {}
-  }
-
-  return { init, dispose }
-}
-
-if (!commentsGlobal.__twikooComments) {
-  commentsGlobal.__twikooComments = createCommentsController()
-  document.addEventListener('astro:page-load', () => commentsGlobal.__twikooComments?.init())
-  document.addEventListener('astro:before-swap', () => commentsGlobal.__twikooComments?.dispose())
-}
-
-commentsGlobal.__twikooComments.init()
+  import '../scripts/comments'
 </script>

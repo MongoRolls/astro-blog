@@ -33,6 +33,7 @@ const blog = defineCollection({
   loader: markdownFiles('./src/content/blog'),
   schema: z.object({
     title: z.string(),
+    commentKey: z.string().regex(/^[a-z0-9][a-z0-9-]{0,89}$/).optional(),
     excerpt: z.string().optional(),
     description: z.string().optional(),
     publishDate: z.coerce.date(),

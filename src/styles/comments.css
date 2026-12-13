@@ -1,0 +1,182 @@
+.mc {
+  --ink: rgb(var(--color-text-main));
+  --soft: rgb(var(--color-text-muted));
+  --line: rgb(var(--color-border-card));
+  --accent: rgb(var(--color-brand));
+  max-width: var(--content-width, 674px);
+  margin: 3.5rem 0 5rem;
+  font: 1rem/1.75 var(--font-sans);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.mc [hidden] {
+  display: none;
+}
+.mc :is(header, footer, [data-target], .byline) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.mc h2 {
+  font: 600 1.55rem/1.4 var(--font-serif);
+  margin: 0;
+}
+.mc header {
+  margin-bottom: 1.25rem;
+  align-items: baseline;
+}
+.mc :is([data-count], small, time, [data-feedback], [data-loading]) {
+  font-size: 0.825rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.mc form {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgb(var(--color-bg-main));
+  overflow: hidden;
+}
+.mc form:focus-within {
+  border-color: var(--accent);
+}
+.mc textarea,
+.mc input {
+  display: block;
+  background: none;
+  width: 100%;
+  min-width: 0;
+  outline: none;
+}
+.mc textarea {
+  padding: 1rem 1.1rem;
+  resize: vertical;
+  min-height: 7rem;
+}
+.mc footer {
+  border-top: 1px solid var(--line);
+  padding: 0.65rem 0.8rem 0.65rem 1.1rem;
+}
+.mc input {
+  font-size: 0.92rem;
+  flex: 1;
+}
+.mc :is(input, textarea):focus-visible {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.mc input:focus-visible {
+  padding-left: 0.5rem;
+}
+.mc button,
+.mc a {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+.mc :is(button, a):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.mc button[type='submit'] {
+  background: #425bc5;
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 9px;
+  font-weight: 550;
+  text-decoration: none;
+}
+.mc button[type='submit']:hover {
+  background: #324ba8;
+}
+.mc button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.mc [data-feedback] {
+  margin: 0.55rem 0 1.65rem;
+}
+.mc [data-feedback].active,
+.mc [data-target] {
+  color: var(--accent);
+}
+.mc [data-target] {
+  justify-content: space-between;
+  padding: 0.6rem 1rem;
+  background: rgb(var(--color-brand) / 0.07);
+  font-size: 0.9rem;
+}
+.mc [data-target] button {
+  flex-shrink: 0;
+}
+.mc .comment {
+  position: relative;
+  padding: 1rem 0;
+  scroll-margin: 6rem;
+}
+.mc .comment + .comment:not(.reply) {
+  border-top: 1px solid var(--line);
+}
+.mc .comment:target {
+  background: rgb(var(--color-brand) / 0.06);
+}
+.mc .reply {
+  margin: 0 0 1rem 1rem;
+  padding: 0.4rem 0 0.4rem 1.2rem;
+  border-left: 2px solid var(--line);
+}
+.mc .reply::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: 1.25rem;
+  width: 0.65rem;
+  border-top: 2px solid var(--line);
+}
+.mc .byline {
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+}
+.mc .byline strong {
+  font-size: 0.98rem;
+}
+.mc .byline em {
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-style: normal;
+}
+.mc .byline button {
+  margin-left: auto;
+}
+.mc .comment p {
+  margin: 0.35rem 0 0;
+  white-space: pre-wrap;
+}
+.mc .comment p a {
+  margin-right: 0.4rem;
+}
+@media (max-width: 420px) {
+  .mc footer {
+    gap: 0.35rem;
+    padding: 0.6rem;
+  }
+  .mc footer small {
+    font-size: 0.7rem;
+  }
+  .mc button[type='submit'] {
+    padding: 0.45rem 0.65rem;
+  }
+  .mc .byline {
+    gap: 0.35rem;
+  }
+  .mc .reply {
+    margin-left: 0.35rem;
+  }
+}
+.mc,
+.mc #discussion {
+  scroll-margin-top: 6.5rem;
+}
+.mc textarea::placeholder,
+.mc input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
