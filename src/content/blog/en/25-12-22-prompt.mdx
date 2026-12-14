@@ -28,6 +28,40 @@ In your own words, restate what you think my goal is and what problem I’m tryi
 
 Send this after explaining an idea to check whether the AI understood your goal and the problem you’re trying to solve. For example, you want readers to be able to view the example images without seven images making the article too long.
 
+### Deepen the task without widening its scope
+
+```text
+I want to go deeper on this task, not make it bigger. Before rewriting my prompt, do four things:
+
+1. Point out what a top expert in this field would do that I didn't ask for.
+2. Identify which original, first-hand materials they would start from instead of relying on second-hand summaries.
+3. List the specific methods and tools they would use.
+4. Explain what external, objective evidence could verify the result beyond the two of us agreeing that it looks right.
+
+Then rewrite my prompt so it asks for those things explicitly.
+
+In the rewritten prompt, require the agent to prototype and measure any technical choice that an experiment can settle, then recommend an option based on what it observes. Leave product and preference trade-offs that an experiment can't settle to me.
+```
+
+### Rewrite a requirement using expert terminology
+
+```text
+Teach me the terms experts use for the work I’m doing. Start with my files, code, and original description, not a generic summary.
+
+If my description could refer to several different problems, list 2–3 candidates. Give the exact term and the distinguishing feature for each. Then explain the terminology for the most likely problem and why you chose it.
+
+1. Give me 8–12 specialist terms, ranked by how much understanding each term would change the implementation. For each term, include:
+   - The term and a plain-language definition in one sentence
+   - The part of my original description it applies to
+   - A real project, paper, or system that uses the term this way, with a link I can verify
+   - How I can use the term to give an AI agent a more precise instruction
+2. Pick 2–3 neighboring fields that have solved the same kind of problem under a different name. Explain what carries over, where the analogy breaks, and which terms I can borrow.
+3. Point out blind spots I didn't mention but should consider.
+4. Rewrite my requirements using the terminology I’ve just learned.
+
+Open and verify every link. Check that it uses the term in the intended sense. Drop any reference you can’t verify rather than padding the list.
+```
+
 ## Image-generation prompts
 
 These prompts cover slides, reference images, photo edits, posters, and illustrations. The slide prompt comes from the original notes. The examples based on the six image-generation skills are short prompts adapted from their descriptions.
