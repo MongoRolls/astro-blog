@@ -13,6 +13,8 @@ const t = useTranslations(locale)
   id="theme-toggle"
   class="nav-action"
   type="button"
+  data-light={locale === 'en' ? 'Switch to light mode' : '切换到浅色'}
+  data-dark={locale === 'en' ? 'Switch to dark mode' : '切换到深色'}
   aria-label={t.theme}
   title={t.theme}
 >
@@ -29,11 +31,11 @@ const t = useTranslations(locale)
 .sun-icon,
 .moon-icon {
   position: absolute;
-  transition: opacity 150ms ease;
+  transition: opacity 250ms ease, transform 400ms ease;
 }
 
 .sun-icon { opacity: 1; }
-.moon-icon { opacity: 0; }
-:global(.dark) .sun-icon { opacity: 0; }
-:global(.dark) .moon-icon { opacity: 1; }
+.moon-icon { opacity: 0; transform: rotate(-45deg) scale(0.5); }
+:global(.dark) .sun-icon { opacity: 0; transform: rotate(-45deg) scale(0.5); }
+:global(.dark) .moon-icon { opacity: 1; transform: none; }
 </style>

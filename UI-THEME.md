@@ -16,7 +16,7 @@
 2. `src/styles/global.css` 的 Tailwind v4 `@theme` / `@custom-variant` 映射、语义 CSS 变量与 Typography 规则。
 3. 本文档。
 
-当前实现存在多套蓝色表达，不应将它们误认为一个令牌：站点品牌/浏览器主题色使用 `#425bc5`，Tailwind `primary` 色阶是 Sky，暗色 CSS 主色变量为 `137 180 250`。
+品牌与链接使用同一组陶土色。浏览器工具栏跟随页面底色，Tailwind 的 Sky 色阶仍供局部状态使用。
 
 ## 3. 颜色
 
@@ -26,27 +26,27 @@
 
 | 语义 | 浅色 | 深色 |
 | --- | --- | --- |
-| `--color-text-main` | `23 23 23`（`#171717`） | `205 214 244` |
-| `--color-text-p` | `32 35 40`（`#202328`） | `186 194 222` |
-| `--color-text-muted` | `107 114 128` | `166 173 200` |
-| `--color-bg-main` | `255 255 255`（`#FFFFFF`） | `30 30 46` |
-| `--color-bg-muted` | `240 240 240`（`#F0F0F0`） | `49 50 68`（`#313244`） |
-| `--color-bg-card` | `255 255 255` | `24 24 37` |
-| `--color-border-main` | `23 23 23` | `108 112 134` |
-| `--color-border-card` | `209 213 219` | `69 71 90` |
-| `--color-primary` | `14 165 233` | `137 180 250` |
-| `--color-primary-dark` | `56 189 248` | `180 190 254` |
-| `--color-primary-glow` | 未定义 | `180 190 254` |
+| `--color-text-main` | `28 25 23`（`#1c1917`） | `230 224 221` |
+| `--color-text-p` | `56 52 51`（`#383433`） | `204 198 196` |
+| `--color-text-muted` | `102 98 97` | `169 163 161` |
+| `--color-bg-main` | `255 255 255`（`#FFFFFF`） | `22 22 29` |
+| `--color-bg-muted` | `247 245 245`（`#f7f5f5`） | `33 33 40`（`#212128`） |
+| `--color-bg-card` | `255 255 255` | `40 40 48` |
+| `--color-border-main` | `28 25 23` | `169 163 161` |
+| `--color-border-card` | `234 231 230` | `52 52 60` |
+| `--color-primary` | `183 81 51` | `230 141 115` |
+| `--color-primary-dark` | `164 69 41` | `230 141 115` |
+| `--color-primary-glow` | 未定义 | `230 141 115` |
 
-`--color-secondary` 浅色为 `236 72 153`，深色为 `203 166 247`（所有 RGB 令牌统一使用空格分隔三元组）。`--color-brand`（浅色 `66 91 197` / 深色 `180 190 254`）用于标题、签名与交互高亮。
+`--color-secondary` 浅色为 `164 69 41`，深色为 `230 141 115`（所有 RGB 令牌统一使用空格分隔三元组）。`--color-brand`（浅色 `183 81 51` / 深色 `230 141 115`）用于标题、签名与交互高亮。
 
 ### 3.2 链接令牌
 
 | 令牌 | 浅色 | 深色 |
 | --- | --- | --- |
-| `--link-fg` | `rgba(23, 23, 23, 0.92)` | `rgb(205 214 244)` |
-| `--link-bg-hover` | `rgba(55, 53, 47, 0.08)` | `rgb(180 190 254 / 0.1)` |
-| `--link-bg-active` | `rgba(55, 53, 47, 0.12)` | `rgb(180 190 254 / 0.17)` |
+| `--link-fg` | `rgba(28, 25, 23, 0.92)` | `rgb(230 224 221)` |
+| `--link-bg-hover` | `rgba(183, 81, 51, 0.08)` | `rgb(230 141 115 / 0.1)` |
+| `--link-bg-active` | `rgba(183, 81, 51, 0.12)` | `rgb(230 141 115 / 0.17)` |
 
 文章正文的网页链接使用灰色实线下划线，悬停或键盘聚焦时切换为主题主文字色并打开圆角预览卡。站内文章复用已发布的标题、摘要和封面。外链优先显示作者配置的文案，再读取原站标题和描述。缺少可用摘要时复用正文中明确属于该链接的说明。与标题重复的摘要省略。按 Esc 可收起预览，触屏轻点直接跳转。
 
@@ -56,7 +56,7 @@
 
 ### 3.3 品牌色与局部强调
 
-- `src/data/site-config.ts` 的 `themeColor` 保持 `#425bc5`；文章标题和导航签名在深色下使用 `--color-brand` 的柔和薰衣草色。
+- 文章标题和导航签名使用 `--color-brand`，浅色为 `#b75133`，深色为 `#e68d73`。
 - `post-link` 的浅色点状下划线绘制在文字 `span.post-link-text` 上，悬停或键盘聚焦时切换为主文字色细实线下划线与清晰聚焦轮廓，不使用彩色渐变滑入下划线。
 - Tailwind 扩展的 `primary-50` 至 `primary-950` 对应标准 Sky 色阶，基准 `primary-500` 为 `#0ea5e9`。
 - 搜索结果、目录激活态、代码复制成功/失败等局部状态仍使用 Tailwind 蓝色、绿色、红色或组件硬编码色。维护既有组件时沿用其状态语义；新通用组件优先采用全局变量。
@@ -118,7 +118,7 @@ Inter Variable 和 Newsreader Variable 在 `BaseHead.astro` 中本地引入。Fi
 - 桌面导航为横向菜单。导航容器不足 `48rem` 时，首页与栏目合并到可展开的菜单里；放大字号也会触发紧凑布局。停用脚本时，链接与语言切换在页面顶部直接显示。导航项保持扁平风格，悬停与当前态均不显示灰色胶囊背景，仅以品牌色文字区分，当前路由由 `NavLink.astro` 配合细下划线标记。
 - 当前路由由 `NavLink.astro` 用细下划线标记。
 - 导航搜索、语言和主题切换复用 `IconButton.astro`，桌面按钮统一为 `36×36px`，小屏点击区域为 `44×44px`。图标统一为 `20×20px`、`1.75` 圆头描边；语言使用翻译符号，目标语言由悬停提示和无障碍名称说明，无对应翻译时保留状态圆点。三者使用一致的中性悬停/按下底色与键盘焦点轮廓。
-- 主题选择写入 `localStorage.theme`；没有用户选择时跟随 `prefers-color-scheme`。不要改成另一套 `data-theme` 机制而不同时迁移现有 `html.dark` 规则。
+- 切换到与系统不同的主题时写入 `localStorage.theme`，切回系统配色时删除该项；没有用户选择时跟随 `prefers-color-scheme`。不要改成另一套 `data-theme` 机制而不同时迁移现有 `html.dark` 规则。
 - 不再在视口顶部渲染全局横条阅读进度条；桌面文章页由右侧目录底部的环形百分比与回顶入口承担进度提示与回顶操作。
 - 回到顶部按钮复用 `IconButton.astro`，固定在右下角 `z-index: 40`，滚动超过约 `480px` 后显示（桌面端已初始化目录的文章页中隐藏）；必须提供 `aria-label`，并在隐藏时设置 `aria-hidden` 与 `tabindex="-1"`。
 - 回到顶部按钮需在 `astro:page-load` / `astro:before-swap` 中绑定和清理，并遵守 `prefers-reduced-motion`。
@@ -149,7 +149,7 @@ Inter Variable 和 Newsreader Variable 在 `BaseHead.astro` 中本地引入。Fi
 
 ## 8. 动效与状态
 
-- 全局主题颜色过渡为 `300ms`。
+- 点击主题按钮时从按钮中心展开圆形遮罩（650ms）。缺少 View Transitions 时淡化颜色（450ms），减少动态效果时仅淡化颜色（250ms）。
 - 普通链接背景过渡 `150ms`；目录链接 `200ms`；文章卡片多为 `300–500ms`。
 - 卡片主过渡曲线为 `0.3s cubic-bezier(0.165, 0.84, 0.44, 1)`。
 - 移动菜单使用 `cubic-bezier(0.4, 0, 0.2, 1)` 分阶段完成图标和面板变化。
@@ -175,12 +175,6 @@ Inter Variable 和 Newsreader Variable 在 `BaseHead.astro` 中本地引入。Fi
 - 修改主题初始化时验证首次加载无闪烁、系统主题变化、手动选择持久化和 Astro 页面切换。
 - 视觉改动至少运行 `pnpm lint` 与 `pnpm check`；影响构建期样式、内容或页面输出时再运行 `pnpm build` 或完整 `pnpm verify`。
 
-## 11. 深色配色参考
+## 11. 配色参考
 
-深色采用 [Catppuccin Mocha](https://github.com/catppuccin/catppuccin#-palette) 色板，按其 [样式指南](https://github.com/catppuccin/catppuccin/blob/main/docs/style-guide.md) 将 Base 用作页面背景、Mantle 用作卡片/搜索面板、Surface0 用作控件，Text/Subtext 用作文字，Blue/Lavender 用作交互强调。玻璃导航继续使用半透明主题表面与模糊。
-
-- 页面 `#1e1e2e`；面板 `#181825`；控件 `#313244`。
-- 标题 `#cdd6f4`；正文 `#bac2de`；辅助信息 `#a6adc8`。
-- 链接 `#89b4fa`；品牌标题 `#b4befe`；辅助强调 `#cba6f7`。
-- Markdown 代码块由 Shiki 输出 `github-light` / `catppuccin-mocha` 双主题；深色样式读取 `--shiki-dark*` 变量，随现有 `html.dark` 切换。行内代码、选区、搜索结果同步采用语义色。
-- 参考仓库（2026-09-21 查询，Star 会变化）：Catppuccin 19,785；Tokyo Night 8,202；Nord 6,886；iTerm2-Color-Schemes 27,214。
+参考 [Dejavu Moe 的 Icy 主题色板](https://github.com/DejavuMoe/hugo-theme-icy/blob/fd2de14546fd9752991edc0788b440946dd91266/assets/css/base/tokens.css) 与[切换行为](https://github.com/DejavuMoe/hugo-theme-icy/blob/fd2de14546fd9752991edc0788b440946dd91266/assets/js/modules/color-scheme.js)（MIT）。上表记录浏览器解析后的 sRGB 值。保留本站原有的排版、图标与 Shiki 双主题。
