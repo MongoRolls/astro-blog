@@ -1,3 +1,5 @@
+import { appendCommentBody } from './comment-stickers'
+
 interface Message {
   id: string
   body: string
@@ -21,6 +23,8 @@ function mount(el: HTMLElement) {
   const nick = get<HTMLInputElement>('[name=nick]')
   const send = get<HTMLButtonElement>('[type=submit]')
   const banner = get('[data-target]')
+  const stickerToggle = get<HTMLButtonElement>('[data-sticker-toggle]')
+  const stickerPicker = get('[data-sticker-picker]')
   const feedback = get('[data-feedback]')
   const list = get('[data-list]')
   const retry = get<HTMLButtonElement>('[data-loading] button')
@@ -61,9 +65,16 @@ function mount(el: HTMLElement) {
     catch {}
     save(false)
   }
+  function setStickers(open: boolean) {
+    stickerPicker.hidden = !open
+    stickerToggle.setAttribute('aria-expanded', String(open))
+    if (open)
+      stickerPicker.querySelector('button')?.focus()
+  }
   function select(target?: { message: Message, slot: HTMLElement, button: HTMLButtonElement }) {
     if (pending)
       return
+    setStickers(false)
     const previous = replyButton
     previous?.setAttribute('aria-expanded', 'false')
     replyButton = target?.button
@@ -87,7 +98,38 @@ function mount(el: HTMLElement) {
     form.hidden = true
     get('[data-readonly-hint]').hidden = false
   }
-  send.disabled = preview
+  send.disabled = stickerToggle.disabled = preview
+  stickerToggle.addEventListener('click', () => setStickers(stickerPicker.hidden), { signal })
+  document.addEventListener('pointerdown', (event) => {
+    if (!stickerPicker.hidden && event.target instanceof Node
+      && !stickerPicker.contains(event.target) && !stickerToggle.contains(event.target))
+      setStickers(false)
+  }, { signal })
+  form.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !stickerPicker.hidden) {
+      event.preventDefault()
+      setStickers(false)
+      stickerToggle.focus()
+    }
+  }, { signal })
+  stickerPicker.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element))
+      return
+    const id = event.target.closest<HTMLButtonElement>('[data-sticker]')?.dataset.sticker
+    if (!id || pending)
+      return
+    const marker = `[smoji:${id}]`
+    const { selectionStart, selectionEnd, maxLength } = field
+    if (field.value.length - (selectionEnd - selectionStart) + marker.length > maxLength) {
+      feedback.textContent = t('字数已满，无法插入贴纸。', 'Character limit reached; sticker not inserted.')
+      return
+    }
+    field.setRangeText(marker, selectionStart, selectionEnd, 'end')
+    feedback.textContent = ''
+    save()
+    setStickers(false)
+    field.focus()
+  }, { signal })
   field.addEventListener(
     'keydown',
     (event) => {
@@ -168,7 +210,7 @@ function mount(el: HTMLElement) {
           ref.href = `#comment-${m.parent}`
           body.append(ref)
         }
-        body.append(m.body)
+        appendCommentBody(body, m.body, el.lang === 'en')
         article.append(author, body)
         if (!preview)
           article.append(slot)
@@ -219,7 +261,8 @@ function mount(el: HTMLElement) {
         field.focus()
         return
       }
-      pending = send.disabled = field.readOnly = nick.readOnly = true
+      setStickers(false)
+      pending = send.disabled = stickerToggle.disabled = field.readOnly = nick.readOnly = true
       const done = send.textContent
       send.textContent = t('提交中…', 'Sending…')
       feedback.classList.add('active')
@@ -281,7 +324,7 @@ function mount(el: HTMLElement) {
         }
       }
       finally {
-        pending = send.disabled = field.readOnly = nick.readOnly = false
+        pending = send.disabled = stickerToggle.disabled = field.readOnly = nick.readOnly = false
         send.textContent = done
       }
     },
