@@ -26,7 +26,13 @@ function mount(el: HTMLElement) {
   const retry = get<HTMLButtonElement>('[data-loading] button')
   const loading = get('[data-loading] span')
   const count = get('[data-count]')
-  const hint = feedback.textContent
+  const listHead = get('.discussion-list-head')
+  const order = get<HTMLSelectElement>('[data-order]')
+  const dateFormat = new Intl.DateTimeFormat(el.lang, {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    hourCycle: 'h23',
+  })
   const preview = el.dataset.readonly === 'true'
   let parent: string | null = null
   let replyButton: HTMLButtonElement | undefined
@@ -69,7 +75,7 @@ function mount(el: HTMLElement) {
     get('[data-target] span').textContent = target
       ? t('回复 ', 'Reply to ') + (target.message.nick || t('匿名', 'Anonymous'))
       : ''
-    feedback.textContent = hint
+    feedback.textContent = ''
     feedback.classList.remove('active')
     restore()
     if (target)
@@ -79,7 +85,7 @@ function mount(el: HTMLElement) {
   restore()
   if (preview) {
     form.hidden = true
-    feedback.textContent = t('当前为只读预览。', 'Read-only preview.')
+    get('[data-readonly-hint]').hidden = false
   }
   send.disabled = preview
   field.addEventListener(
@@ -94,6 +100,8 @@ function mount(el: HTMLElement) {
   )
   form.addEventListener('input', () => save(), { signal })
   get('[data-cancel]').addEventListener('click', () => select(), { signal })
+  // A sort only rearranges whole discussions; it never rebuilds a focused reply form.
+  order.addEventListener('change', () => list.append(...[...list.children].reverse()), { signal })
   function render(messages: Message[]) {
     const byId = new Map(messages.map(m => [m.id, m]))
     if (
@@ -122,7 +130,12 @@ function mount(el: HTMLElement) {
       if (m.parent)
         groups.get(m.root)!.push(m)
     }
-    for (const root of messages.filter(m => !m.parent).reverse()) {
+    const roots = messages.filter(m => !m.parent)
+    if (order.value === 'newest')
+      roots.reverse()
+    for (const root of roots) {
+      const discussion = element('div')
+      discussion.className = 'comment-thread'
       for (const m of [root, ...groups.get(root.id)!]) {
         const article = element('article')
         article.className = m.parent ? 'comment reply' : 'comment'
@@ -133,7 +146,7 @@ function mount(el: HTMLElement) {
         if (m.owner === 1)
           author.append(element('em', t('博主', 'Author')))
         const date = new Date(m.created)
-        const time = element('time', date.toLocaleDateString(el.lang, { dateStyle: 'medium' }))
+        const time = element('time', dateFormat.format(date))
         time.dateTime = date.toISOString()
         const link = element('a')
         link.href = `#${article.id}`
@@ -159,11 +172,14 @@ function mount(el: HTMLElement) {
         article.append(author, body)
         if (!preview)
           article.append(slot)
-        fragment.append(article)
+        discussion.append(article)
       }
+      fragment.append(discussion)
     }
     list.replaceChildren(fragment)
-    count.textContent = String(messages.length)
+    listHead.hidden = false
+    order.hidden = roots.length < 2
+    count.textContent = t(`${messages.length} 条评论`, `${messages.length} ${messages.length === 1 ? 'comment' : 'comments'}`)
     loading.textContent = messages.length ? '' : t('还没有评论，来写第一条吧。', 'Be the first to comment.')
     if (location.hash.startsWith('#comment-'))
       document.getElementById(location.hash.slice(1))?.scrollIntoView()
