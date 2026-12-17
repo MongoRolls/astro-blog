@@ -12,21 +12,30 @@ const thread = `${locale}:${commentKey}`
 ---
 {endpoint && (
   <section class="mc" data-readonly={import.meta.env.PUBLIC_COMMENTS_READONLY === '1' ? 'true' : 'false'} data-thread={thread} data-api={endpoint} aria-labelledby="discussion" lang={locale}>
-    <header>
-      <h2 id="discussion">{english ? 'Comments' : '评论'}</h2>
-      <span data-count></span>
+    <h2 id="discussion">{english ? 'Comments' : '评论'}</h2>
+    <div data-top-composer>
+      <div id="comment-composer" data-composer>
+        <form>
+          <div data-target hidden><span></span><button type="button" data-cancel>{english ? 'Cancel reply' : '取消回复'}</button></div>
+          <input name="nick" aria-label={english ? 'Nickname' : '昵称'} autocomplete="nickname" maxlength="32" placeholder={english ? 'Nickname (optional)' : '昵称（选填）'} />
+          <textarea aria-label={english ? 'Comment' : '评论内容'} required maxlength="2000" rows="7" placeholder={english ? 'Plain text only. Comments appear after review.' : '仅支持纯文本，评论将在审核后公开。'}></textarea>
+          <input name="company" hidden tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <footer>
+            <small data-length>0 / 2000</small>
+            <p role="status" data-feedback></p>
+            <button type="submit" disabled>{english ? 'Post comment' : '发布'}</button>
+          </footer>
+        </form>
+        <p role="status" data-readonly-hint hidden>{english ? 'Read-only preview.' : '当前为只读预览。'}</p>
+      </div>
+    </div>
+    <header class="discussion-list-head" hidden>
+      <h3 data-count></h3>
+      <select aria-label={english ? 'Sort comments' : '评论排序'} data-order hidden>
+        <option value="newest">{english ? 'Newest first' : '最新评论'}</option>
+        <option value="oldest">{english ? 'Oldest first' : '最早评论'}</option>
+      </select>
     </header>
-    <form>
-      <div data-target hidden><span></span><button type="button" data-cancel>{english ? 'Cancel reply' : '取消回复'}</button></div>
-      <textarea aria-label={english ? 'Comment' : '评论内容'} required maxlength="2000" rows="4" placeholder={english ? 'What are your thoughts?' : '读到这里，你有什么想法？'}></textarea>
-      <input name="company" hidden tabindex="-1" autocomplete="off" aria-hidden="true" />
-      <footer>
-        <input name="nick" aria-label={english ? 'Nickname' : '昵称'} autocomplete="nickname" maxlength="32" placeholder={english ? 'Nickname (optional)' : '昵称（选填）'} />
-        <small data-length>0 / 2000</small>
-        <button type="submit" disabled>{english ? 'Post comment' : '提交评论'}</button>
-      </footer>
-    </form>
-    <p role="status" data-feedback>{english ? 'Comments appear after review.' : '评论审核后公开。'}</p>
     <div data-list></div>
     <div data-loading role="status"><span></span> <button type="button" hidden>{english ? 'Try again' : '重新加载'}</button></div>
     <noscript>{english ? 'Enable JavaScript to read comments.' : '请开启 JavaScript 查看评论。'}</noscript>

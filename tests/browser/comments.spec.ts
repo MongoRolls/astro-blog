@@ -108,3 +108,78 @@ test('ignores late responses on an Astro swap and restores a reply with its perm
   await page.locator('.mc article button').click()
   await expect(page.locator('.mc textarea')).toHaveValue('draft')
 })
+
+test('keeps one inline composer at the selected comment on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 650 })
+  const submissions: { parent: string, body: string }[] = []
+  await page.route('**/v1/threads/**', (r) => {
+    if (r.request().method() === 'POST') {
+      submissions.push(r.request().postDataJSON())
+      return r.fulfill({ status: 202, json: { status: 'received' } })
+    }
+    const common = { root: 'root', created: 1796864400000, owner: 0 }
+    return r.fulfill({
+      json: {
+        thread: 'zh-CN:tools',
+        comments: [
+          { ...common, id: 'root', parent: null, nick: 'River', body: '第一条' },
+          { ...common, id: 'child', parent: 'root', nick: 'Fern', body: '第二条' },
+        ],
+      },
+    })
+  })
+  await page.goto(path)
+  const discussion = page.locator('.mc')
+  await discussion.scrollIntoViewIfNeeded()
+
+  const composer = discussion.locator('[data-composer]')
+  const root = page.locator('#comment-root')
+  const child = page.locator('#comment-child')
+  const rootButton = root.getByRole('button', { name: '回复', exact: true })
+  const childButton = child.getByRole('button', { name: '回复', exact: true })
+  await discussion.locator('textarea').fill('主评论草稿')
+  await rootButton.click()
+  await expect(root.locator('textarea')).toBeFocused()
+  await expect(rootButton).toHaveAttribute('aria-expanded', 'true')
+  await root.locator('textarea').fill('第一条回复草稿')
+
+  await childButton.click()
+  await expect(rootButton).toHaveAttribute('aria-expanded', 'false')
+  await expect(child.locator('textarea')).toHaveValue('')
+  await expect(composer).toHaveCount(1)
+  expect(await discussion.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true)
+
+  await rootButton.click()
+  await expect(root.locator('textarea')).toHaveValue('第一条回复草稿')
+  await root.locator('[type=submit]').click()
+  await expect(root.getByRole('status')).toContainText('已收到')
+  expect(submissions).toMatchObject([{ parent: 'root', body: '第一条回复草稿' }])
+  await root.getByRole('button', { name: '取消回复' }).click()
+  await expect(rootButton).toBeFocused()
+  await expect(discussion.locator('[data-top-composer] textarea')).toHaveValue('主评论草稿')
+})
+
+test('places the paper composer above the sorted discussion list', async ({ page }) => {
+  await page.route('**/v1/threads/**', r => r.fulfill({
+    json: {
+      thread: 'zh-CN:tools',
+      comments: [
+        { id: 'early', root: 'early', parent: null, nick: 'River', body: '早一条', created: 1796864400000, owner: 0 },
+        { id: 'late', root: 'late', parent: null, nick: 'Fern', body: '晚一条', created: 1796868000000, owner: 0 },
+      ],
+    },
+  }))
+  await page.goto(path)
+  const discussion = page.locator('.mc')
+  await discussion.scrollIntoViewIfNeeded()
+  await expect(discussion.getByRole('heading', { name: '2 条评论' })).toBeVisible()
+  await expect(discussion.locator('[data-target]')).toBeHidden()
+  const topToBottom = await discussion.evaluate((el) => {
+    const top = (selector: string) => el.querySelector(selector)!.getBoundingClientRect().top
+    return [top('#discussion'), top('[name=nick]'), top('textarea'), top('footer'), top('[data-count]')]
+  })
+  expect(topToBottom).toEqual([...topToBottom].sort((a, b) => a - b))
+  await expect(discussion.locator('article').first()).toHaveAttribute('id', 'comment-late')
+  await discussion.getByRole('combobox', { name: '评论排序' }).selectOption('oldest')
+  await expect(discussion.locator('article').first()).toHaveAttribute('id', 'comment-early')
+})
