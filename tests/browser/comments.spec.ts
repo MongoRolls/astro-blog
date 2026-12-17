@@ -20,7 +20,7 @@ test('offline, retry, delivery, draft and reply', async ({ page }) => {
       json: {
         thread: 'zh-CN:tools',
         comments: [
-          { id: 'a', root: 'a', nick: '小满', body: '纯文本 <b>例子</b>', created: 1796864400000, owner: 0 },
+          { id: 'a', root: 'a', parent: null, nick: '小满', body: '纯文本 <b>例子</b>', created: 1796864400000, owner: 0 },
         ],
       },
     })
@@ -114,8 +114,16 @@ test('keeps one inline composer at the selected comment on a narrow screen', asy
   const submissions: { parent: string, body: string }[] = []
   await page.route('**/v1/threads/**', (r) => {
     if (r.request().method() === 'POST') {
-      submissions.push(r.request().postDataJSON())
-      return r.fulfill({ status: 202, json: { status: 'received' } })
+      const data = r.request().postDataJSON()
+      submissions.push(data)
+      return r.fulfill({
+        status: 202,
+        json: {
+          status: 'received',
+          id: 'just-posted',
+          comment: { id: 'just-posted', body: data.body, parent: data.parent, root: 'root', nick: '', created: 1796864410000, owner: 0 },
+        },
+      })
     }
     const common = { root: 'root', created: 1796864400000, owner: 0 }
     return r.fulfill({
@@ -140,6 +148,8 @@ test('keeps one inline composer at the selected comment on a narrow screen', asy
   await discussion.locator('textarea').fill('主评论草稿')
   await rootButton.click()
   await expect(root.locator('textarea')).toBeFocused()
+  await expect(root.getByRole('heading', { name: '回复 River' })).toBeVisible()
+  await expect(discussion.getByRole('heading', { name: '写给作者' })).toBeHidden()
   await expect(rootButton).toHaveAttribute('aria-expanded', 'true')
   await root.locator('textarea').fill('第一条回复草稿')
 
@@ -152,14 +162,16 @@ test('keeps one inline composer at the selected comment on a narrow screen', asy
   await rootButton.click()
   await expect(root.locator('textarea')).toHaveValue('第一条回复草稿')
   await root.locator('[type=submit]').click()
-  await expect(root.getByRole('status')).toContainText('已收到')
+  await expect(root.getByRole('status')).toContainText('已发布')
+  await expect(discussion.locator('#comment-just-posted')).toContainText('第一条回复草稿')
+  await expect(discussion.getByRole('heading', { name: '3 条评论' })).toBeVisible()
   expect(submissions).toMatchObject([{ parent: 'root', body: '第一条回复草稿' }])
   await root.getByRole('button', { name: '取消回复' }).click()
   await expect(rootButton).toBeFocused()
   await expect(discussion.locator('[data-top-composer] textarea')).toHaveValue('主评论草稿')
 })
 
-test('places the paper composer above the sorted discussion list', async ({ page }) => {
+test('places the text-first composer above the sorted discussion list', async ({ page }) => {
   await page.route('**/v1/threads/**', r => r.fulfill({
     json: {
       thread: 'zh-CN:tools',
@@ -174,9 +186,14 @@ test('places the paper composer above the sorted discussion list', async ({ page
   await discussion.scrollIntoViewIfNeeded()
   await expect(discussion.getByRole('heading', { name: '2 条评论' })).toBeVisible()
   await expect(discussion.locator('[data-target]')).toBeHidden()
+  await expect(discussion.locator('textarea')).toHaveCSS('border-bottom-width', '0px')
+  await expect(discussion.locator('.comment-paper')).toHaveCSS('border-top-width', '1px')
+  await expect(discussion.locator('.comment-toolbar')).toHaveCSS('border-top-width', '1px')
+  await expect(discussion.getByRole('heading', { name: '写给作者' })).toBeVisible()
+  await expect(discussion.locator('textarea')).toHaveCSS('border-top-width', '0px')
   const topToBottom = await discussion.evaluate((el) => {
     const top = (selector: string) => el.querySelector(selector)!.getBoundingClientRect().top
-    return [top('#discussion'), top('[name=nick]'), top('textarea'), top('footer'), top('[data-count]')]
+    return [top('#discussion'), top('textarea'), top('footer'), top('[data-name-edit]'), top('[data-count]')]
   })
   expect(topToBottom).toEqual([...topToBottom].sort((a, b) => a - b))
   await expect(discussion.locator('article').first()).toHaveAttribute('id', 'comment-late')
@@ -235,4 +252,75 @@ test('inserts bundled stickers at the caret and renders only known markers', asy
   await discussion.locator('[type=submit]').click()
   await expect(discussion.locator('[data-feedback]')).toContainText('已收到')
   expect(sentBody).toBe('前[smoji:thanks]后')
+})
+
+test('keeps optional names and near-limit counts local to the active draft', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 650 })
+  await page.route('**/v1/threads/**', r => r.fulfill({
+    json: {
+      thread: 'zh-CN:tools',
+      comments: [{ id: 'one', root: 'one', parent: null, nick: 'River', body: '你好', created: 1796864400000, owner: 0 }],
+    },
+  }))
+  await page.goto(`${path}#discussion`)
+  const form = page.locator('.mc form')
+  const field = form.locator('textarea')
+  const nick = form.locator('[name=nick]')
+  const add = form.getByRole('button', { name: '添加昵称' })
+  await expect(nick).toBeHidden()
+  await expect(form.locator('[data-length]')).toBeHidden()
+  await add.click()
+  await expect(nick).toBeFocused()
+  await nick.press('Escape')
+  await expect(field).toBeFocused()
+  await expect(add).toBeVisible()
+  await add.click()
+  await nick.fill('小满')
+  await nick.press('Enter')
+  await expect(field).toBeFocused()
+  await expect(form.locator('#comment-policy')).toBeVisible()
+  await field.fill('文'.repeat(1800))
+  await expect(form.locator('[data-length]')).toBeVisible()
+  expect(await form.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true)
+  await page.locator('.mc article .byline button').click()
+  await expect(nick).toBeHidden()
+  await expect(form.locator('[data-length]')).toBeHidden()
+  await form.getByText('取消回复').click()
+  await expect(nick).toBeVisible()
+  await expect(nick).toHaveValue('小满')
+  await expect(form.locator('[data-length]')).toHaveText('1800 / 2000')
+})
+
+test('shows a confirmed public comment even if the initial list returns a stale snapshot', async ({ page }) => {
+  let releaseSnapshot!: () => void
+  const gate = new Promise<void>((resolve) => {
+    releaseSnapshot = resolve
+  })
+  await page.route('**/v1/threads/**', async (route) => {
+    if (route.request().method() === 'POST') {
+      return route.fulfill({
+        status: 202,
+        json: {
+          status: 'received',
+          id: 'new',
+          comment: { id: 'new', root: 'new', parent: null, nick: 'Mango', body: '公开评论', created: 1796864410000, owner: 0 },
+        },
+      })
+    }
+    await gate
+    return route.fulfill({ json: { thread: 'zh-CN:tools', comments: [] } })
+  })
+  await page.goto(`${path}#discussion`)
+  const discussion = page.locator('.mc')
+  await expect(discussion.locator('#comment-policy')).toHaveText('仅支持纯文本。')
+  await expect(discussion.locator('[data-loading]')).toContainText('加载评论中')
+  await discussion.locator('textarea').fill('公开评论')
+  await discussion.getByRole('button', { name: '发布评论' }).click()
+  await expect(discussion.locator('[data-feedback]')).toHaveText('已发布。')
+  await expect(discussion.locator('#comment-new')).toContainText('公开评论')
+  const response = page.waitForResponse('**/v1/threads/**/comments.json')
+  releaseSnapshot()
+  await response
+  await expect(discussion.getByRole('heading', { name: '1 条评论' })).toBeVisible()
+  await expect(discussion.locator('#comment-new')).toHaveCount(1)
 })

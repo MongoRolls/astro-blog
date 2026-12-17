@@ -135,6 +135,10 @@ Inter Variable 和 Newsreader Variable 在 `BaseHead.astro` 中本地引入。Fi
 - 文章封面改为按需展示：未配置封面时列表与详情页均不渲染通用占位图，社交分享（OG / Twitter Card）统一回退 `1200×630` 的站点默认图（`cover-images/og-default.webp`）。文章详情页头图复用同款 `1200×630` 比例、淡边框与深色降亮规则，配置 `seo.image.credit` 时在图下方展示右对齐轻署名。
 - 不使用切角、厚边框、卡片阴影或覆盖图片的渐变遮罩；条目间用细底边线区分，末项隐藏分隔线。
 
+### 文章评论
+
+- 评论编辑器采用一层浅暖纸面，底色混合主题卡片色与评论局部暖色；深色沿用 Mantle 卡片底色与浅暖强调。输入区透明无框，细线分隔同层操作栏；昵称按需填写，纯文本提示和评论列表留在卡片外。
+
 ### 内容排版
 
 - Markdown 容器使用 `prose dark:prose-invert max-w-none`，基础定制与小屏排版覆盖均集中在 `src/styles/global.css`。
