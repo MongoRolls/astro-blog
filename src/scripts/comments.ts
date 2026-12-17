@@ -14,6 +14,8 @@ function mount(el: HTMLElement) {
   const { signal } = lifecycle
   const t = (zh: string, en: string) => (el.lang === 'en' ? en : zh)
   const get = <E extends HTMLElement>(q: string) => el.querySelector<E>(q)!
+  const top = get('[data-top-composer]')
+  const composer = get('[data-composer]')
   const form = get<HTMLFormElement>('form')
   const field = get<HTMLTextAreaElement>('textarea')
   const nick = get<HTMLInputElement>('[name=nick]')
@@ -25,7 +27,9 @@ function mount(el: HTMLElement) {
   const loading = get('[data-loading] span')
   const count = get('[data-count]')
   const hint = feedback.textContent
+  const preview = el.dataset.readonly === 'true'
   let parent: string | null = null
+  let replyButton: HTMLButtonElement | undefined
   let token = ''
   let pending = false
   const draftKey = () => ['mc', thread, parent || 'main'].join('/')
@@ -51,22 +55,28 @@ function mount(el: HTMLElement) {
     catch {}
     save(false)
   }
-  function select(comment?: Message) {
+  function select(target?: { message: Message, slot: HTMLElement, button: HTMLButtonElement }) {
     if (pending)
       return
-    parent = comment?.id || null
-    banner.hidden = !comment
-    get('[data-target] span').textContent = comment
-      ? t('回复 ', 'Reply to ') + (comment.nick || t('匿名', 'Anonymous'))
+    const previous = replyButton
+    previous?.setAttribute('aria-expanded', 'false')
+    replyButton = target?.button
+    replyButton?.setAttribute('aria-expanded', 'true')
+    parent = target?.message.id ?? null
+    const destination = target?.slot ?? top
+    destination.append(composer)
+    banner.hidden = !target
+    get('[data-target] span').textContent = target
+      ? t('回复 ', 'Reply to ') + (target.message.nick || t('匿名', 'Anonymous'))
       : ''
     feedback.textContent = hint
     feedback.classList.remove('active')
     restore()
-    field.focus({ preventScroll: true })
-    form.scrollIntoView({ block: 'center' })
+    if (target)
+      field.focus()
+    else previous?.focus()
   }
   restore()
-  const preview = el.dataset.readonly === 'true'
   if (preview) {
     form.hidden = true
     feedback.textContent = t('当前为只读预览。', 'Read-only preview.')
@@ -130,7 +140,12 @@ function mount(el: HTMLElement) {
         link.append(time)
         link.title = t('评论链接', 'Permalink')
         const reply = element('button', t('回复', 'Reply'))
-        reply.addEventListener('click', () => select(m), { signal })
+        reply.type = 'button'
+        reply.setAttribute('aria-controls', composer.id)
+        reply.setAttribute('aria-expanded', 'false')
+        const slot = element('div')
+        slot.className = 'inline-composer'
+        reply.addEventListener('click', () => select(parent === m.id ? undefined : { message: m, slot, button: reply }), { signal })
         author.append(link)
         if (!preview)
           author.append(reply)
@@ -142,6 +157,8 @@ function mount(el: HTMLElement) {
         }
         body.append(m.body)
         article.append(author, body)
+        if (!preview)
+          article.append(slot)
         fragment.append(article)
       }
     }
@@ -179,7 +196,7 @@ function mount(el: HTMLElement) {
     'submit',
     async (event) => {
       event.preventDefault()
-      if (pending)
+      if (preview || pending)
         return
       if (!field.value.trim()) {
         feedback.textContent = t('请先写点内容。', 'Please enter a comment.')
@@ -234,9 +251,6 @@ function mount(el: HTMLElement) {
           return
         field.value = nick.value = ''
         save()
-        banner.hidden = true
-        parent = null
-        restore()
         feedback.textContent = t(
           '已收到，审核通过后会显示在这里。',
           'Received. Your comment is awaiting review.',
