@@ -1,4 +1,5 @@
 ---
+import { commentStickerPath, commentStickers } from '../scripts/comment-stickers'
 import '../styles/comments.css'
 
 interface Props {
@@ -23,6 +24,16 @@ const thread = `${locale}:${commentKey}`
           <footer>
             <small data-length>0 / 2000</small>
             <p role="status" data-feedback></p>
+            <div class="comment-sticker-tools">
+              <button type="button" data-sticker-toggle aria-expanded="false" aria-controls="comment-sticker-picker" disabled>{english ? 'Stickers' : '贴纸'}</button>
+              <div id="comment-sticker-picker" data-sticker-picker role="group" aria-label={english ? 'Mango cat stickers' : '芒果猫贴纸'} hidden>
+                {commentStickers.map(sticker => (
+                  <button type="button" data-sticker={sticker.id} aria-label={english ? sticker.en : sticker.zh} title={english ? sticker.en : sticker.zh}>
+                    <img src={commentStickerPath(sticker.id)} width="36" height="36" alt="" loading="lazy" decoding="async" />
+                  </button>
+                ))}
+              </div>
+            </div>
             <button type="submit" disabled>{english ? 'Post comment' : '发布'}</button>
           </footer>
         </form>

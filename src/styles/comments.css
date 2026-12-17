@@ -73,6 +73,7 @@ html.dark .mc {
   gap: 0.25rem 0.65rem;
 }
 .mc footer {
+  position: relative;
   margin-top: 0.35rem;
 }
 .mc [data-target],
@@ -209,4 +210,44 @@ html.dark .mc {
   .mc .discussion-list-head {
     margin-top: 2rem;
   }
+}
+.mc .comment-sticker-tools {
+  margin-inline-start: auto;
+}
+.mc button[data-sticker-toggle] {
+  min-height: 2.25rem;
+  padding-inline: 0.35rem;
+}
+.mc .comment-sticker-tools + button[type='submit'] {
+  margin-inline-start: 0;
+}
+.mc [data-sticker-picker]:not([hidden]) {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: calc(100% + 0.35rem);
+  inset-inline-end: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 2.75rem);
+  gap: 0.2rem;
+  padding: 0.3rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--page);
+  box-shadow: 0 8px 25px rgb(0 0 0 / 12%);
+}
+.mc [data-sticker] {
+  display: grid;
+  min-height: 2.75rem;
+  place-items: center;
+  border-radius: 5px;
+}
+.mc [data-sticker]:is(:hover, :focus-visible) {
+  background: var(--panel);
+}
+.mc .comment-sticker {
+  display: inline-block;
+  width: 2em;
+  height: 2em;
+  margin-inline: 0.12em;
+  vertical-align: -0.55em;
 }

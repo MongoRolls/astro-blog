@@ -183,3 +183,56 @@ test('places the paper composer above the sorted discussion list', async ({ page
   await discussion.getByRole('combobox', { name: '评论排序' }).selectOption('oldest')
   await expect(discussion.locator('article').first()).toHaveAttribute('id', 'comment-early')
 })
+
+test('inserts bundled stickers at the caret and renders only known markers', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 650 })
+  let sentBody: string | undefined
+  await page.route('**/v1/threads/**', (route) => {
+    if (route.request().method() === 'POST') {
+      sentBody = route.request().postDataJSON().body
+      return route.fulfill({ status: 202, json: { status: 'received' } })
+    }
+    return route.fulfill({
+      json: {
+        thread: 'zh-CN:tools',
+        comments: [
+          { id: 'a', root: 'a', parent: null, nick: '小满', body: '你好[smoji:hello]，[smoji:unknown] 保留。', created: 1796864400000, owner: 0 },
+        ],
+      },
+    })
+  })
+  await page.goto(path)
+  const discussion = page.locator('.mc')
+  await discussion.scrollIntoViewIfNeeded()
+  const published = discussion.locator('article')
+  const image = published.getByRole('img', { name: '打招呼' })
+  await expect(image).toHaveAttribute('src', '/stickers/mango/hello.svg')
+  await image.scrollIntoViewIfNeeded()
+  await expect.poll(() => image.evaluate(e => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  await expect(published.locator('img')).toHaveCount(1)
+  await expect(published).toContainText('[smoji:unknown] 保留。')
+  const field = discussion.locator('textarea')
+  const toggle = discussion.getByRole('button', { name: '贴纸' })
+  await field.fill('前后')
+  await field.press('Home')
+  await field.press('ArrowRight')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  const picker = discussion.getByRole('group', { name: '芒果猫贴纸' })
+  await expect(picker.getByRole('button')).toHaveCount(6)
+  expect(await picker.evaluate((e) => {
+    const r = e.getBoundingClientRect()
+    return r.left >= 0 && r.right <= document.documentElement.clientWidth
+  })).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(toggle).toBeFocused()
+  await expect(picker).toBeHidden()
+  await toggle.click()
+  await picker.getByRole('button', { name: '谢谢' }).click()
+  await expect(field).toHaveValue('前[smoji:thanks]后')
+  await page.reload()
+  await expect(field).toHaveValue('前[smoji:thanks]后')
+  await discussion.locator('[type=submit]').click()
+  await expect(discussion.locator('[data-feedback]')).toContainText('已收到')
+  expect(sentBody).toBe('前[smoji:thanks]后')
+})
