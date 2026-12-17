@@ -25,6 +25,7 @@ function mount(el: HTMLElement) {
   const length = get('[data-length]')
   const send = get<HTMLButtonElement>('[type=submit]')
   const banner = get('[data-target]')
+  const newTitle = form.querySelectorAll<HTMLElement>('[data-new-title]')
   const stickerToggle = get<HTMLButtonElement>('[data-sticker-toggle]')
   const stickerPicker = get('[data-sticker-picker]')
   const feedback = get('[data-feedback]')
@@ -102,7 +103,8 @@ function mount(el: HTMLElement) {
     const destination = target?.slot ?? top
     destination.append(composer)
     banner.hidden = !target
-    get('[data-target] span').textContent = target
+    newTitle.forEach(node => node.hidden = Boolean(target))
+    get('[data-target] h3').textContent = target
       ? t('回复 ', 'Reply to ') + (target.message.nick || t('匿名', 'Anonymous'))
       : ''
     feedback.textContent = ''

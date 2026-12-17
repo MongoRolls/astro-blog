@@ -5,6 +5,9 @@
   --panel: color-mix(in srgb, var(--ink) 4%, var(--page));
   --rule: color-mix(in srgb, var(--ink) 14%, var(--page));
   --rust-text: #9f462f;
+  --action-label: var(--page);
+  --paper: color-mix(in srgb, var(--rust-text) 5%, rgb(var(--color-bg-card)));
+  --paper-border: color-mix(in srgb, var(--rust-text) 15%, var(--paper));
   width: 100%;
   max-width: var(--content-width, 674px);
   margin: 3rem 0 4.5rem;
@@ -14,6 +17,8 @@
 }
 html.dark .mc {
   --rust-text: #f1a18b;
+  --paper: color-mix(in srgb, var(--rust-text) 6%, rgb(var(--color-bg-card)));
+  --paper-border: color-mix(in srgb, var(--rust-text) 16%, var(--paper));
 }
 .mc [hidden] {
   display: none;
@@ -30,6 +35,24 @@ html.dark .mc {
 .mc form {
   margin: 0;
 }
+.mc .comment-paper {
+  padding: clamp(0.75rem, 2.4vw, 1.125rem);
+  border: 1px solid var(--paper-border);
+  border-radius: 0.75rem;
+  background: var(--paper);
+}
+.mc .comment-intro {
+  margin: 0 0 0.7rem;
+}
+.mc .comment-intro h3 {
+  font: 650 1.2rem/1.35 var(--font-serif);
+}
+.mc .comment-intro p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
 .mc :where(input[name='nick'], textarea) {
   min-width: 0;
   width: 100%;
@@ -45,7 +68,6 @@ html.dark .mc {
   min-height: 4.5rem;
   max-height: 45vh;
   padding-block: 0.25rem 0.75rem;
-  border-bottom: 1px solid var(--rule);
   field-sizing: content;
   resize: vertical;
 }
@@ -62,10 +84,21 @@ html.dark .mc {
   max-width: 14rem;
   border-bottom: 1px solid var(--rule);
 }
-.mc :is(textarea, input[name='nick']):focus {
+.mc input[name='nick']:focus {
   outline: none;
   border-color: var(--rust-text);
   box-shadow: 0 1px var(--rust-text);
+}
+.mc textarea:focus {
+  outline: none;
+}
+.mc .comment-paper:has(textarea:focus) .comment-toolbar {
+  border-color: var(--rust-text);
+}
+@media (forced-colors: active) {
+  .mc textarea:focus {
+    outline: 1px solid Highlight;
+  }
 }
 .mc :is(textarea, input)::placeholder {
   color: var(--muted);
@@ -75,33 +108,34 @@ html.dark .mc {
   outline: 2px solid var(--rust-text);
   outline-offset: 2px;
 }
-.mc :is(footer, [data-target], .discussion-list-head, .byline):not([hidden]) {
+.mc :is(.comment-toolbar, [data-target], .discussion-list-head, .byline):not([hidden]) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.25rem 0.65rem;
 }
-.mc footer {
+.mc .comment-toolbar {
   position: relative;
-  margin-top: 0.125rem;
+  flex-wrap: nowrap;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--paper-border);
 }
-.mc footer button {
+.mc .comment-toolbar button,
+.mc [data-cancel] {
   min-height: 2.75rem;
+}
+.mc [data-name-edit] {
+  text-align: start;
 }
 .mc .comment-note {
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
+  margin-top: 0.35rem;
 }
 .mc [data-length] {
   margin-inline-start: auto;
   white-space: nowrap;
-}
-.mc form:not(:focus-within):has(textarea:placeholder-shown) #comment-policy {
-  visibility: hidden;
-}
-.mc form:has([data-feedback]:not(:empty)) #comment-policy {
-  display: none;
 }
 .mc [data-target],
 .mc .discussion-list-head {
@@ -134,11 +168,18 @@ html.dark .mc {
   text-underline-offset: 0.22em;
 }
 .mc button[type='submit'] {
-  min-width: 2.75rem;
-  text-align: end;
-  color: var(--rust-text);
-  font-weight: 600;
+  flex: none;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--rust-text);
+  color: var(--action-label);
   font-size: 0.875rem;
+  font-weight: 600;
+}
+.mc button[type='submit']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--rust-text) 90%, var(--ink));
+  color: var(--action-label);
+  text-decoration: none;
 }
 .mc button:disabled {
   opacity: 0.65;
@@ -220,6 +261,7 @@ html.dark .mc {
 }
 .mc button[data-sticker-toggle] {
   display: grid;
+  color: var(--rust-text);
   width: 2.75rem;
   place-items: center;
 }

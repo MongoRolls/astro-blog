@@ -140,6 +140,8 @@ test('keeps one inline composer at the selected comment on a narrow screen', asy
   await discussion.locator('textarea').fill('主评论草稿')
   await rootButton.click()
   await expect(root.locator('textarea')).toBeFocused()
+  await expect(root.getByRole('heading', { name: '回复 River' })).toBeVisible()
+  await expect(discussion.getByRole('heading', { name: '写给作者' })).toBeHidden()
   await expect(rootButton).toHaveAttribute('aria-expanded', 'true')
   await root.locator('textarea').fill('第一条回复草稿')
 
@@ -174,7 +176,10 @@ test('places the text-first composer above the sorted discussion list', async ({
   await discussion.scrollIntoViewIfNeeded()
   await expect(discussion.getByRole('heading', { name: '2 条评论' })).toBeVisible()
   await expect(discussion.locator('[data-target]')).toBeHidden()
-  await expect(discussion.locator('textarea')).toHaveCSS('border-bottom-width', '1px')
+  await expect(discussion.locator('textarea')).toHaveCSS('border-bottom-width', '0px')
+  await expect(discussion.locator('.comment-paper')).toHaveCSS('border-top-width', '1px')
+  await expect(discussion.locator('.comment-toolbar')).toHaveCSS('border-top-width', '1px')
+  await expect(discussion.getByRole('heading', { name: '写给作者' })).toBeVisible()
   await expect(discussion.locator('textarea')).toHaveCSS('border-top-width', '0px')
   const topToBottom = await discussion.evaluate((el) => {
     const top = (selector: string) => el.querySelector(selector)!.getBoundingClientRect().top
