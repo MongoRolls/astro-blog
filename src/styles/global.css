@@ -57,28 +57,29 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     /* 正文最大宽度，明暗主题保持一致 */
     --content-width: 674px;
 
     /* 主题色 - 统一使用空格分隔的 RGB 三元组，便于配合 rgb(var(...) / alpha) */
-    --color-primary: 14 165 233; /* sky-500 */
-    --color-primary-dark: 56 189 248; /* sky-400 用于暗色模式 */
-    --color-brand: 66 91 197;
-    --color-secondary: 236 72 153; /* pink-500 */
+    --color-primary: 183 81 51;
+    --color-primary-dark: 164 69 41;
+    --color-brand: 183 81 51;
+    --color-secondary: 164 69 41;
 
     /* 文本颜色 */
-    --color-text-main: 23 23 23; /* #171717 主要文本 */
-    --color-text-p: 32 35 40; /* #202328 段落文本 */
-    --color-text-muted: 107 114 128; /* gray-500 次要文本 */
+    --color-text-main: 28 25 23; /* #1c1917 主要文本 */
+    --color-text-p: 56 52 51; /* #383433 段落文本 */
+    --color-text-muted: 102 98 97;
 
     /* 背景颜色 */
     --color-bg-main: 255 255 255; /* #FFFFFF 主背景 */
-    --color-bg-muted: 240 240 240; /* #F0F0F0 次要背景 */
+    --color-bg-muted: 247 245 245; /* #f7f5f5 次要背景 */
     --color-bg-card: 255 255 255; /* 卡片背景 */
 
     /* 边框颜色 */
-    --color-border-main: 23 23 23; /* #171717 主边框 */
-    --color-border-card: 209 213 219; /* gray-300 卡片边框 */
+    --color-border-main: 28 25 23; /* #1c1917 主边框 */
+    --color-border-card: 234 231 230;
 
     /* 卡片特效 */
     --card-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
@@ -86,33 +87,32 @@
     --card-transition: 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
     /* 链接颜色（默认） */
-    --link-fg: rgba(23, 23, 23, 0.92);
-    --link-bg-hover: rgba(55, 53, 47, 0.08);
-    --link-bg-active: rgba(55, 53, 47, 0.12);
+    --link-fg: rgba(28, 25, 23, 0.92);
+    --link-bg-hover: rgba(183, 81, 51, 0.08);
+    --link-bg-active: rgba(183, 81, 51, 0.12);
   }
 
-  /* Catppuccin Mocha: https://github.com/catppuccin/catppuccin */
   html.dark {
     color-scheme: dark;
-    --color-text-main: 205 214 244;
-    --color-text-p: 186 194 222;
-    --color-text-muted: 166 173 200;
-    --color-bg-main: 30 30 46;
-    --color-bg-muted: 49 50 68;
-    --color-bg-card: 24 24 37;
-    --color-primary: 137 180 250;
-    --color-primary-dark: 180 190 254;
-    --color-primary-glow: 180 190 254;
-    --color-brand: 180 190 254;
-    --color-secondary: 203 166 247;
-    --color-border-main: 108 112 134;
-    --color-border-card: 69 71 90;
+    --color-text-main: 230 224 221;
+    --color-text-p: 204 198 196;
+    --color-text-muted: 169 163 161;
+    --color-bg-main: 22 22 29;
+    --color-bg-muted: 33 33 40;
+    --color-bg-card: 40 40 48;
+    --color-primary: 230 141 115;
+    --color-primary-dark: 230 141 115;
+    --color-primary-glow: 230 141 115;
+    --color-brand: 230 141 115;
+    --color-secondary: 230 141 115;
+    --color-border-main: 169 163 161;
+    --color-border-card: 52 52 60;
     --card-shadow: 0 8px 24px rgb(17 17 27 / 0.25);
     --card-shadow-hover: 0 14px 32px rgb(17 17 27 / 0.4);
     --card-border-blur: 12px;
-    --link-fg: rgb(205 214 244);
-    --link-bg-hover: rgb(180 190 254 / 0.1);
-    --link-bg-active: rgb(180 190 254 / 0.17);
+    --link-fg: rgb(230 224 221);
+    --link-bg-hover: rgb(230 141 115 / 0.1);
+    --link-bg-active: rgb(230 141 115 / 0.17);
   }
 
   /* 基础字体设置，确保页面默认使用自定义的中英文字体 */
@@ -205,7 +205,7 @@
 
   /* Markdown 正文排版定制（替代旧 tailwind.config.cjs typography 扩展） */
   .prose :where(a):not(:where(.not-prose, .not-prose *)) {
-    color: rgb(var(--color-text-main) / 0.86);
+    color: rgb(var(--color-primary));
     text-decoration: underline;
     text-decoration-thickness: 1.35px;
     text-decoration-color: rgb(var(--color-text-main) / 0.28);
@@ -243,8 +243,8 @@
     font-family: var(--font-mono);
     font-size: 0.92em;
     font-weight: 500;
-    background-color: rgba(237, 237, 235, 0.9);
-    color: #111827;
+    background-color: rgb(var(--color-bg-muted));
+    color: rgb(var(--color-text-main));
     border-radius: 0.3rem;
     padding: 0.08em 0.4em;
     margin: 0 0.18em;
@@ -474,7 +474,41 @@
 html {
   text-autospace: normal;
   scroll-behavior: smooth;
-  @apply transition-colors duration-300;
+  background-color: rgb(var(--color-bg-main));
+}
+
+/* Keep Astro navigation transitions independent of manual theme changes. */
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-reveal::view-transition-new(root) {
+  animation: spread-theme 650ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes spread-theme {
+  from { clip-path: circle(0 at var(--theme-origin)); }
+  to { clip-path: circle(var(--theme-radius) at var(--theme-origin)); }
+}
+
+html.theme-reveal,
+html.theme-reveal * {
+  transition: none !important;
+}
+
+html.theme-fade,
+html.theme-fade * {
+  transition: color 450ms, background-color 450ms, border-color 450ms, fill 450ms, stroke 450ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-fade,
+  html.theme-fade * {
+    transition-duration: 250ms !important;
+  }
+
 }
 
 main :where(h2[id], h3[id], [data-article-fragment-anchor][id]) {
@@ -530,6 +564,7 @@ main :where(h2[id], h3[id], [data-article-fragment-anchor][id]) {
 
 @supports (text-autospace: normal) {
   :root {
+    color-scheme: light;
     text-autospace: normal;
   }
 }
@@ -546,7 +581,7 @@ main :where(h2[id], h3[id], [data-article-fragment-anchor][id]) {
 }
 
 /* Semantic accents also cover titles outside the Markdown typography wrapper. */
-html.dark ::selection { background: rgb(180 190 254 / 0.25); color: rgb(var(--color-text-main)); }
+::selection { background: rgb(var(--color-brand) / 0.25); color: rgb(var(--color-text-main)); }
 html.dark .prose { --tw-prose-invert-bullets: rgb(var(--color-text-muted)); --tw-prose-invert-hr: rgb(var(--color-border-card)); }
 html.dark .prose a { color: rgb(var(--color-primary)); text-decoration-color: rgb(var(--color-primary) / 0.4); }
 html.dark .prose summary { color: rgb(var(--color-brand)); }

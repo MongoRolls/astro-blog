@@ -409,13 +409,13 @@ test('dark mode persists across ClientRouter navigations, language switches, and
 
   await page.locator('#theme-toggle').click()
   await expect(page.locator('html')).toHaveClass(/\bdark\b/)
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(30, 30, 46)')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(22, 22, 29)')
 
   // Soft navigate to blog feed, then article detail, then switch locale
   await page.locator('nav .nav-link[href="/blog/"]').click()
   await expect(page).toHaveURL(/\/blog\/$/)
   await expect(page.locator('html')).toHaveClass(/\bdark\b/)
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(30, 30, 46)')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(22, 22, 29)')
 
   await page.locator('.feed-title-link').first().click()
   await expect(page).toHaveURL(/\/blog\/.+\/$/)
@@ -490,4 +490,23 @@ test('code copy rebinds to the current language after client navigation', async 
       await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     }
   }
+})
+
+test('theme toggle returns to system colors on mobile with reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.goto('/')
+  const button = page.locator('#theme-toggle')
+  await expect(button).toHaveAccessibleName('切换到浅色')
+  await button.press('Enter')
+  await expect(button).toHaveAccessibleName('切换到深色')
+  await expect(page.locator('html')).not.toHaveClass(/theme-reveal/)
+  expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('light')
+  await page.reload()
+  await expect(button).toHaveAccessibleName('切换到深色')
+  await button.press('Space')
+  await expect(button).toHaveAccessibleName('切换到浅色')
+  expect(await page.evaluate(() => localStorage.getItem('theme'))).toBeNull()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(button).toHaveAccessibleName('切换到深色')
 })

@@ -39,31 +39,33 @@ const hasTableOfContents = isBlogPostPath
         <script is:inline>
         // 初始化主题 - 确保首次渲染与 Astro ClientRouter 软导航切换前后均保持一致，避免闪烁或掉回浅色
         (() => {
-          const resolveDark = () => {
-            try {
-              const savedTheme = localStorage.getItem('theme')
-              if (savedTheme === 'dark')
-                return true
-              if (savedTheme === 'light')
-                return false
-            }
-            catch {}
-            return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
-          }
+          if (window.__blogThemeSwapBound)
+            return
+          window.__blogThemeSwapBound = true
 
-          const applyTheme = (doc = document) => {
-            doc.documentElement.classList.toggle('dark', resolveDark())
+          const root = document.documentElement
+          try {
+            const saved = localStorage.getItem('theme')
+            if (saved === 'dark' || saved === 'light')
+              root.dataset.themeOverride = saved
           }
+          catch {}
 
-          applyTheme()
+          const dark = root.dataset.themeOverride
+            ? root.dataset.themeOverride === 'dark'
+            : matchMedia('(prefers-color-scheme: dark)').matches
+          root.classList.toggle('dark', dark)
+          const tint = document.querySelector('meta[name="theme-color"]')
+          tint.content = dark ? '#16161d' : '#ffffff'
 
-          if (!window.__blogThemeSwapBound) {
-            window.__blogThemeSwapBound = true
-            document.addEventListener('astro:before-swap', (event) => {
-              if (event.newDocument)
-                applyTheme(event.newDocument)
-            })
-          }
+          document.addEventListener('astro:before-swap', ({ newDocument }) => {
+            const next = newDocument.documentElement
+            next.classList.toggle('dark', root.classList.contains('dark'))
+            if (root.dataset.themeOverride)
+              next.dataset.themeOverride = root.dataset.themeOverride
+            newDocument.querySelector('meta[name="theme-color"]').content
+              = document.querySelector('meta[name="theme-color"]').content
+          })
         })()
         </script>
         <ClientRouter />
