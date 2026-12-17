@@ -21,6 +21,8 @@ function mount(el: HTMLElement) {
   const form = get<HTMLFormElement>('form')
   const field = get<HTMLTextAreaElement>('textarea')
   const nick = get<HTMLInputElement>('[name=nick]')
+  const editName = get<HTMLButtonElement>('[data-name-edit]')
+  const length = get('[data-length]')
   const send = get<HTMLButtonElement>('[type=submit]')
   const banner = get('[data-target]')
   const stickerToggle = get<HTMLButtonElement>('[data-sticker-toggle]')
@@ -46,7 +48,8 @@ function mount(el: HTMLElement) {
   function save(change = true) {
     if (change)
       token = ''
-    get('[data-length]').textContent = `${field.value.length} / 2000`
+    length.hidden = field.value.length < field.maxLength - 200
+    length.textContent = `${field.value.length} / ${field.maxLength}`
     try {
       if (field.value || nick.value)
         sessionStorage.setItem(draftKey(), JSON.stringify({ body: field.value, nick: nick.value, token }))
@@ -54,6 +57,21 @@ function mount(el: HTMLElement) {
     }
     catch {}
   }
+  function showName(editing: boolean) {
+    nick.hidden = !editing && !nick.value
+    editName.hidden = !nick.hidden
+  }
+  editName.addEventListener('click', () => {
+    showName(true)
+    nick.focus()
+  }, { signal })
+  nick.addEventListener('blur', () => showName(false), { signal })
+  nick.addEventListener('keydown', (event) => {
+    if (event.isComposing || (event.key !== 'Escape' && event.key !== 'Enter'))
+      return
+    event.preventDefault()
+    field.focus()
+  }, { signal })
   function restore() {
     nick.value = field.value = token = ''
     try {
@@ -63,6 +81,7 @@ function mount(el: HTMLElement) {
       token = data.token || ''
     }
     catch {}
+    showName(false)
     save(false)
   }
   function setStickers(open: boolean) {
@@ -310,6 +329,7 @@ function mount(el: HTMLElement) {
         if (signal.aborted)
           return
         field.value = nick.value = ''
+        showName(false)
         save()
         feedback.textContent = t(
           '已收到，审核通过后会显示在这里。',

@@ -159,7 +159,7 @@ test('keeps one inline composer at the selected comment on a narrow screen', asy
   await expect(discussion.locator('[data-top-composer] textarea')).toHaveValue('主评论草稿')
 })
 
-test('places the paper composer above the sorted discussion list', async ({ page }) => {
+test('places the text-first composer above the sorted discussion list', async ({ page }) => {
   await page.route('**/v1/threads/**', r => r.fulfill({
     json: {
       thread: 'zh-CN:tools',
@@ -174,9 +174,11 @@ test('places the paper composer above the sorted discussion list', async ({ page
   await discussion.scrollIntoViewIfNeeded()
   await expect(discussion.getByRole('heading', { name: '2 条评论' })).toBeVisible()
   await expect(discussion.locator('[data-target]')).toBeHidden()
+  await expect(discussion.locator('textarea')).toHaveCSS('border-bottom-width', '1px')
+  await expect(discussion.locator('textarea')).toHaveCSS('border-top-width', '0px')
   const topToBottom = await discussion.evaluate((el) => {
     const top = (selector: string) => el.querySelector(selector)!.getBoundingClientRect().top
-    return [top('#discussion'), top('[name=nick]'), top('textarea'), top('footer'), top('[data-count]')]
+    return [top('#discussion'), top('textarea'), top('footer'), top('[data-name-edit]'), top('[data-count]')]
   })
   expect(topToBottom).toEqual([...topToBottom].sort((a, b) => a - b))
   await expect(discussion.locator('article').first()).toHaveAttribute('id', 'comment-late')
@@ -235,4 +237,41 @@ test('inserts bundled stickers at the caret and renders only known markers', asy
   await discussion.locator('[type=submit]').click()
   await expect(discussion.locator('[data-feedback]')).toContainText('已收到')
   expect(sentBody).toBe('前[smoji:thanks]后')
+})
+
+test('keeps optional names and near-limit counts local to the active draft', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 650 })
+  await page.route('**/v1/threads/**', r => r.fulfill({
+    json: {
+      thread: 'zh-CN:tools',
+      comments: [{ id: 'one', root: 'one', parent: null, nick: 'River', body: '你好', created: 1796864400000, owner: 0 }],
+    },
+  }))
+  await page.goto(`${path}#discussion`)
+  const form = page.locator('.mc form')
+  const field = form.locator('textarea')
+  const nick = form.locator('[name=nick]')
+  const add = form.getByRole('button', { name: '添加昵称' })
+  await expect(nick).toBeHidden()
+  await expect(form.locator('[data-length]')).toBeHidden()
+  await add.click()
+  await expect(nick).toBeFocused()
+  await nick.press('Escape')
+  await expect(field).toBeFocused()
+  await expect(add).toBeVisible()
+  await add.click()
+  await nick.fill('小满')
+  await nick.press('Enter')
+  await expect(field).toBeFocused()
+  await expect(form.locator('#comment-policy')).toBeVisible()
+  await field.fill('文'.repeat(1800))
+  await expect(form.locator('[data-length]')).toBeVisible()
+  expect(await form.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true)
+  await page.locator('.mc article .byline button').click()
+  await expect(nick).toBeHidden()
+  await expect(form.locator('[data-length]')).toBeHidden()
+  await form.getByText('取消回复').click()
+  await expect(nick).toBeVisible()
+  await expect(nick).toHaveValue('小满')
+  await expect(form.locator('[data-length]')).toHaveText('1800 / 2000')
 })

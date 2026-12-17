@@ -4,7 +4,6 @@
   --page: rgb(var(--color-bg-main));
   --panel: color-mix(in srgb, var(--ink) 4%, var(--page));
   --rule: color-mix(in srgb, var(--ink) 14%, var(--page));
-  --rust: #ac4d33;
   --rust-text: #9f462f;
   width: 100%;
   max-width: var(--content-width, 674px);
@@ -14,7 +13,6 @@
   overflow-wrap: anywhere;
 }
 html.dark .mc {
-  --rust: #9f422d;
   --rust-text: #f1a18b;
 }
 .mc [hidden] {
@@ -30,39 +28,50 @@ html.dark .mc {
   font-weight: 700;
 }
 .mc form {
-  display: grid;
-  gap: 0.5rem;
   margin: 0;
-  padding: 0.75rem;
-  border-radius: 10px;
-  background: var(--panel);
 }
-.mc :is(input[name='nick'], textarea) {
-  display: block;
-  width: 100%;
+.mc :where(input[name='nick'], textarea) {
   min-width: 0;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  background: var(--page);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
-}
-.mc input[name='nick'] {
-  min-height: 2.625rem;
+  font-size: 1rem;
 }
 .mc textarea {
-  min-height: 11.625rem;
+  display: block;
+  min-height: 4.5rem;
+  max-height: 45vh;
+  padding-block: 0.25rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  field-sizing: content;
   resize: vertical;
 }
-.mc .inline-composer textarea {
-  height: 7rem;
-  min-height: 6rem;
+@supports (field-sizing: content) {
+  .mc textarea {
+    resize: none;
+  }
+}
+.mc .comment-identity {
+  flex: 1;
+  min-width: 0;
+}
+.mc input[name='nick'] {
+  max-width: 14rem;
+  border-bottom: 1px solid var(--rule);
+}
+.mc :is(textarea, input[name='nick']):focus {
+  outline: none;
+  border-color: var(--rust-text);
+  box-shadow: 0 1px var(--rust-text);
 }
 .mc :is(textarea, input)::placeholder {
   color: var(--muted);
   opacity: 1;
 }
-.mc :is(input, textarea, button, select, a):focus-visible {
+.mc :is(button, select, a):focus-visible {
   outline: 2px solid var(--rust-text);
   outline-offset: 2px;
 }
@@ -74,7 +83,25 @@ html.dark .mc {
 }
 .mc footer {
   position: relative;
-  margin-top: 0.35rem;
+  margin-top: 0.125rem;
+}
+.mc footer button {
+  min-height: 2.75rem;
+}
+.mc .comment-note {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.mc [data-length] {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+.mc form:not(:focus-within):has(textarea:placeholder-shown) #comment-policy {
+  visibility: hidden;
+}
+.mc form:has([data-feedback]:not(:empty)) #comment-policy {
+  display: none;
 }
 .mc [data-target],
 .mc .discussion-list-head {
@@ -89,7 +116,6 @@ html.dark .mc {
   font-variant-numeric: tabular-nums;
 }
 .mc [data-feedback] {
-  flex: 1 0 7rem;
   margin: 0;
   line-height: 1.4;
 }
@@ -101,30 +127,25 @@ html.dark .mc {
   font-size: 0.8125rem;
   cursor: pointer;
 }
-.mc button:not([type='submit']):hover,
+.mc button:hover:not(:disabled),
 .mc a:hover {
   color: var(--rust-text);
   text-decoration: underline;
   text-underline-offset: 0.22em;
 }
 .mc button[type='submit'] {
-  min-height: 2.25rem;
-  margin-inline-start: auto;
-  padding: 0.25rem 1.45rem;
-  border-radius: 999px;
-  background: var(--rust);
-  color: #fff;
+  min-width: 2.75rem;
+  text-align: end;
+  color: var(--rust-text);
+  font-weight: 600;
   font-size: 0.875rem;
-}
-.mc button[type='submit']:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--rust) 90%, #000);
 }
 .mc button:disabled {
   opacity: 0.65;
   cursor: wait;
 }
 .mc .discussion-list-head {
-  margin: 2.75rem 0 0.6rem;
+  margin: 0.75rem 0 0.6rem;
 }
 .mc [data-order] {
   max-width: 100%;
@@ -197,29 +218,10 @@ html.dark .mc {
 .mc #discussion {
   scroll-margin-top: 6.5rem;
 }
-@media (max-width: 520px) {
-  .mc form {
-    padding: 0.6rem;
-  }
-  .mc textarea {
-    min-height: 9rem;
-  }
-  .mc :is(input[name='nick'], textarea) {
-    font-size: 1rem;
-  }
-  .mc .discussion-list-head {
-    margin-top: 2rem;
-  }
-}
-.mc .comment-sticker-tools {
-  margin-inline-start: auto;
-}
 .mc button[data-sticker-toggle] {
-  min-height: 2.25rem;
-  padding-inline: 0.35rem;
-}
-.mc .comment-sticker-tools + button[type='submit'] {
-  margin-inline-start: 0;
+  display: grid;
+  width: 2.75rem;
+  place-items: center;
 }
 .mc [data-sticker-picker]:not([hidden]) {
   position: absolute;

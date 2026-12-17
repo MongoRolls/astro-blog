@@ -18,14 +18,20 @@ const thread = `${locale}:${commentKey}`
       <div id="comment-composer" data-composer>
         <form>
           <div data-target hidden><span></span><button type="button" data-cancel>{english ? 'Cancel reply' : '取消回复'}</button></div>
-          <input name="nick" aria-label={english ? 'Nickname' : '昵称'} autocomplete="nickname" maxlength="32" placeholder={english ? 'Nickname (optional)' : '昵称（选填）'} />
-          <textarea aria-label={english ? 'Comment' : '评论内容'} required maxlength="2000" rows="7" placeholder={english ? 'Plain text only. Comments appear after review.' : '仅支持纯文本，评论将在审核后公开。'}></textarea>
+          <textarea aria-label={english ? 'Comment' : '评论内容'} aria-describedby="comment-policy" required maxlength="2000" rows="2" placeholder={english ? 'Write a comment…' : '写下你的想法…'}></textarea>
           <input name="company" hidden tabindex="-1" autocomplete="off" aria-hidden="true" />
           <footer>
-            <small data-length>0 / 2000</small>
-            <p role="status" data-feedback></p>
+            <div class="comment-identity">
+              <button type="button" data-name-edit aria-controls="comment-nick">{english ? 'Add a name' : '添加昵称'}</button>
+              <input hidden id="comment-nick" name="nick" aria-label={english ? 'Nickname' : '昵称'} autocomplete="nickname" maxlength="32" placeholder={english ? 'Name (optional)' : '昵称（选填）'} />
+            </div>
             <div class="comment-sticker-tools">
-              <button type="button" data-sticker-toggle aria-expanded="false" aria-controls="comment-sticker-picker" disabled>{english ? 'Stickers' : '贴纸'}</button>
+              <button type="button" data-sticker-toggle aria-expanded="false" aria-controls="comment-sticker-picker" disabled aria-label={english ? 'Stickers' : '贴纸'} title={english ? 'Stickers' : '贴纸'}>
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="9.25" />
+                  <path d="M9 10v.5m6-.5v.5M8.5 14a4.2 4.2 0 0 0 7 0" />
+                </svg>
+              </button>
               <div id="comment-sticker-picker" data-sticker-picker role="group" aria-label={english ? 'Mango cat stickers' : '芒果猫贴纸'} hidden>
                 {commentStickers.map(sticker => (
                   <button type="button" data-sticker={sticker.id} aria-label={english ? sticker.en : sticker.zh} title={english ? sticker.en : sticker.zh}>
@@ -36,6 +42,11 @@ const thread = `${locale}:${commentKey}`
             </div>
             <button type="submit" disabled>{english ? 'Post comment' : '发布'}</button>
           </footer>
+          <div class="comment-note">
+            <small id="comment-policy">{english ? 'Plain text only. Comments appear after review.' : '仅支持纯文本，评论将在审核后公开。'}</small>
+            <p role="status" data-feedback></p>
+            <small data-length hidden></small>
+          </div>
         </form>
         <p role="status" data-readonly-hint hidden>{english ? 'Read-only preview.' : '当前为只读预览。'}</p>
       </div>
