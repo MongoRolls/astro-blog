@@ -220,7 +220,7 @@ test('inserts bundled stickers at the caret and renders only known markers', asy
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   const picker = discussion.getByRole('group', { name: '芒果猫贴纸' })
   await expect(picker.getByRole('button')).toHaveCount(6)
-  expect(await picker.evaluate(e => {
+  expect(await picker.evaluate((e) => {
     const r = e.getBoundingClientRect()
     return r.left >= 0 && r.right <= document.documentElement.clientWidth
   })).toBe(true)

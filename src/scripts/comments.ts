@@ -102,8 +102,9 @@ function mount(el: HTMLElement) {
   stickerToggle.addEventListener('click', () => setStickers(stickerPicker.hidden), { signal })
   document.addEventListener('pointerdown', (event) => {
     if (!stickerPicker.hidden && event.target instanceof Node
-      && !stickerPicker.contains(event.target) && !stickerToggle.contains(event.target))
+      && !stickerPicker.contains(event.target) && !stickerToggle.contains(event.target)) {
       setStickers(false)
+    }
   }, { signal })
   form.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !stickerPicker.hidden) {
