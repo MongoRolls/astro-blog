@@ -9,6 +9,15 @@ interface Message {
   created: number
   owner: number
 }
+function isMessage(value: unknown): value is Message {
+  const m = value as Partial<Message> | null | undefined
+  return Boolean(m
+    && typeof m.id === 'string' && /^[a-z0-9-]+$/i.test(m.id)
+    && typeof m.root === 'string' && (m.parent === null || typeof m.parent === 'string')
+    && typeof m.body === 'string' && typeof m.nick === 'string'
+    && typeof m.created === 'number' && Number.isFinite(new Date(m.created).getTime())
+    && typeof m.owner === 'number')
+}
 function mount(el: HTMLElement) {
   const thread = el.dataset.thread!
   const endpoint = `${el.dataset.api}/v1/threads/${thread}/comments`
@@ -45,6 +54,8 @@ function mount(el: HTMLElement) {
   let replyButton: HTMLButtonElement | undefined
   let token = ''
   let pending = false
+  let snapshot: Message[] = []
+  const confirmed = new Map<string, Message>()
   const draftKey = () => ['mc', thread, parent || 'main'].join('/')
   function save(change = true) {
     if (change)
@@ -182,6 +193,7 @@ function mount(el: HTMLElement) {
       throw new Error('invalid snapshot')
     }
     const fragment = document.createDocumentFragment()
+    let active: { slot: HTMLElement, button: HTMLButtonElement } | undefined
     function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '') {
       const node = document.createElement(tag)
       node.textContent = text
@@ -222,6 +234,8 @@ function mount(el: HTMLElement) {
         reply.setAttribute('aria-expanded', 'false')
         const slot = element('div')
         slot.className = 'inline-composer'
+        if (m.id === parent)
+          active = { slot, button: reply }
         reply.addEventListener('click', () => select(parent === m.id ? undefined : { message: m, slot, button: reply }), { signal })
         author.append(link)
         if (!preview)
@@ -240,13 +254,35 @@ function mount(el: HTMLElement) {
       }
       fragment.append(discussion)
     }
-    list.replaceChildren(fragment)
+    if (active) {
+      const focus = document.activeElement
+      active.button.setAttribute('aria-expanded', 'true')
+      replyButton = active.button
+      active.slot.append(composer)
+      list.replaceChildren(fragment)
+      if (focus instanceof HTMLElement && composer.contains(focus))
+        focus.focus({ preventScroll: true })
+    }
+    else if (!parent) {
+      list.replaceChildren(fragment)
+    }
+    else {
+      // A stale list must not detach an active reply editor.
+      return
+    }
+    snapshot = messages
     listHead.hidden = false
     order.hidden = roots.length < 2
     count.textContent = t(`${messages.length} 条评论`, `${messages.length} ${messages.length === 1 ? 'comment' : 'comments'}`)
     loading.textContent = messages.length ? '' : t('还没有评论，来写第一条吧。', 'Be the first to comment.')
-    if (location.hash.startsWith('#comment-'))
-      document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  }
+  function withConfirmed(messages: Message[]) {
+    const next = new Map(messages.map(m => [m.id, m]))
+    for (const m of confirmed.values()) {
+      if (!next.has(m.id))
+        next.set(m.id, m)
+    }
+    return [...next.values()].sort((a, b) => a.created - b.created)
   }
   async function load() {
     retry.hidden = true
@@ -259,10 +295,13 @@ function mount(el: HTMLElement) {
       if (!response.ok)
         throw new Error('Comment request failed')
       const data = await response.json()
-      if (data.thread !== thread || !Array.isArray(data.comments))
+      if (data.thread !== thread || !Array.isArray(data.comments) || !data.comments.every(isMessage))
         throw new Error('Comment request failed')
-      if (!signal.aborted)
-        render(data.comments)
+      if (!signal.aborted) {
+        render(withConfirmed(data.comments))
+        if (location.hash.startsWith('#comment-'))
+          document.getElementById(location.hash.slice(1))?.scrollIntoView()
+      }
     }
     catch {
       if (signal.aborted)
@@ -326,17 +365,26 @@ function mount(el: HTMLElement) {
           )
           return
         }
-        if (res.status !== 202 || (await res.json()).status !== 'received')
+        if (res.status !== 202)
+          throw new Error('Comment request failed')
+        const result = await res.json()
+        if (result.status !== 'received')
           throw new Error('Comment request failed')
         if (signal.aborted)
           return
+        let published = false
+        // The server provides this public row only after committing it. Missing rows
+        // are legacy acknowledgments, not permission to render the submitted draft.
+        const row = result.comment
+        if (isMessage(row) && row.id === result.id && row.parent === payload.parent) {
+          confirmed.set(row.id, row)
+          render(withConfirmed(snapshot))
+          published = true
+        }
         field.value = nick.value = ''
         showName(false)
         save()
-        feedback.textContent = t(
-          '已收到，审核通过后会显示在这里。',
-          'Received. Your comment is awaiting review.',
-        )
+        feedback.textContent = published ? t('已发布。', 'Comment published.') : t('已收到。', 'Comment received.')
       }
       catch {
         if (!signal.aborted) {
