@@ -20,9 +20,18 @@ const thread = `${locale}:${commentKey}`
           <div data-target hidden><h3></h3><button type="button" data-cancel>{english ? 'Cancel' : '取消'}</button></div>
           <fieldset id="comment-identity-fields">
             <legend class="sr-only">{english ? 'Optional author details' : '选填署名信息'}</legend>
-            <input name="nick" aria-label={english ? 'Nickname (optional)' : '昵称（选填）'} placeholder={english ? 'Nickname' : '昵称（选填）'} autocomplete="nickname" maxlength="32" />
-            <input name="website" aria-label={english ? 'Website (optional, public)' : '域名（选填，公开）'} placeholder={english ? 'Website' : '域名（选填）'} type="url" autocomplete="url" maxlength="2048" aria-describedby="comment-website-hint" />
-            <input name="email" aria-label={english ? 'Email (optional, private)' : '邮箱（选填，不公开）'} placeholder={english ? 'Private email' : '邮箱·不公开'} type="email" autocomplete="off" maxlength="254" />
+            <label class="comment-identity-field">
+              <span>{english ? 'Name' : '昵称'}</span>
+              <input name="nick" aria-label={english ? 'Nickname (optional)' : '昵称（选填）'} placeholder={english ? 'Optional' : '选填'} autocomplete="nickname" maxlength="32" />
+            </label>
+            <label class="comment-identity-field">
+              <span>{english ? 'Email' : '邮箱'}</span>
+              <input name="email" aria-label={english ? 'Email (optional, private)' : '邮箱（选填，不公开）'} placeholder={english ? 'Private' : '不公开'} type="email" autocomplete="off" maxlength="254" />
+            </label>
+            <label class="comment-identity-field">
+              <span>{english ? 'Website' : '网址'}</span>
+              <input name="website" aria-label={english ? 'Website (optional, public)' : '域名（选填，公开）'} placeholder={english ? 'Optional' : '选填'} type="url" autocomplete="url" maxlength="2048" aria-describedby="comment-website-hint" />
+            </label>
             <small id="comment-website-hint" class="sr-only">{english ? 'Linked from your nickname. Start with https:// or http://.' : '公开为署名链接，请以 https:// 或 http:// 开头。'}</small>
           </fieldset>
           <textarea aria-label={english ? 'Comment' : '评论内容'} required maxlength="2000" rows="2" placeholder={english ? 'Share a thought or suggest an addition…' : '聊聊你的看法，或补充一条建议…'}></textarea>
