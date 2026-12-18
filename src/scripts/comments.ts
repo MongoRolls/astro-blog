@@ -227,7 +227,7 @@ function mount(el: HTMLElement) {
         field.setAttribute('aria-label', get('[data-target] h3').textContent!)
         field.focus()
       }
-      else {
+      else if (!top.contains(document.activeElement)) {
         previous?.focus()
       }
     }
@@ -285,7 +285,13 @@ function mount(el: HTMLElement) {
     function published() {
       field.value = nick.value = website.value = email.value = ''
       save()
-      feedback.textContent = t('已发布。', 'Comment published.')
+      if (inline) {
+        pending = false
+        select()
+      }
+      else {
+        feedback.textContent = t('已发布。', 'Comment published.')
+      }
     }
     async function reconcile() {
       await load(crypto.randomUUID())
