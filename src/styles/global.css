@@ -218,17 +218,6 @@
     text-decoration-color: rgb(var(--color-text-main) / 0.5);
   }
 
-  .prose :where(p, li):not(:where(.not-prose, .not-prose *)) {
-    font-family: var(--font-sans);
-    color: rgb(var(--color-text-p));
-    font-weight: 400;
-    font-size: 1.02rem;
-    letter-spacing: 0.01rem;
-    line-height: 1.5rem;
-    margin-top: 0.85em;
-    margin-bottom: 0.85em;
-  }
-
   .prose :where(strong):not(:where(.not-prose, .not-prose *)) {
     color: rgb(var(--color-text-main) / 0.95);
     font-weight: 700;
@@ -273,35 +262,6 @@
     font-family: var(--font-mono);
     font-size: 0.95em;
     font-weight: 500;
-  }
-
-  .prose :where(h1, h2, h3):not(:where(.not-prose, .not-prose *)) {
-    display: block;
-    font-family: var(--font-sans);
-    color: rgb(var(--color-text-main) / 0.95);
-    letter-spacing: -0.02em;
-    line-height: 1.25;
-  }
-
-  .prose :where(h1):not(:where(.not-prose, .not-prose *)) {
-    font-weight: 600;
-    font-size: 1.875rem;
-    margin-top: 1.5em;
-    margin-bottom: 0.95em;
-  }
-
-  .prose :where(h2):not(:where(.not-prose, .not-prose *)) {
-    font-weight: 600;
-    font-size: 1.5rem;
-    margin-top: 1.4em;
-    margin-bottom: 0.85em;
-  }
-
-  .prose :where(h3):not(:where(.not-prose, .not-prose *)) {
-    font-weight: 600;
-    font-size: 1.25rem;
-    margin-top: 1.2em;
-    margin-bottom: 0.75em;
   }
 
   .prose :where(summary):not(:where(.not-prose, .not-prose *)) {
@@ -412,6 +372,47 @@
     font-weight: inherit;
     color: inherit;
   }
+}
+
+/* Override Tailwind Typography utilities without changing source HTML. */
+.prose :where(p, li):not(:where(.not-prose, .not-prose *)) {
+  font-family: var(--font-sans);
+  color: rgb(var(--color-text-p));
+  font-weight: 400;
+  font-size: 1.02rem;
+  letter-spacing: 0.01rem;
+  line-height: 1.5rem;
+  margin-top: 0.85em;
+  margin-bottom: 0.85em;
+}
+
+.prose :where(h1, h2, h3):not(:where(.not-prose, .not-prose *)) {
+  display: block;
+  font-family: var(--font-sans);
+  color: rgb(var(--color-text-main) / 0.95);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.prose :where(h1):not(:where(.not-prose, .not-prose *)) {
+  font-weight: 600;
+  font-size: 1.875rem;
+  margin-top: 1.5em;
+  margin-bottom: 0.95em;
+}
+
+.prose :where(h2):not(:where(.not-prose, .not-prose *)) {
+  font-weight: 600;
+  font-size: 1.5rem;
+  margin-top: 1.4em;
+  margin-bottom: 0.85em;
+}
+
+.prose :where(h3):not(:where(.not-prose, .not-prose *)) {
+  font-weight: 600;
+  font-size: 1.25rem;
+  margin-top: 1.2em;
+  margin-bottom: 0.75em;
 }
 
 /* 小屏正文：长内容在各自容器内换行或滚动，保留代码原始格式。 */
