@@ -22,7 +22,7 @@ const socialLinks = getSiteConfig(locale).socialLinks || [];
                 <div class="flex flex-wrap gap-x-4 max-md:justify-center max-md:items-center gap-y-1">
                     {socialLinks.map(link => (
                         <a
-                          class="font-serif hover:underline hover:underline-offset-2"
+                          class="font-sans hover:underline hover:underline-offset-2"
                           href={link.href}
                           target={link.href.startsWith('http') ? '_blank' : undefined}
                           rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}

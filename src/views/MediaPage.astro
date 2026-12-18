@@ -54,7 +54,7 @@ const allItems = [...mediaBooks, ...mediaShows, ...mediaGames]
       <section class:list={['media-section', { 'media-section--next': index > 0 }]} aria-labelledby={section.id}>
         <div class="section-head">
           <div class="section-title-row">
-            <h2 id={section.id} class="section-title font-serif">
+            <h2 id={section.id} class="section-title font-sans">
               <MediaIcon kind={section.kind} />
               <span>{section.title}</span>
             </h2>

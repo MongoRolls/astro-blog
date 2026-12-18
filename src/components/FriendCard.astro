@@ -42,7 +42,7 @@ const rssAriaLabel = locale === 'zh-CN' ? `订阅 ${name} 的 RSS` : `Subscribe 
       : <span class="info-card-mark info-card-monogram" data-tone={tone} aria-hidden="true">{fallbackMonogram}</span>}
 
     <div class="info-card-identity">
-      <h3 class="info-card-name font-serif">
+      <h3 class="info-card-name font-sans">
         <a class="info-card-link" href={href} target="_blank" rel="noopener noreferrer">{name}</a>
       </h3>
       <p class="info-card-subtitle">{subtitle}</p>
@@ -112,7 +112,7 @@ const rssAriaLabel = locale === 'zh-CN' ? `订阅 ${name} 的 RSS` : `Subscribe 
   .info-card-monogram {
     display: grid;
     place-items: center;
-    font: 600 1.125rem/1 var(--font-serif);
+    font: 600 1.125rem/1 var(--font-sans);
     color: var(--mark-ink);
     background: color-mix(in srgb, currentColor 10%, rgb(var(--color-bg-card)));
     border-color: color-mix(in srgb, currentColor 20%, rgb(var(--color-bg-card)));

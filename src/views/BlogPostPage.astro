@@ -79,7 +79,7 @@ const { minutesRead } = remarkPluginFrontmatter;
                         )}
                     </figure>
                 )}
-                <h1 data-pagefind-meta="title" class="text-[1.75rem] leading-snug [overflow-wrap:anywhere] font-serif text-brand font-medium sm:text-5xl sm:leading-tight">{title}</h1>
+                <h1 data-pagefind-meta="title" class="text-3xl leading-tight [overflow-wrap:anywhere] font-sans text-brand font-semibold sm:text-4xl">{title}</h1>
                 <div class="mt-4 text-sm leading-relaxed space-y-1">
                     <div class="text-base flex flex-wrap items-center gap-2">
                         <span>{t.post.published}: <FormattedDate date={publishDate} locale={locale} /></span>
@@ -138,7 +138,7 @@ const { minutesRead } = remarkPluginFrontmatter;
             <section data-pagefind-ignore class="related-section" aria-labelledby="related-posts-heading">
                 {relatedPosts.length > 0 && (
                     <>
-                        <h2 id="related-posts-heading" class="related-heading font-serif">{t.post.relatedPosts}</h2>
+                        <h2 id="related-posts-heading" class="related-heading font-sans">{t.post.relatedPosts}</h2>
                         <ul class="related-list">
                             {relatedPosts.map((related) => {
                                 const relatedTags = getPostTagBadges(related.data.tags)

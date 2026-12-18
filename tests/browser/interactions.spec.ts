@@ -406,10 +406,12 @@ test('dark mode persists across ClientRouter navigations, language switches, and
 
   await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  expect(await page.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--color-brand').trim())).toBe('185 65 14')
 
   await page.locator('#theme-toggle').click()
   await expect(page.locator('html')).toHaveClass(/\bdark\b/)
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(22, 22, 29)')
+  expect(await page.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--color-brand').trim())).toBe('180 190 254')
 
   // Soft navigate to blog feed, then article detail, then switch locale
   await page.locator('nav .nav-link[href="/blog/"]').click()
@@ -448,7 +450,7 @@ test('fonts, hero dimensions, and reading-time consistency match expectations', 
   const bodyFont = await page.locator('body').evaluate(el => getComputedStyle(el).fontFamily)
   const headingFont = await page.locator('h1').first().evaluate(el => getComputedStyle(el).fontFamily)
   expect(bodyFont).toContain('Inter Variable')
-  expect(headingFont).toContain('Newsreader Variable')
+  expect(headingFont).toContain('Inter Variable')
 
   // Verify reading time matches between /blog/ preview card and article detail page
   await page.goto('/blog/')
@@ -462,16 +464,19 @@ test('fonts, hero dimensions, and reading-time consistency match expectations', 
   const detailMinutes = detailText?.match(/(\d+)\s*分钟阅读/)?.[1]
   expect(detailMinutes).toBe(feedMinutes)
 
-  // Verify Tailwind v4 prose typography rules (headings, blockquote serif, Shiki code monospace)
+  // Verify Tailwind v4 prose typography rules (headings, blockquote sans, Shiki code monospace)
   await page.goto('/style/')
   const proseHeadingFont = await page.locator('.prose h2').first().evaluate(el => getComputedStyle(el).fontFamily)
   const proseParagraphFont = await page.locator('.prose > p').first().evaluate(el => getComputedStyle(el).fontFamily)
   const proseBlockquoteFont = await page.locator('.prose blockquote p').first().evaluate(el => getComputedStyle(el).fontFamily)
   const proseCodeTokenFont = await page.locator('.prose pre code span').first().evaluate(el => getComputedStyle(el).fontFamily)
-  expect(proseHeadingFont).toContain('Newsreader Variable')
+  expect(proseHeadingFont).toContain('Inter Variable')
   expect(proseParagraphFont).toContain('Inter Variable')
-  expect(proseBlockquoteFont).toContain('Newsreader Variable')
+  expect(proseBlockquoteFont).toContain('Inter Variable')
   expect(proseCodeTokenFont).toContain('Fira Code')
+  await expect(page.locator('.prose h2').first()).toHaveCSS('font-size', '24px')
+  await expect(page.locator('.prose h2').first()).toHaveCSS('font-weight', '600')
+  await expect(page.locator('.prose > p').first()).toHaveCSS('font-size', '16px')
 })
 
 test('code copy rebinds to the current language after client navigation', async ({ page, context }) => {

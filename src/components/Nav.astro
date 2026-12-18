@@ -23,7 +23,7 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
                 <div class="flex items-center justify-between w-full">
                     <div class="flex items-center">
                         <button
-                          class="menu-toggle items-center justify-center relative z-30 rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                          class="menu-toggle items-center justify-center relative z-30 rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--color-brand))] dark:focus-visible:ring-blue-500"
                           type="button"
                           aria-label={t.nav.openMenu}
                           aria-expanded="false"
@@ -35,7 +35,7 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
                         </button>
 
                         <ul id="menu-items" class="menu flex items-center gap-1">
-                            <li class="home-item flex items-center"><a class="home-link font-serif" href={localizedPath(locale, '/')} aria-label={t.nav.home}>
+                            <li class="home-item flex items-center"><a class="home-link font-sans" href={localizedPath(locale, '/')} aria-label={t.nav.home}>
                             <span class="home-label">{t.nav.home}</span>
                             <AnimatedSignature
                               width="105px"
@@ -52,7 +52,7 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
                             {navLinks.map(link => (
                                 <li class="nav-item py-1">
                                     <NavLink
-                                      class="nav-link font-serif text-main"
+                                      class="nav-link font-sans text-main"
                                       href={link.href}
                                     >
                                         {link.text}
@@ -216,7 +216,8 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
         display: block;
         padding: 0.375rem 0.65rem;
         border-radius: 0.25rem;
-        font-size: 1rem;
+        font-size: 0.875rem;
+        font-weight: 500;
         white-space: nowrap;
         background: transparent;
         transition: color 150ms ease;
