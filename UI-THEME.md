@@ -16,7 +16,7 @@
 2. `src/styles/global.css` 的 Tailwind v4 `@theme` / `@custom-variant` 映射、语义 CSS 变量与 Typography 规则。
 3. 本文档。
 
-品牌与链接使用同一组陶土色。浏览器工具栏跟随页面底色，Tailwind 的 Sky 色阶仍供局部状态使用。
+品牌与交互状态沿用蓝色系，浅色正文链接保留中性灰，深色正文链接使用浅蓝。浏览器工具栏跟随页面底色，Tailwind 的 Sky 色阶仍供局部状态使用。
 
 ## 3. 颜色
 
@@ -34,19 +34,19 @@
 | `--color-bg-card` | `255 255 255` | `40 40 48` |
 | `--color-border-main` | `28 25 23` | `169 163 161` |
 | `--color-border-card` | `234 231 230` | `52 52 60` |
-| `--color-primary` | `183 81 51` | `230 141 115` |
-| `--color-primary-dark` | `164 69 41` | `230 141 115` |
-| `--color-primary-glow` | 未定义 | `230 141 115` |
+| `--color-primary` | `14 165 233` | `137 180 250` |
+| `--color-primary-dark` | `56 189 248` | `180 190 254` |
+| `--color-primary-glow` | 未定义 | `180 190 254` |
 
-`--color-secondary` 浅色为 `164 69 41`，深色为 `230 141 115`（所有 RGB 令牌统一使用空格分隔三元组）。`--color-brand`（浅色 `183 81 51` / 深色 `230 141 115`）用于标题、签名与交互高亮。
+`--color-secondary` 浅色为 `236 72 153`，深色为 `203 166 247`（所有 RGB 令牌统一使用空格分隔三元组）。`--color-brand`（浅色 `66 91 197` / 深色 `180 190 254`）用于标题、签名与交互高亮。
 
 ### 3.2 链接令牌
 
 | 令牌 | 浅色 | 深色 |
 | --- | --- | --- |
-| `--link-fg` | `rgba(28, 25, 23, 0.92)` | `rgb(230 224 221)` |
-| `--link-bg-hover` | `rgba(183, 81, 51, 0.08)` | `rgb(230 141 115 / 0.1)` |
-| `--link-bg-active` | `rgba(183, 81, 51, 0.12)` | `rgb(230 141 115 / 0.17)` |
+| `--link-fg` | `rgba(23, 23, 23, 0.92)` | `rgb(205 214 244)` |
+| `--link-bg-hover` | `rgba(55, 53, 47, 0.08)` | `rgb(180 190 254 / 0.1)` |
+| `--link-bg-active` | `rgba(55, 53, 47, 0.12)` | `rgb(180 190 254 / 0.17)` |
 
 文章正文的网页链接使用灰色实线下划线，悬停或键盘聚焦时切换为主题主文字色并打开圆角预览卡。站内文章复用已发布的标题、摘要和封面。外链优先显示作者配置的文案，再读取原站标题和描述。缺少可用摘要时复用正文中明确属于该链接的说明。与标题重复的摘要省略。按 Esc 可收起预览，触屏轻点直接跳转。
 
@@ -56,7 +56,7 @@
 
 ### 3.3 品牌色与局部强调
 
-- 文章标题和导航签名使用 `--color-brand`，浅色为 `#b75133`，深色为 `#e68d73`。
+- 文章标题和导航签名使用 `--color-brand`，浅色为 `#425bc5`，深色为 `#b4befe`。
 - `post-link` 的浅色点状下划线绘制在文字 `span.post-link-text` 上，悬停或键盘聚焦时切换为主文字色细实线下划线与清晰聚焦轮廓，不使用彩色渐变滑入下划线。
 - Tailwind 扩展的 `primary-50` 至 `primary-950` 对应标准 Sky 色阶，基准 `primary-500` 为 `#0ea5e9`。
 - 搜索结果、目录激活态、代码复制成功/失败等局部状态仍使用 Tailwind 蓝色、绿色、红色或组件硬编码色。维护既有组件时沿用其状态语义；新通用组件优先采用全局变量。
@@ -177,4 +177,4 @@ Inter Variable 和 Newsreader Variable 在 `BaseHead.astro` 中本地引入。Fi
 
 ## 11. 配色参考
 
-参考 [Dejavu Moe 的 Icy 主题色板](https://github.com/DejavuMoe/hugo-theme-icy/blob/fd2de14546fd9752991edc0788b440946dd91266/assets/css/base/tokens.css) 与[切换行为](https://github.com/DejavuMoe/hugo-theme-icy/blob/fd2de14546fd9752991edc0788b440946dd91266/assets/js/modules/color-scheme.js)（MIT）。上表记录浏览器解析后的 sRGB 值。保留本站原有的排版、图标与 Shiki 双主题。
+参考 [Dejavu Moe 的 Icy 主题色板](https://github.com/DejavuMoe/hugo-theme-icy/blob/fd2de14546fd9752991edc0788b440946dd91266/assets/css/base/tokens.css) 与[切换行为](https://github.com/DejavuMoe/hugo-theme-icy/blob/fd2de14546fd9752991edc0788b440946dd91266/assets/js/modules/color-scheme.js)（MIT）。背景与中性灰取自该色板，品牌和链接沿用本站原有配色。保留本站原有的排版、图标与 Shiki 双主题。
