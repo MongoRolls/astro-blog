@@ -12,7 +12,7 @@ type Sticker = { id: string, zh: string, en: string, asset?: string }
 
 // Selected from the official Smoji manifest; art remains with its respective creators.
 // https://github.com/DejavuMoe/Smoji#许可证与版权说明
-const groups = [
+export const commentStickerGroups = [
   { zh: '嗷大喵', en: 'Aoda Cat', items: [
     { id: 'ext-iclpknnbbcne', zh: '挠脸', en: 'Scratch', asset: 'aodamiao/iclpknnbbcne.webp' },
     { id: 'ext-lhbidblgecnj', zh: '坏笑', en: 'Smirk', asset: 'aodamiao/lhbidblgecnj.webp' },
@@ -55,8 +55,8 @@ const groups = [
   ] },
 ] satisfies { zh: string, en: string, items: Sticker[] }[]
 
-export const commentStickerGroups = [{ zh: '芒果猫', en: 'Mango Cat', items: commentStickers }, ...groups]
-const stickersByID = new Map<string, Sticker>()
+// Keep rendering stickers already used in older comments, without offering them in the picker.
+const stickersByID = new Map<string, Sticker>(commentStickers.map(sticker => [sticker.id, sticker]))
 for (const { items } of commentStickerGroups)
   for (const sticker of items)
     stickersByID.set(sticker.id, sticker)
