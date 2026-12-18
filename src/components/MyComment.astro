@@ -16,7 +16,7 @@ const thread = `${locale}:${commentKey}`
     <h2 id="discussion">{english ? 'Comments' : '评论'}</h2>
     <div data-top-composer>
       <div id="comment-composer" data-composer>
-        <form>
+        <form novalidate>
           <div class="comment-paper">
             <header class="comment-intro">
               <h3 data-new-title>{english ? 'Write to the author' : '写给作者'}</h3>
@@ -27,8 +27,7 @@ const thread = `${locale}:${commentKey}`
             <input name="company" hidden tabindex="-1" autocomplete="off" aria-hidden="true" />
             <footer class="comment-toolbar">
               <div class="comment-identity">
-                <button type="button" data-name-edit aria-controls="comment-nick">{english ? 'Add a name' : '添加昵称'}</button>
-                <input hidden id="comment-nick" name="nick" aria-label={english ? 'Nickname' : '昵称'} autocomplete="nickname" maxlength="32" placeholder={english ? 'Name (optional)' : '昵称（选填）'} />
+                <button type="button" data-identity-toggle aria-expanded="false" aria-controls="comment-identity-fields">{english ? 'Author details (optional)' : '署名信息（选填）'}</button>
               </div>
               <div class="comment-sticker-tools">
                 <button type="button" data-sticker-toggle aria-expanded="false" aria-controls="comment-sticker-picker" disabled aria-label={english ? 'Stickers' : '贴纸'} title={english ? 'Stickers' : '贴纸'}>
@@ -47,6 +46,23 @@ const thread = `${locale}:${commentKey}`
               </div>
               <button type="submit" disabled>{english ? 'Post comment' : '发布评论'}</button>
             </footer>
+            <fieldset id="comment-identity-fields" hidden>
+              <legend class="sr-only">{english ? 'Optional author details' : '选填署名信息'}</legend>
+              <label>
+                <span>{english ? 'Nickname' : '昵称'}</span>
+                <input name="nick" autocomplete="nickname" maxlength="32" />
+              </label>
+              <label>
+                <span>{english ? 'Website (public)' : '网址（公开）'}</span>
+                <input name="website" type="url" autocomplete="url" maxlength="2048" placeholder="https://" aria-describedby="comment-website-hint" />
+                <small id="comment-website-hint">{english ? 'Shown as a link on your name.' : '显示为昵称上的链接。'}</small>
+              </label>
+              <label>
+                <span>{english ? 'Email (private)' : '邮箱（不公开）'}</span>
+                <input name="email" type="email" autocomplete="off" maxlength="254" aria-describedby="comment-email-hint" />
+                <small id="comment-email-hint">{english ? 'Not shown publicly or used for notifications.' : '不会公开，也不会发送通知。'}</small>
+              </label>
+            </fieldset>
           </div>
           <div class="comment-note">
             <small id="comment-policy">{english ? 'Plain text only.' : '仅支持纯文本。'}</small>

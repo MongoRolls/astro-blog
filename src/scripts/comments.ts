@@ -6,8 +6,22 @@ interface Message {
   parent: string | null
   root: string
   nick: string
+  website?: string
   created: number
   owner: number
+}
+function publicWebsite(value: unknown) {
+  if (typeof value !== 'string')
+    return
+  const authority = /^https?:\/\/([^/?#\\]+)/i.exec(value)?.[1]
+  if (!authority || authority.includes('@') || /[\s\\]/.test(value))
+    return
+  try {
+    const url = new URL(value)
+    if (url.hostname && (url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password)
+      return url.href
+  }
+  catch {}
 }
 function isMessage(value: unknown): value is Message {
   const m = value as Partial<Message> | null | undefined
@@ -30,7 +44,10 @@ function mount(el: HTMLElement) {
   const form = get<HTMLFormElement>('form')
   const field = get<HTMLTextAreaElement>('textarea')
   const nick = get<HTMLInputElement>('[name=nick]')
-  const editName = get<HTMLButtonElement>('[data-name-edit]')
+  const website = get<HTMLInputElement>('[name=website]')
+  const email = get<HTMLInputElement>('[name=email]')
+  const identity = get<HTMLFieldSetElement>('#comment-identity-fields')
+  const identityToggle = get<HTMLButtonElement>('[data-identity-toggle]')
   const length = get('[data-length]')
   const send = get<HTMLButtonElement>('[type=submit]')
   const banner = get('[data-target]')
@@ -69,23 +86,24 @@ function mount(el: HTMLElement) {
     }
     catch {}
   }
-  function showName(editing: boolean) {
-    nick.hidden = !editing && !nick.value
-    editName.hidden = !nick.hidden
+  function showIdentity(open: boolean) {
+    identity.hidden = !open
+    identityToggle.setAttribute('aria-expanded', String(open))
   }
-  editName.addEventListener('click', () => {
-    showName(true)
-    nick.focus()
+  identityToggle.addEventListener('click', () => {
+    showIdentity(identity.hidden)
+    if (!identity.hidden)
+      nick.focus()
   }, { signal })
-  nick.addEventListener('blur', () => showName(false), { signal })
-  nick.addEventListener('keydown', (event) => {
-    if (event.isComposing || (event.key !== 'Escape' && event.key !== 'Enter'))
-      return
-    event.preventDefault()
-    field.focus()
+  identity.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.isComposing) {
+      event.preventDefault()
+      showIdentity(false)
+      identityToggle.focus()
+    }
   }, { signal })
   function restore() {
-    nick.value = field.value = token = ''
+    nick.value = website.value = email.value = field.value = token = ''
     try {
       const data = JSON.parse(sessionStorage.getItem(draftKey()) || '{}')
       field.value = data.body || ''
@@ -93,7 +111,7 @@ function mount(el: HTMLElement) {
       token = data.token || ''
     }
     catch {}
-    showName(false)
+    showIdentity(Boolean(nick.value))
     save(false)
   }
   function setStickers(open: boolean) {
@@ -218,7 +236,20 @@ function mount(el: HTMLElement) {
         article.id = `comment-${m.id}`
         const author = element('div')
         author.className = 'byline'
-        author.append(element('strong', m.nick || t('匿名', 'Anonymous')))
+        const name = element('strong', m.nick || t('匿名', 'Anonymous'))
+        const profile = publicWebsite(m.website)
+        if (profile) {
+          const site = element('a')
+          site.href = profile
+          site.target = '_blank'
+          site.rel = 'ugc nofollow noopener noreferrer'
+          site.className = 'comment-author-link'
+          site.append(name)
+          author.append(site)
+        }
+        else {
+          author.append(name)
+        }
         if (m.owner === 1)
           author.append(element('em', t('博主', 'Author')))
         const date = new Date(m.created)
@@ -322,7 +353,25 @@ function mount(el: HTMLElement) {
         field.focus()
         return
       }
+      const websiteValue = website.value.trim()
+      const emailValue = email.value.trim()
+      const invalidWebsite = t('请输入不含账号密码的 HTTP 或 HTTPS 网址。', 'Enter an HTTP or HTTPS website without credentials.')
+      const invalidEmail = t('请输入有效的邮箱地址。', 'Enter a valid email address.')
+      function invalid(input: HTMLInputElement, message: string) {
+        feedback.textContent = message
+        showIdentity(true)
+        input.focus()
+      }
+      if (websiteValue && !publicWebsite(websiteValue)) {
+        invalid(website, invalidWebsite)
+        return
+      }
+      if (emailValue && email.validity.typeMismatch) {
+        invalid(email, invalidEmail)
+        return
+      }
       setStickers(false)
+      website.readOnly = email.readOnly = true
       pending = send.disabled = stickerToggle.disabled = field.readOnly = nick.readOnly = true
       const done = send.textContent
       send.textContent = t('提交中…', 'Sending…')
@@ -336,6 +385,8 @@ function mount(el: HTMLElement) {
           token,
           body: field.value,
           nick: nick.value,
+          ...(websiteValue && { website: websiteValue }),
+          ...(emailValue && { email: emailValue }),
           company: get<HTMLInputElement>('[name=company]').value,
         }
         const res = await fetch(endpoint, {
@@ -359,6 +410,17 @@ function mount(el: HTMLElement) {
           return
         }
         if (res.status === 400) {
+          const detail = await res.json().catch(() => null)
+          if (signal.aborted)
+            return
+          if (detail?.error === 'invalid_website') {
+            invalid(website, invalidWebsite)
+            return
+          }
+          if (detail?.error === 'invalid_email') {
+            invalid(email, invalidEmail)
+            return
+          }
           feedback.textContent = t(
             '请检查昵称、链接数量和回复对象。',
             'Check the nickname, links and reply target.',
@@ -381,8 +443,8 @@ function mount(el: HTMLElement) {
           render(withConfirmed(snapshot))
           published = true
         }
-        field.value = nick.value = ''
-        showName(false)
+        field.value = nick.value = website.value = email.value = ''
+        showIdentity(false)
         save()
         feedback.textContent = published ? t('已发布。', 'Comment published.') : t('已收到。', 'Comment received.')
       }
@@ -395,6 +457,7 @@ function mount(el: HTMLElement) {
         }
       }
       finally {
+        website.readOnly = email.readOnly = false
         pending = send.disabled = stickerToggle.disabled = field.readOnly = nick.readOnly = false
         send.textContent = done
       }
