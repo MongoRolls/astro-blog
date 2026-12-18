@@ -42,7 +42,7 @@ const t = useTranslations(locale)
         autocomplete="off"
         autofocus
       />
-      <div class="absolute left-6 top-7 text-brand dark:text-blue-500">
+      <div class="absolute left-6 top-7 text-blue-500">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -89,9 +89,6 @@ const t = useTranslations(locale)
     background: rgb(24 24 27 / 0.3);
     backdrop-filter: blur(24px);
   }
-  :global(html:not(.dark)) #search-container { border-color: rgb(var(--color-primary) / 0.35); }
-  :global(html:not(.dark)) #search-input { border-color: rgb(var(--color-brand)); }
-  :global(html:not(.dark) .search-result mark) { background: rgb(var(--color-primary) / 0.15); color: rgb(var(--color-brand)); }
   :global(.dark) #search-box::backdrop { background: rgb(var(--color-bg-main) / 0.55); }
   :global(html:has(#search-box[open])) { overflow: hidden; }
   :global(.dark) #search-container { background: rgb(var(--color-bg-card) / 0.96); border-color: rgb(var(--color-border-card)); }

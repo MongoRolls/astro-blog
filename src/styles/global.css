@@ -61,9 +61,9 @@
     --content-width: 674px;
 
     /* 主题色 - 统一使用空格分隔的 RGB 三元组，便于配合 rgb(var(...) / alpha) */
-    --color-primary: 246 130 31; /* Cloudflare brand orange (#f6821f), decorative */
-    --color-primary-dark: 185 65 14;
-    --color-brand: 185 65 14; /* #b9410e, accessible on white */
+    --color-primary: 14 165 233; /* sky-500 */
+    --color-primary-dark: 56 189 248; /* sky-400 用于暗色模式 */
+    --color-brand: 66 91 197;
     --color-secondary: 236 72 153; /* pink-500 */
 
     /* 文本颜色 */
@@ -73,12 +73,12 @@
 
     /* 背景颜色 */
     --color-bg-main: 255 255 255; /* #FFFFFF 主背景 */
-    --color-bg-muted: 247 247 248; /* 中性浅灰次要背景 */
+    --color-bg-muted: 247 245 245; /* #f7f5f5 次要背景 */
     --color-bg-card: 255 255 255; /* 卡片背景 */
 
     /* 边框颜色 */
     --color-border-main: 28 25 23; /* #1c1917 主边框 */
-    --color-border-card: 232 232 234;
+    --color-border-card: 234 231 230;
 
     /* 卡片特效 */
     --card-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
@@ -87,8 +87,8 @@
 
     /* 链接颜色（默认） */
     --link-fg: rgba(23, 23, 23, 0.92);
-    --link-bg-hover: rgb(var(--color-primary) / 0.1);
-    --link-bg-active: rgb(var(--color-primary) / 0.16);
+    --link-bg-hover: rgba(55, 53, 47, 0.08);
+    --link-bg-active: rgba(55, 53, 47, 0.12);
   }
 
   html.dark {
@@ -266,13 +266,13 @@
 
   .prose :where(summary):not(:where(.not-prose, .not-prose *)) {
     cursor: pointer;
-    color: rgb(var(--color-brand));
+    color: var(--color-blue-500);
     font-weight: 500;
     transition: color 0.2s ease;
   }
 
   .prose :where(summary):not(:where(.not-prose, .not-prose *)):hover {
-    color: rgb(var(--color-text-main));
+    color: var(--color-purple-400);
   }
 
   .prose :where(ul, ol):not(:where(.not-prose, .not-prose *)) {

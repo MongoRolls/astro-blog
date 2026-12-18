@@ -406,7 +406,7 @@ test('dark mode persists across ClientRouter navigations, language switches, and
 
   await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
-  expect(await page.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--color-brand').trim())).toBe('185 65 14')
+  expect(await page.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--color-brand').trim())).toBe('66 91 197')
 
   await page.locator('#theme-toggle').click()
   await expect(page.locator('html')).toHaveClass(/\bdark\b/)
