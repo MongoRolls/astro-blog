@@ -40,17 +40,8 @@ html.dark .mc {
   border-radius: 0.75rem;
   background: var(--paper);
 }
-.mc .comment-intro {
-  margin: 0 0 0.7rem;
-}
-.mc .comment-intro h3 {
-  font: 650 1.2rem/1.35 var(--font-serif);
-}
-.mc .comment-intro p {
-  margin: 0.25rem 0 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
-  line-height: 1.5;
+.mc [data-target] {
+  margin-bottom: 0.5rem;
 }
 .mc :where(fieldset input, textarea) {
   min-width: 0;
@@ -75,27 +66,21 @@ html.dark .mc {
     resize: none;
   }
 }
-.mc .comment-identity {
-  flex: 1;
-  min-width: 0;
-}
-.mc #comment-identity-fields:not([hidden]) {
+.mc #comment-identity-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
-  gap: 0.65rem 0.9rem;
-  margin: 0.45rem 0 0;
+  min-width: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.25rem, 1.4vw, 0.75rem);
+  margin: 0 0 0.65rem;
   padding: 0;
   border: 0;
 }
-.mc #comment-identity-fields label {
-  display: grid;
-  align-content: start;
-  min-width: 0;
-  font-size: 0.8125rem;
-}
 .mc #comment-identity-fields input {
-  min-height: 2.5rem;
+  min-height: 2rem;
   border-bottom: 1px solid var(--paper-border);
+}
+.mc #comment-identity-fields input::placeholder {
+  font-size: 0.8125rem;
 }
 .mc #comment-identity-fields input:focus {
   outline: none;
@@ -132,13 +117,14 @@ html.dark .mc {
   flex-wrap: nowrap;
   padding-top: 0.4rem;
   border-top: 1px solid var(--paper-border);
+  justify-content: flex-end;
 }
 .mc .comment-toolbar button,
 .mc [data-cancel] {
   min-height: 2.75rem;
 }
-.mc [data-identity-toggle] {
-  text-align: start;
+.mc .comment-note:not(:has([data-feedback]:not(:empty), [data-length]:not([hidden]))) {
+  display: none;
 }
 .mc .comment-note {
   display: flex;

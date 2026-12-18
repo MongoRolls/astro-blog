@@ -46,12 +46,9 @@ function mount(el: HTMLElement) {
   const nick = get<HTMLInputElement>('[name=nick]')
   const website = get<HTMLInputElement>('[name=website]')
   const email = get<HTMLInputElement>('[name=email]')
-  const identity = get<HTMLFieldSetElement>('#comment-identity-fields')
-  const identityToggle = get<HTMLButtonElement>('[data-identity-toggle]')
   const length = get('[data-length]')
   const send = get<HTMLButtonElement>('[type=submit]')
   const banner = get('[data-target]')
-  const newTitle = form.querySelectorAll<HTMLElement>('[data-new-title]')
   const stickerToggle = get<HTMLButtonElement>('[data-sticker-toggle]')
   const stickerPicker = get('[data-sticker-picker]')
   const feedback = get('[data-feedback]')
@@ -86,22 +83,6 @@ function mount(el: HTMLElement) {
     }
     catch {}
   }
-  function showIdentity(open: boolean) {
-    identity.hidden = !open
-    identityToggle.setAttribute('aria-expanded', String(open))
-  }
-  identityToggle.addEventListener('click', () => {
-    showIdentity(identity.hidden)
-    if (!identity.hidden)
-      nick.focus()
-  }, { signal })
-  identity.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !event.isComposing) {
-      event.preventDefault()
-      showIdentity(false)
-      identityToggle.focus()
-    }
-  }, { signal })
   function restore() {
     nick.value = website.value = email.value = field.value = token = ''
     try {
@@ -111,7 +92,6 @@ function mount(el: HTMLElement) {
       token = data.token || ''
     }
     catch {}
-    showIdentity(Boolean(nick.value))
     save(false)
   }
   function setStickers(open: boolean) {
@@ -132,7 +112,6 @@ function mount(el: HTMLElement) {
     const destination = target?.slot ?? top
     destination.append(composer)
     banner.hidden = !target
-    newTitle.forEach(node => node.hidden = Boolean(target))
     get('[data-target] h3').textContent = target
       ? t('回复 ', 'Reply to ') + (target.message.nick || t('匿名', 'Anonymous'))
       : ''
@@ -359,7 +338,6 @@ function mount(el: HTMLElement) {
       const invalidEmail = t('请输入有效的邮箱地址。', 'Enter a valid email address.')
       function invalid(input: HTMLInputElement, message: string) {
         feedback.textContent = message
-        showIdentity(true)
         input.focus()
       }
       if (websiteValue && !publicWebsite(websiteValue)) {
@@ -444,7 +422,6 @@ function mount(el: HTMLElement) {
           published = true
         }
         field.value = nick.value = website.value = email.value = ''
-        showIdentity(false)
         save()
         feedback.textContent = published ? t('已发布。', 'Comment published.') : t('已收到。', 'Comment received.')
       }
