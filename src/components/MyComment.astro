@@ -1,5 +1,5 @@
 ---
-import { commentStickerPath, commentStickers } from '../scripts/comment-stickers'
+import { commentStickerGroups, commentStickerPath } from '../scripts/comment-stickers'
 import '../styles/comments.css'
 
 interface Props {
@@ -45,12 +45,20 @@ const thread = `${locale}:${commentKey}`
                   <path d="M9 10v.5m6-.5v.5M8.5 14a4.2 4.2 0 0 0 7 0" />
                 </svg>
               </button>
-              <div id="comment-sticker-picker" data-sticker-picker role="group" aria-label={english ? 'Mango cat stickers' : '芒果猫贴纸'} hidden>
-                {commentStickers.map(sticker => (
-                  <button type="button" data-sticker={sticker.id} aria-label={english ? sticker.en : sticker.zh} title={english ? sticker.en : sticker.zh}>
-                    <img src={commentStickerPath(sticker.id)} width="36" height="36" alt="" loading="lazy" decoding="async" />
-                  </button>
+              <div id="comment-sticker-picker" data-sticker-picker role="group" aria-label={english ? 'Stickers' : '贴纸'} hidden>
+                {commentStickerGroups.map((group, index) => (
+                  <details open={index === 0} name="comment-sticker-group">
+                    <summary>{english ? group.en : group.zh}</summary>
+                    <div class="comment-sticker-grid">
+                      {group.items.map(sticker => (
+                        <button type="button" data-sticker={sticker.id} aria-label={english ? sticker.en : sticker.zh} title={english ? sticker.en : sticker.zh}>
+                          <img src={commentStickerPath(sticker.id)} width="36" height="36" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                        </button>
+                      ))}
+                    </div>
+                  </details>
                 ))}
+                <a class="comment-sticker-credit" href="https://smoji.zsh.moe/" target="_blank" rel="noopener noreferrer">{english ? 'Stickers via Smoji' : '表情来源：Smoji'}</a>
               </div>
             </div>
           </footer>
