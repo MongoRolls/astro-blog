@@ -443,8 +443,8 @@ function mount(el: HTMLElement) {
           render(withConfirmed(snapshot))
           published = true
         }
-        field.value = nick.value = ''
-        showName(false)
+        field.value = nick.value = website.value = email.value = ''
+        showIdentity(false)
         save()
         feedback.textContent = published ? t('已发布。', 'Comment published.') : t('已收到。', 'Comment received.')
       }
