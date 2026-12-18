@@ -1,5 +1,4 @@
 ---
-import { commentStickerGroups, commentStickerPath } from '../scripts/comment-stickers'
 import '../styles/comments.css'
 
 interface Props {
@@ -34,7 +33,7 @@ const thread = `${locale}:${commentKey}`
             </label>
             <small id="comment-website-hint" class="sr-only">{english ? 'Linked from your nickname. Start with https:// or http://.' : '公开为署名链接，请以 https:// 或 http:// 开头。'}</small>
           </fieldset>
-          <textarea aria-label={english ? 'Comment' : '评论内容'} required maxlength="2000" rows="2" placeholder={english ? 'Share a thought or suggest an addition…' : '聊聊你的看法，或补充一条建议…'}></textarea>
+          <textarea aria-label={english ? 'Comment' : '评论内容'} required aria-describedby="comment-length comment-feedback" rows="2" placeholder={english ? 'Share a thought or suggest an addition…' : '聊聊你的看法，或补充一条建议…'}></textarea>
           <input name="company" hidden tabindex="-1" autocomplete="off" aria-hidden="true" />
           <footer class="comment-toolbar">
             <button type="submit" disabled>{english ? 'Post' : '发布'}</button>
@@ -46,25 +45,15 @@ const thread = `${locale}:${commentKey}`
                 </svg>
               </button>
               <div id="comment-sticker-picker" data-sticker-picker role="group" aria-label={english ? 'Stickers' : '贴纸'} hidden>
-                {commentStickerGroups.map((group, index) => (
-                  <details open={index === 0} name="comment-sticker-group">
-                    <summary>{english ? group.en : group.zh}</summary>
-                    <div class="comment-sticker-grid">
-                      {group.items.map(sticker => (
-                        <button type="button" data-sticker={sticker.id} aria-label={english ? sticker.en : sticker.zh} title={english ? sticker.en : sticker.zh}>
-                          <img src={commentStickerPath(sticker.id)} width="36" height="36" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
-                        </button>
-                      ))}
-                    </div>
-                  </details>
-                ))}
+                <div role="tablist" aria-label={english ? 'Sticker packs' : '贴纸分组'}></div>
+                <div role="tabpanel" class="comment-sticker-grid"></div>
                 <a class="comment-sticker-credit" href="https://smoji.zsh.moe/" target="_blank" rel="noopener noreferrer">{english ? 'Stickers via Smoji' : '表情来源：Smoji'}</a>
               </div>
             </div>
+            <small id="comment-length" data-length>0/500</small>
           </footer>
           <div class="comment-note">
-            <p role="status" data-feedback></p>
-            <small data-length hidden></small>
+            <p id="comment-feedback" role="status" data-feedback></p>
           </div>
         </form>
         <p role="status" data-readonly-hint hidden>{english ? 'Read-only preview.' : '当前为只读预览。'}</p>

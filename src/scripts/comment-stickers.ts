@@ -8,7 +8,7 @@ export const commentStickers = [
   { id: 'peek', zh: '悄悄看', en: 'Peek' },
 ] as const
 
-type Sticker = { id: string, zh: string, en: string, asset?: string }
+interface Sticker { id: string, zh: string, en: string, asset?: string }
 
 // Selected from the official Smoji manifest; art remains with its respective creators.
 // https://github.com/DejavuMoe/Smoji#许可证与版权说明
@@ -57,9 +57,10 @@ export const commentStickerGroups = [
 
 // Keep rendering stickers already used in older comments, without offering them in the picker.
 const stickersByID = new Map<string, Sticker>(commentStickers.map(sticker => [sticker.id, sticker]))
-for (const { items } of commentStickerGroups)
+for (const { items } of commentStickerGroups) {
   for (const sticker of items)
     stickersByID.set(sticker.id, sticker)
+}
 
 export function commentStickerPath(id: string) {
   const sticker = stickersByID.get(id)
@@ -68,9 +69,16 @@ export function commentStickerPath(id: string) {
   return sticker.asset ? `https://s3-cdn.zsh.moe/smoji/${sticker.asset}` : `/stickers/mango/${id}.svg`
 }
 
+const markerPattern = /\[smoji:([a-z-]{1,24})\]/g
+
+export function commentLength(value: string) {
+  const text = value.replace(markerPattern, (marker, id: string) => stickersByID.has(id) ? ' ' : marker)
+  return Array.from(text).length
+}
+
 export function appendCommentBody(target: HTMLElement, value: string, english: boolean) {
   let start = 0
-  for (const match of value.matchAll(/\[smoji:([a-z-]{1,24})\]/g)) {
+  for (const match of value.matchAll(markerPattern)) {
     const sticker = stickersByID.get(match[1]!)
     if (!sticker || match.index === undefined)
       continue

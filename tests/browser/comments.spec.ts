@@ -32,9 +32,9 @@ test('offline, retry, delivery, draft and reply', async ({ page }) => {
   await expect(form.locator('article p')).toHaveText('纯文本 <b>例子</b>')
   await form.locator('textarea').fill('主评论')
   await form.getByText('回复', { exact: true }).click()
-  await expect(form.locator('textarea')).toHaveValue('')
-  await form.locator('textarea').fill('回复草稿')
-  await form.getByText('取消').click()
+  await expect(form.locator('article textarea')).toHaveValue('')
+  await form.locator('article textarea').fill('回复草稿')
+  await form.getByRole('button', { name: '取消' }).click()
   await expect(form.locator('textarea')).toHaveValue('主评论')
   await form.locator('[type=submit]').click()
   await expect(form.locator('[data-feedback]')).toContainText('尚未确认')
@@ -44,7 +44,8 @@ test('offline, retry, delivery, draft and reply', async ({ page }) => {
   await expect(form.locator('[data-feedback]')).toContainText('已收到')
   expect(tokens).toHaveLength(2)
   expect(tokens[0]).toBe(tokens[1])
-  await expect(form.locator('textarea')).toHaveValue('')
+  await expect(form.locator('textarea')).toHaveValue('主评论')
+  await expect(form.locator('[type=submit]')).toHaveText('刷新列表')
 })
 test('slow response, mobile layout, navigation and language isolation', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 740 })
@@ -101,12 +102,12 @@ test('ignores late responses on an Astro swap and restores a reply with its perm
   await expect(page.locator('.mc article')).toHaveText(/New post/)
   await expect(page.locator('.mc')).not.toContainText('旧文章')
   await page.locator('.mc article button').click()
-  await page.locator('.mc textarea').fill('draft')
+  await page.locator('.mc article textarea').fill('draft')
   await page.goto('/en/blog/26-01-30-share/#comment-one')
   await page.reload()
   await expect(page.locator('.mc article')).toBeInViewport()
   await page.locator('.mc article button').click()
-  await expect(page.locator('.mc textarea')).toHaveValue('draft')
+  await expect(page.locator('.mc article textarea')).toHaveValue('draft')
 })
 
 test('keeps one inline composer at the selected comment on a narrow screen', async ({ page }) => {
@@ -140,7 +141,7 @@ test('keeps one inline composer at the selected comment on a narrow screen', asy
   const discussion = page.locator('.mc')
   await discussion.scrollIntoViewIfNeeded()
 
-  const composer = discussion.locator('[data-composer]')
+  const composer = discussion.locator('article [data-composer]')
   const root = page.locator('#comment-root')
   const child = page.locator('#comment-child')
   const rootButton = root.getByRole('button', { name: '回复', exact: true })
@@ -161,12 +162,15 @@ test('keeps one inline composer at the selected comment on a narrow screen', asy
   await rootButton.click()
   await expect(root.locator('textarea')).toHaveValue('第一条回复草稿')
   await root.locator('[type=submit]').click()
-  await expect(root.getByRole('status')).toContainText('已发布')
+  await expect(root.locator('form')).toHaveCount(0)
+  await expect(rootButton).toHaveAttribute('aria-expanded', 'false')
   await expect(discussion.locator('#comment-just-posted')).toContainText('第一条回复草稿')
   await expect(discussion.getByRole('heading', { name: '3 条评论' })).toBeVisible()
   expect(submissions).toMatchObject([{ parent: 'root', body: '第一条回复草稿' }])
-  await root.getByRole('button', { name: '取消' }).click()
   await expect(rootButton).toBeFocused()
+  await rootButton.click()
+  await expect(root.locator('textarea')).toHaveValue('')
+  await root.getByRole('button', { name: '取消' }).click()
   await expect(discussion.locator('[data-top-composer] textarea')).toHaveValue('主评论草稿')
 })
 
@@ -203,7 +207,7 @@ test('places the text-first composer above the sorted discussion list', async ({
   await expect(discussion.locator('article').first()).toHaveAttribute('id', 'comment-early')
 })
 
-test('inserts bundled stickers at the caret and renders only known markers', async ({ page }) => {
+test('inserts Smoji stickers at the caret and renders only known markers', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 650 })
   let sentBody: string | undefined
   await page.route('**/v1/threads/**', (route) => {
@@ -237,8 +241,10 @@ test('inserts bundled stickers at the caret and renders only known markers', asy
   await field.press('ArrowRight')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  const picker = discussion.getByRole('group', { name: '芒果猫贴纸' })
-  await expect(picker.getByRole('button')).toHaveCount(6)
+  const picker = discussion.getByRole('group', { name: '贴纸' })
+  await expect(picker.getByRole('tab')).toHaveText(['嗷大喵', '贴吧', '抖音', '月薪喵', '抖音限时'])
+  await expect(picker.getByRole('tabpanel').getByRole('button')).toHaveCount(6)
+  await expect(picker.locator('img[src*="/mango/"]')).toHaveCount(0)
   expect(await picker.evaluate((e) => {
     const r = e.getBoundingClientRect()
     return r.left >= 0 && r.right <= document.documentElement.clientWidth
@@ -247,13 +253,13 @@ test('inserts bundled stickers at the caret and renders only known markers', asy
   await expect(toggle).toBeFocused()
   await expect(picker).toBeHidden()
   await toggle.click()
-  await picker.getByRole('button', { name: '谢谢' }).click()
-  await expect(field).toHaveValue('前[smoji:thanks]后')
+  await picker.getByRole('button', { name: '挠脸' }).click()
+  await expect(field).toHaveValue('前[smoji:ext-iclpknnbbcne]后')
   await page.reload()
-  await expect(field).toHaveValue('前[smoji:thanks]后')
+  await expect(field).toHaveValue('前[smoji:ext-iclpknnbbcne]后')
   await discussion.locator('[type=submit]').click()
   await expect(discussion.locator('[data-feedback]')).toContainText('已收到')
-  expect(sentBody).toBe('前[smoji:thanks]后')
+  expect(sentBody).toBe('前[smoji:ext-iclpknnbbcne]后')
 })
 
 test('keeps optional names and near-limit counts local to the active draft', async ({ page }) => {
@@ -269,18 +275,19 @@ test('keeps optional names and near-limit counts local to the active draft', asy
   const field = form.locator('textarea')
   const nick = form.locator('[name=nick]')
   await expect(nick).toHaveValue('')
-  await expect(form.locator('[data-length]')).toBeHidden()
+  await expect(form.locator('[data-length]')).toHaveText('0/500')
   await nick.fill('小满')
-  await field.fill('文'.repeat(1800))
+  await field.fill('文'.repeat(498))
   await expect(form.locator('[data-length]')).toBeVisible()
   expect(await form.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true)
   await page.locator('.mc article .byline button').click()
-  await expect(nick).toHaveValue('')
-  await expect(form.locator('[data-length]')).toBeHidden()
-  await form.getByText('取消').click()
+  const reply = page.locator('.mc article form')
+  await expect(reply.locator('[name=nick]')).toHaveValue('')
+  await expect(reply.locator('[data-length]')).toHaveText('0/500')
+  await reply.getByText('取消').click()
   await expect(nick).toBeVisible()
   await expect(nick).toHaveValue('小满')
-  await expect(form.locator('[data-length]')).toHaveText('1800 / 2000')
+  await expect(form.locator('[data-length]')).toHaveText('498/500')
 })
 
 test('shows a confirmed public comment even if the initial list returns a stale snapshot', async ({ page }) => {
@@ -408,4 +415,238 @@ test('loads slowly returned comments without newer AbortSignal helpers', async (
   await expect(discussion.getByText('加载完成')).toBeVisible({ timeout: 8000 })
   await expect(discussion.getByRole('button', { name: '重新加载' })).toBeHidden()
   expect(requests).toBe(1)
+})
+
+test('refreshes an ID-only receipt and keeps newer list data when the initial read arrives late', async ({ page }) => {
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let reads = 0
+  const row = { id: 'posted', root: 'posted', parent: null, body: '公开内容', nick: '', owner: 0, created: 100 }
+  await page.route('**/v1/threads/**', async (r) => {
+    if (r.request().method() === 'POST')
+      return r.fulfill({ status: 202, json: { status: 'received', id: row.id } })
+    if (++reads === 1) {
+      await gate
+      return r.fulfill({ json: { thread: 'zh-CN:tools', version: 1, comments: [] } })
+    }
+    return r.fulfill({ json: { thread: 'zh-CN:tools', version: 2, comments: [row, { ...row, id: 'other', root: 'other', created: 90 }] } })
+  })
+  await page.goto(`${path}#discussion`)
+  await expect.poll(() => reads).toBe(1)
+  await page.locator('.mc textarea').fill('公开内容')
+  await page.locator('.mc [type=submit]').click()
+  await expect(page.locator('#comment-posted')).toHaveCount(1)
+  const response = page.waitForResponse('**/comments.json')
+  release()
+  await (await response).finished()
+  await expect(page.locator('.mc article')).toHaveCount(2)
+  await expect(page.locator('#comment-posted')).toHaveCount(1)
+})
+
+test('retries only the read after a received reply and a failed refresh', async ({ page }) => {
+  let posts = 0
+  let refreshes = 0
+  const root = { id: 'a', root: 'a', parent: null, body: '原文', nick: '河', owner: 0, created: 100 }
+  const reply = { ...root, id: 'b', parent: 'a', body: '回复内容', created: 110 }
+  await page.route('**/v1/threads/**', (r) => {
+    if (r.request().method() === 'POST') {
+      posts++
+      return r.fulfill({ status: 202, json: { status: 'received', id: 'b' } })
+    }
+    if (posts && ++refreshes === 1)
+      return r.abort()
+    return r.fulfill({ json: { thread: 'zh-CN:tools', comments: posts ? [root, reply] : [root] } })
+  })
+  await page.goto(`${path}#discussion`)
+  const article = page.locator('#comment-a')
+  await article.getByText('回复', { exact: true }).click()
+  await article.locator('textarea').fill(reply.body)
+  await article.locator('[type=submit]').click()
+  await expect(article.locator('[data-feedback]')).toContainText('勿重复发送')
+  await expect(article.locator('textarea')).toHaveValue(reply.body)
+  await expect(page.locator('#comment-b')).toHaveCount(0)
+  await article.getByRole('button', { name: '刷新列表' }).click()
+  await expect(page.locator('#comment-a + #comment-b')).toContainText('@河回复内容')
+  await expect(article.locator('form')).toHaveCount(0)
+  expect(posts).toBe(1)
+})
+
+for (const width of [320, 1280]) {
+  test(`posts a root while replying and keeps the reply under its target at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 760 })
+    const root = { id: 'first', root: 'first', parent: null, body: '第一楼', nick: 'River', owner: 0, created: 100 }
+    const targets: (string | null)[] = []
+    await page.route('**/v1/threads/**', (route) => {
+      if (route.request().method() !== 'POST')
+        return route.fulfill({ json: { thread: 'zh-CN:tools', comments: [root, { ...root, id: 'second', root: 'second', created: 110 }] } })
+      const { body, parent } = route.request().postDataJSON()
+      targets.push(parent)
+      const id = parent ? 'answer' : 'new'
+      const comment = { ...root, id, root: parent || id, parent, body, created: 120 }
+      return route.fulfill({ status: 202, json: { status: 'received', id, comment } })
+    })
+    await page.goto(`${path}#discussion`)
+    const top = page.locator('[data-top-composer]')
+    const reply = page.locator('#comment-first form')
+    await page.locator('.mc [data-order]').selectOption('oldest')
+    await top.locator('textarea').fill('一级草稿')
+    await page.locator('#comment-first .byline button').click()
+    await reply.locator('textarea').fill('给 River 的回复')
+    await expect(top.locator('textarea')).toHaveValue('一级草稿')
+    await top.getByRole('button', { name: '发布' }).click()
+    await expect(page.locator('.comment-thread').last()).toContainText('一级草稿')
+    await expect(reply.locator('textarea')).toHaveValue('给 River 的回复')
+    await reply.getByRole('button', { name: '发布回复' }).click()
+    await expect(page.locator('#comment-first + #comment-answer')).toContainText('@River给 River 的回复')
+    await expect(reply).toHaveCount(0)
+    await expect(top.locator('textarea')).toBeEditable()
+    await expect(page.locator('.mc article')).toHaveCount(4)
+    expect(targets).toEqual([null, 'first'])
+    expect(await page.locator('.mc').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  })
+}
+
+for (const width of [320, 1280]) {
+  test(`loads only the selected sticker pack and inserts into the reply at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 })
+    await page.emulateMedia({ colorScheme: width === 320 ? 'dark' : 'light' })
+    const packs = new Set<string>()
+    await page.route('https://s3-cdn.zsh.moe/smoji/**', (r) => {
+      packs.add(new URL(r.request().url()).pathname.split('/')[2])
+      return r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"/>' })
+    })
+    await page.route('**/v1/threads/**', r => r.fulfill({
+      json: {
+        thread: 'zh-CN:tools',
+        comments: [{ id: 'a', root: 'a', parent: null, body: '原文', nick: '河', owner: 0, created: 100 }],
+      },
+    }))
+    await page.goto(`${path}#discussion`)
+    const top = page.locator('[data-top-composer] textarea')
+    await top.fill('一级')
+    const article = page.locator('#comment-a')
+    await article.locator('.byline button').click()
+    const field = article.locator('textarea')
+    await field.fill('左右')
+    await field.press('ArrowLeft')
+    expect(packs.size).toBe(0)
+    await expect(page.locator('.mc [data-sticker-picker] img')).toHaveCount(0)
+    const trigger = article.getByRole('button', { name: '贴纸' })
+    await trigger.click()
+    const picker = article.locator('[data-sticker-picker]')
+    await expect.poll(() => [...packs]).toEqual(['aodamiao'])
+    if (width === 1280) {
+      await expect(picker).toHaveCSS('width', '288px')
+      await expect(picker).toHaveCSS('height', '240px')
+    }
+    const grid = picker.getByRole('tabpanel')
+    await expect(grid).toHaveCSS('overflow-y', 'auto')
+    await expect(grid.locator('img').first()).toHaveCSS('width', '28px')
+    const cells = await grid.getByRole('button').evaluateAll(items => items.map(item => item.getBoundingClientRect().top))
+    expect(new Set(cells.slice(0, 5)).size).toBe(1)
+    expect(cells[5]).toBeGreaterThan(cells[0])
+    await expect(picker.getByRole('tab', { name: '嗷大喵' })).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    const tab = picker.getByRole('tab', { name: '贴吧' })
+    await expect(tab).toBeFocused()
+    await expect(tab).toHaveAttribute('aria-selected', 'true')
+    await expect(tab).toHaveCSS('outline-style', 'solid')
+    await expect.poll(() => [...packs]).toEqual(['aodamiao', 'tieba'])
+    await page.keyboard.press('End')
+    await expect(picker.getByRole('tab', { name: '抖音限时' })).toBeFocused()
+    expect(await picker.evaluate((e) => {
+      const r = e.getBoundingClientRect()
+      return r.left >= 0 && r.right <= document.documentElement.clientWidth && e.scrollWidth <= e.clientWidth
+    })).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+    await expect(picker).toBeHidden()
+    await trigger.click()
+    await tab.click()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    await expect(field).toHaveValue('左[smoji:ext-oyjoxgmenkmc]右')
+    await expect(field).toBeFocused()
+    await expect(top).toHaveValue('一级')
+    await expect(picker).toBeHidden()
+  })
+}
+
+test('counts code points and known stickers, preserving oversized pastes in both editors', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const posts: string[] = []
+  const root = { id: 'a', root: 'a', parent: null, nick: '河', body: '原文', created: 100, owner: 0 }
+  await page.route('**/v1/threads/**', (route) => {
+    if (route.request().method() !== 'POST')
+      return route.fulfill({ json: { thread: 'zh-CN:tools', comments: [root] } })
+    const { parent, body } = route.request().postDataJSON()
+    posts.push(body)
+    const id = parent ? 'answer' : 'new'
+    const comment = { ...root, id, parent, root: parent || id, body, created: 110 }
+    return route.fulfill({ status: 202, json: { status: 'received', id, comment } })
+  })
+  await page.goto(`${path}#discussion`)
+  await page.locator('#comment-a .byline button').click()
+  const marker = '[smoji:ext-iclpknnbbcne]'
+  const unknown = '[smoji:unknown][smoji:other]'
+  const limit = `${'中'.repeat(497)}😀${marker}[smoji:hello]`
+  for (const [i, editor] of [page.locator('[data-top-composer]'), page.locator('#comment-a form')].entries()) {
+    const field = editor.locator('textarea')
+    const count = editor.locator('[data-length]')
+    const send = editor.locator('[type=submit]')
+    await expect(count).toHaveText('0/500')
+    await field.fill('测试😀')
+    await expect(count).toHaveText('3/500')
+    await field.fill(marker + marker + unknown)
+    await expect(count).toHaveText(`${2 + unknown.length}/500`)
+    await field.fill('')
+    const paste = `${limit}字`
+    await page.evaluate(text => navigator.clipboard.writeText(text), paste)
+    await field.press('Control+v')
+    await expect(field).toHaveValue(paste)
+    await expect(count).toHaveText('501/500')
+    await expect(editor.locator('[data-feedback]')).toContainText('已超出 1 字')
+    await send.click()
+    await expect(field).toBeFocused()
+    await field.fill(marker.repeat(100))
+    await expect(count).toHaveText('100/500')
+    await expect(editor.locator('[data-feedback]')).toContainText('2000')
+    await field.press('Control+Enter')
+    await expect(field).toHaveValue(marker.repeat(100))
+    expect(posts).toHaveLength(i)
+    await field.fill(limit)
+    await expect(count).toHaveText('500/500')
+    await expect(editor.locator('[data-feedback]')).toBeEmpty()
+    await send.click()
+    await expect.poll(() => posts.length).toBe(i + 1)
+  }
+  await expect(page.locator('#comment-answer')).toBeVisible()
+  await expect(page.locator('#comment-a form')).toHaveCount(0)
+  expect(posts).toEqual([limit, limit])
+})
+
+test('keeps both drafts when the reply POST fails', async ({ page }) => {
+  await page.route('**/v1/threads/**', (route) => {
+    if (route.request().method() === 'POST')
+      return route.abort()
+    return route.fulfill({
+      json: {
+        thread: 'zh-CN:tools',
+        comments: [{ id: 'a', root: 'a', parent: null, body: '原文', nick: '河', owner: 0, created: 100 }],
+      },
+    })
+  })
+  await page.goto(`${path}#discussion`)
+  const top = page.locator('[data-top-composer] textarea')
+  const article = page.locator('#comment-a')
+  await top.fill('未发的一级')
+  await article.locator('.byline button').click()
+  await article.locator('textarea').fill('未发的回复')
+  await article.locator('[type=submit]').click()
+  await expect(article.locator('[data-feedback]')).toContainText('尚未确认送达')
+  await expect(article.locator('textarea')).toHaveValue('未发的回复')
+  await expect(article.locator('textarea')).toBeEditable()
+  await expect(top).toHaveValue('未发的一级')
 })
