@@ -188,7 +188,7 @@ test('places the text-first composer above the sorted discussion list', async ({
   await expect(discussion.locator('textarea')).toHaveCSS('border-width', '1px')
   await expect(discussion.locator('form')).toHaveCSS('border-top-width', '0px')
   await expect(discussion.locator('[type=submit]')).toHaveCSS('min-height', '36px')
-  const buttonOrder = await discussion.locator('footer').evaluate(footer => {
+  const buttonOrder = await discussion.locator('footer').evaluate((footer) => {
     const x = (selector: string) => footer.querySelector(selector)!.getBoundingClientRect().left
     return x('[type=submit]') < x('[data-sticker-toggle]')
   })
