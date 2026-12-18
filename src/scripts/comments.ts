@@ -300,7 +300,7 @@ function mount(el: HTMLElement) {
     try {
       const response = await fetch(`${endpoint}.json`, {
         cache: 'no-store',
-        signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
       })
       if (!response.ok)
         throw new Error('Comment request failed')
