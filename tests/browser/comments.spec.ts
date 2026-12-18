@@ -204,7 +204,7 @@ test('places the text-first composer above the sorted discussion list', async ({
   await expect(discussion.locator('article').first()).toHaveAttribute('id', 'comment-early')
 })
 
-test('inserts bundled stickers at the caret and renders only known markers', async ({ page }) => {
+test('inserts Smoji stickers at the caret and renders only known markers', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 650 })
   let sentBody: string | undefined
   await page.route('**/v1/threads/**', (route) => {
@@ -238,8 +238,10 @@ test('inserts bundled stickers at the caret and renders only known markers', asy
   await field.press('ArrowRight')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  const picker = discussion.getByRole('group', { name: '芒果猫贴纸' })
-  await expect(picker.getByRole('button')).toHaveCount(6)
+  const picker = discussion.getByRole('group', { name: '贴纸' })
+  await expect(picker.getByRole('tab')).toHaveText(['嗷大喵', '贴吧', '抖音', '月薪喵', '抖音限时'])
+  await expect(picker.getByRole('tabpanel').getByRole('button')).toHaveCount(6)
+  await expect(picker.locator('img[src*="/mango/"]')).toHaveCount(0)
   expect(await picker.evaluate((e) => {
     const r = e.getBoundingClientRect()
     return r.left >= 0 && r.right <= document.documentElement.clientWidth
@@ -248,13 +250,13 @@ test('inserts bundled stickers at the caret and renders only known markers', asy
   await expect(toggle).toBeFocused()
   await expect(picker).toBeHidden()
   await toggle.click()
-  await picker.getByRole('button', { name: '谢谢' }).click()
-  await expect(field).toHaveValue('前[smoji:thanks]后')
+  await picker.getByRole('button', { name: '挠脸' }).click()
+  await expect(field).toHaveValue('前[smoji:ext-iclpknnbbcne]后')
   await page.reload()
-  await expect(field).toHaveValue('前[smoji:thanks]后')
+  await expect(field).toHaveValue('前[smoji:ext-iclpknnbbcne]后')
   await discussion.locator('[type=submit]').click()
   await expect(discussion.locator('[data-feedback]')).toContainText('已收到')
-  expect(sentBody).toBe('前[smoji:thanks]后')
+  expect(sentBody).toBe('前[smoji:ext-iclpknnbbcne]后')
 })
 
 test('keeps optional names and near-limit counts local to the active draft', async ({ page }) => {
@@ -498,5 +500,61 @@ for (const width of [320, 1280]) {
     await expect(page.locator('.mc article')).toHaveCount(4)
     expect(targets).toEqual([null, 'first'])
     expect(await page.locator('.mc').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  })
+}
+
+for (const width of [320, 1280]) {
+  test(`loads only the selected sticker pack and inserts into the reply at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 })
+    await page.emulateMedia({ colorScheme: width === 320 ? 'dark' : 'light' })
+    const packs = new Set<string>()
+    await page.route('https://s3-cdn.zsh.moe/smoji/**', (r) => {
+      packs.add(new URL(r.request().url()).pathname.split('/')[2])
+      return r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"/>' })
+    })
+    await page.route('**/v1/threads/**', r => r.fulfill({
+      json: {
+        thread: 'zh-CN:tools',
+        comments: [{ id: 'a', root: 'a', parent: null, body: '原文', nick: '河', owner: 0, created: 100 }],
+      },
+    }))
+    await page.goto(`${path}#discussion`)
+    const top = page.locator('[data-top-composer] textarea')
+    await top.fill('一级')
+    const article = page.locator('#comment-a')
+    await article.locator('.byline button').click()
+    const field = article.locator('textarea')
+    await field.fill('左右')
+    await field.press('ArrowLeft')
+    expect(packs.size).toBe(0)
+    await expect(page.locator('.mc [data-sticker-picker] img')).toHaveCount(0)
+    const trigger = article.getByRole('button', { name: '贴纸' })
+    await trigger.click()
+    const picker = article.locator('[data-sticker-picker]')
+    await expect.poll(() => [...packs]).toEqual(['aodamiao'])
+    await expect(picker.getByRole('tab', { name: '嗷大喵' })).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    const tab = picker.getByRole('tab', { name: '贴吧' })
+    await expect(tab).toBeFocused()
+    await expect(tab).toHaveAttribute('aria-selected', 'true')
+    await expect(tab).toHaveCSS('outline-style', 'solid')
+    await expect.poll(() => [...packs]).toEqual(['aodamiao', 'tieba'])
+    await page.keyboard.press('End')
+    await expect(picker.getByRole('tab', { name: '抖音限时' })).toBeFocused()
+    expect(await picker.evaluate((e) => {
+      const r = e.getBoundingClientRect()
+      return r.left >= 0 && r.right <= document.documentElement.clientWidth && e.scrollWidth <= e.clientWidth
+    })).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+    await expect(picker).toBeHidden()
+    await trigger.click()
+    await tab.click()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    await expect(field).toHaveValue('左[smoji:ext-oyjoxgmenkmc]右')
+    await expect(field).toBeFocused()
+    await expect(top).toHaveValue('一级')
+    await expect(picker).toBeHidden()
   })
 }

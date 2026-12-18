@@ -1,4 +1,4 @@
-import { appendCommentBody } from './comment-stickers'
+import { appendCommentBody, commentStickerGroups, commentStickerPath } from './comment-stickers'
 
 interface Message {
   id: string
@@ -134,12 +134,75 @@ function mount(el: HTMLElement) {
       if (receipt)
         feedback.textContent = awaitingList
     }
+    const tabs = get('[role=tablist]')
+    const grid = get('[role=tabpanel]')
+    grid.id = `${stickerPicker.id}-grid`
+    let pack = 0
+    function showPack(index: number) {
+      pack = index
+      const group = commentStickerGroups[index]
+      grid.replaceChildren(...group.items.map((item) => {
+        const label = t(item.zh, item.en)
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.dataset.sticker = item.id
+        button.title = label
+        const image = new Image(36, 36)
+        image.loading = 'lazy'
+        image.decoding = 'async'
+        image.referrerPolicy = 'no-referrer'
+        image.alt = label
+        image.src = commentStickerPath(item.id)
+        button.append(image)
+        return button
+      }))
+      for (const [i, tab] of Array.from(tabs.children).entries()) {
+        tab.setAttribute('aria-selected', String(i === index))
+        ;(tab as HTMLElement).tabIndex = i === index ? 0 : -1
+      }
+      const active = tabs.children[index] as HTMLElement
+      grid.setAttribute('aria-labelledby', active.id)
+      active.focus()
+    }
     function setStickers(open: boolean) {
       stickerPicker.hidden = !open
       stickerToggle.setAttribute('aria-expanded', String(open))
-      if (open)
-        stickerPicker.querySelector('button')?.focus()
+      if (!open)
+        return
+      if (!tabs.childElementCount) {
+        for (const [index, group] of commentStickerGroups.entries()) {
+          const tab = document.createElement('button')
+          tab.type = 'button'
+          tab.id = `${stickerPicker.id}-tab-${index}`
+          tab.textContent = t(group.zh, group.en)
+          tab.setAttribute('role', 'tab')
+          tab.setAttribute('aria-controls', grid.id)
+          tab.addEventListener('click', () => showPack(index), { signal })
+          tabs.append(tab)
+        }
+        showPack(pack)
+      }
+      else {
+        get('[aria-selected=true]').focus()
+      }
     }
+    tabs.addEventListener('keydown', (event) => {
+      const size = commentStickerGroups.length
+      const keys: Record<string, number> = {
+        ArrowLeft: (pack + size - 1) % size,
+        ArrowRight: (pack + 1) % size,
+        Home: 0,
+        End: size - 1,
+      }
+      if (Object.hasOwn(keys, event.key)) {
+        event.preventDefault()
+        showPack(keys[event.key])
+      }
+    }, { signal })
+    stickerPicker.addEventListener('focusout', (event) => {
+      if (event.relatedTarget instanceof Node && !stickerPicker.contains(event.relatedTarget) && event.relatedTarget !== stickerToggle)
+        setStickers(false)
+    }, { signal })
     function select(target?: { message: Message, slot: HTMLElement, button: HTMLButtonElement }) {
       if (pending)
         return

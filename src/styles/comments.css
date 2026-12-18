@@ -117,7 +117,7 @@
   color: var(--muted);
   opacity: 1;
 }
-.mc :is(button, select, summary, a):focus-visible {
+.mc :is(button, select, a):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -295,24 +295,47 @@
   z-index: 2;
   inset-block-end: calc(100% + 0.35rem);
   inset-inline-start: 0;
-  width: min(17.75rem, 100%);
+  width: min(21rem, 100%);
+  container-type: inline-size;
   max-height: min(18rem, 50vh);
   overflow-y: auto;
   padding: 0.45rem;
   border: 1px solid var(--rule);
   border-radius: 8px;
   background: var(--page);
-  box-shadow: 0 8px 25px rgb(0 0 0 / 12%);
+  box-shadow: 0 4px 15px rgb(0 0 0 / 8%);
 }
-.mc [data-sticker-picker] summary {
-  cursor: pointer;
-  padding: 0.35rem 0.25rem;
-  font-size: 0.8125rem;
+.mc [role='tablist'] {
+  display: flex;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--rule);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.mc [role='tab'] {
+  flex: none;
+  padding-inline: 0.25rem;
+  border-bottom: 2px solid transparent;
+  font-size: 0.75rem;
+}
+.mc [role='tab'][aria-selected='true'] {
+  color: var(--accent);
+  border-bottom-color: currentColor;
+  font-weight: 600;
+}
+.mc [data-sticker-picker] button:focus-visible {
+  outline-offset: -2px;
 }
 .mc .comment-sticker-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(2.5rem, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.15rem;
+  margin-top: 0.4rem;
+}
+@container (width < 17.25rem) {
+  .mc .comment-sticker-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .mc .comment-sticker-credit {
   display: inline-block;
