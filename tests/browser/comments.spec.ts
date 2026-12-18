@@ -537,6 +537,16 @@ for (const width of [320, 1280]) {
     await trigger.click()
     const picker = article.locator('[data-sticker-picker]')
     await expect.poll(() => [...packs]).toEqual(['aodamiao'])
+    if (width === 1280) {
+      await expect(picker).toHaveCSS('width', '288px')
+      await expect(picker).toHaveCSS('height', '240px')
+    }
+    const grid = picker.getByRole('tabpanel')
+    await expect(grid).toHaveCSS('overflow-y', 'auto')
+    await expect(grid.locator('img').first()).toHaveCSS('width', '28px')
+    const cells = await grid.getByRole('button').evaluateAll(items => items.map(item => item.getBoundingClientRect().top))
+    expect(new Set(cells.slice(0, 5)).size).toBe(1)
+    expect(cells[5]).toBeGreaterThan(cells[0])
     await expect(picker.getByRole('tab', { name: '嗷大喵' })).toBeFocused()
     await page.keyboard.press('ArrowRight')
     const tab = picker.getByRole('tab', { name: '贴吧' })

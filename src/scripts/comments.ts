@@ -153,6 +153,7 @@ function mount(el: HTMLElement) {
     let pack = 0
     function showPack(index: number) {
       pack = index
+      grid.scrollTop = 0
       const group = commentStickerGroups[index]
       grid.replaceChildren(...group.items.map((item) => {
         const label = t(item.zh, item.en)
@@ -160,7 +161,7 @@ function mount(el: HTMLElement) {
         button.type = 'button'
         button.dataset.sticker = item.id
         button.title = label
-        const image = new Image(36, 36)
+        const image = new Image(28, 28)
         image.loading = 'lazy'
         image.decoding = 'async'
         image.referrerPolicy = 'no-referrer'
