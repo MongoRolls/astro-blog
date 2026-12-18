@@ -385,7 +385,11 @@ test('keeps optional email private and renders only valid public author websites
   await expect(website).toHaveValue('')
 })
 
-test('shows valid comments after the former three-second read deadline', async ({ page }) => {
+test('loads slowly returned comments without newer AbortSignal helpers', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(AbortSignal, 'any', { value: undefined })
+    Object.defineProperty(AbortSignal, 'timeout', { value: undefined })
+  })
   const thread = 'zh-CN:25-02-22-ad'
   let requests = 0
   await page.route('**/v1/threads/**', async (route) => {

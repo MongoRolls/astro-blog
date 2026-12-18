@@ -37,6 +37,21 @@ function mount(el: HTMLElement) {
   const endpoint = `${el.dataset.api}/v1/threads/${thread}/comments`
   const lifecycle = new AbortController()
   const { signal } = lifecycle
+  function deadline(ms: number) {
+    const controller = new AbortController()
+    const abort = () => controller.abort()
+    const timer = window.setTimeout(abort, ms)
+    if (signal.aborted)
+      abort()
+    else signal.addEventListener('abort', abort, { once: true })
+    return {
+      signal: controller.signal,
+      dispose() {
+        window.clearTimeout(timer)
+        signal.removeEventListener('abort', abort)
+      },
+    }
+  }
   const t = (zh: string, en: string) => (el.lang === 'en' ? en : zh)
   const get = <E extends HTMLElement>(q: string) => el.querySelector<E>(q)!
   const top = get('[data-top-composer]')
@@ -297,10 +312,11 @@ function mount(el: HTMLElement) {
   async function load() {
     retry.hidden = true
     loading.textContent = t('加载评论中…', 'Loading comments…')
+    const request = deadline(12_000)
     try {
       const response = await fetch(`${endpoint}.json`, {
         cache: 'no-store',
-        signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
+        signal: request.signal,
       })
       if (!response.ok)
         throw new Error('Comment request failed')
@@ -318,6 +334,9 @@ function mount(el: HTMLElement) {
         return
       loading.textContent = t('暂时无法读取评论。', 'Comments unavailable.')
       retry.hidden = false
+    }
+    finally {
+      request.dispose()
     }
   }
   retry.addEventListener('click', load, { signal })
@@ -355,6 +374,7 @@ function mount(el: HTMLElement) {
       send.textContent = t('提交中…', 'Sending…')
       feedback.classList.add('active')
       feedback.textContent = ''
+      const request = deadline(8000)
       try {
         token ||= crypto.randomUUID()
         save(false)
@@ -371,7 +391,7 @@ function mount(el: HTMLElement) {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(payload),
-          signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+          signal: request.signal,
         })
         if (signal.aborted)
           return
@@ -434,6 +454,7 @@ function mount(el: HTMLElement) {
         }
       }
       finally {
+        request.dispose()
         website.readOnly = email.readOnly = false
         pending = send.disabled = stickerToggle.disabled = field.readOnly = nick.readOnly = false
         send.textContent = done
