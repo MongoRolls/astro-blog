@@ -44,7 +44,8 @@ test('offline, retry, delivery, draft and reply', async ({ page }) => {
   await expect(form.locator('[data-feedback]')).toContainText('已收到')
   expect(tokens).toHaveLength(2)
   expect(tokens[0]).toBe(tokens[1])
-  await expect(form.locator('textarea')).toHaveValue('')
+  await expect(form.locator('textarea')).toHaveValue('主评论')
+  await expect(form.locator('[type=submit]')).toHaveText('刷新列表')
 })
 test('slow response, mobile layout, navigation and language isolation', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 740 })
@@ -408,4 +409,60 @@ test('loads slowly returned comments without newer AbortSignal helpers', async (
   await expect(discussion.getByText('加载完成')).toBeVisible({ timeout: 8000 })
   await expect(discussion.getByRole('button', { name: '重新加载' })).toBeHidden()
   expect(requests).toBe(1)
+})
+
+test('refreshes an ID-only receipt and keeps newer list data when the initial read arrives late', async ({ page }) => {
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let reads = 0
+  const row = { id: 'posted', root: 'posted', parent: null, body: '公开内容', nick: '', owner: 0, created: 100 }
+  await page.route('**/v1/threads/**', async (r) => {
+    if (r.request().method() === 'POST')
+      return r.fulfill({ status: 202, json: { status: 'received', id: row.id } })
+    if (++reads === 1) {
+      await gate
+      return r.fulfill({ json: { thread: 'zh-CN:tools', version: 1, comments: [] } })
+    }
+    return r.fulfill({ json: { thread: 'zh-CN:tools', version: 2, comments: [row, { ...row, id: 'other', root: 'other', created: 90 }] } })
+  })
+  await page.goto(`${path}#discussion`)
+  await expect.poll(() => reads).toBe(1)
+  await page.locator('.mc textarea').fill('公开内容')
+  await page.locator('.mc [type=submit]').click()
+  await expect(page.locator('#comment-posted')).toHaveCount(1)
+  const response = page.waitForResponse('**/comments.json')
+  release()
+  await (await response).finished()
+  await expect(page.locator('.mc article')).toHaveCount(2)
+  await expect(page.locator('#comment-posted')).toHaveCount(1)
+})
+
+test('retries only the read after a received reply and a failed refresh', async ({ page }) => {
+  let posts = 0
+  let refreshes = 0
+  const root = { id: 'a', root: 'a', parent: null, body: '原文', nick: '河', owner: 0, created: 100 }
+  const reply = { ...root, id: 'b', parent: 'a', body: '回复内容', created: 110 }
+  await page.route('**/v1/threads/**', (r) => {
+    if (r.request().method() === 'POST') {
+      posts++
+      return r.fulfill({ status: 202, json: { status: 'received', id: 'b' } })
+    }
+    if (posts && ++refreshes === 1)
+      return r.abort()
+    return r.fulfill({ json: { thread: 'zh-CN:tools', comments: posts ? [root, reply] : [root] } })
+  })
+  await page.goto(`${path}#discussion`)
+  const article = page.locator('#comment-a')
+  await article.getByText('回复', { exact: true }).click()
+  await article.locator('textarea').fill(reply.body)
+  await article.locator('[type=submit]').click()
+  await expect(article.locator('[data-feedback]')).toContainText('勿重复发送')
+  await expect(article.locator('textarea')).toHaveValue(reply.body)
+  await expect(page.locator('#comment-b')).toHaveCount(0)
+  await article.getByRole('button', { name: '刷新列表' }).click()
+  await expect(page.locator('#comment-a + #comment-b')).toContainText('@河回复内容')
+  await expect(article.locator('textarea')).toHaveValue('')
+  expect(posts).toBe(1)
 })

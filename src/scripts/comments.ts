@@ -82,32 +82,42 @@ function mount(el: HTMLElement) {
   let parent: string | null = null
   let replyButton: HTMLButtonElement | undefined
   let token = ''
+  let receipt = ''
+  const submitLabel = send.textContent
   let pending = false
   let snapshot: Message[] = []
   const confirmed = new Map<string, Message>()
+  const awaitingList = t('已收到，列表暂未确认。草稿已保留，请刷新列表，勿重复发送。', 'Received, but not yet visible. Draft kept. Refresh the list without resending.')
   const draftKey = () => ['mc', thread, parent || 'main'].join('/')
   function save(change = true) {
-    if (change)
-      token = ''
+    if (change) {
+      token = receipt = ''
+      feedback.textContent = ''
+    }
+    if (!pending)
+      send.textContent = receipt ? t('刷新列表', 'Refresh comments') : submitLabel
     length.hidden = field.value.length < field.maxLength - 200
     length.textContent = `${field.value.length} / ${field.maxLength}`
     try {
       if (field.value || nick.value)
-        sessionStorage.setItem(draftKey(), JSON.stringify({ body: field.value, nick: nick.value, token }))
+        sessionStorage.setItem(draftKey(), JSON.stringify({ body: field.value, nick: nick.value, token, receipt }))
       else sessionStorage.removeItem(draftKey())
     }
     catch {}
   }
   function restore() {
-    nick.value = website.value = email.value = field.value = token = ''
+    nick.value = website.value = email.value = field.value = token = receipt = ''
     try {
       const data = JSON.parse(sessionStorage.getItem(draftKey()) || '{}')
       field.value = data.body || ''
       nick.value = data.nick || ''
       token = data.token || ''
+      receipt = data.receipt || ''
     }
     catch {}
     save(false)
+    if (receipt)
+      feedback.textContent = awaitingList
   }
   function setStickers(open: boolean) {
     stickerPicker.hidden = !open
@@ -304,17 +314,20 @@ function mount(el: HTMLElement) {
   function withConfirmed(messages: Message[]) {
     const next = new Map(messages.map(m => [m.id, m]))
     for (const m of confirmed.values()) {
-      if (!next.has(m.id))
-        next.set(m.id, m)
+      next.set(m.id, m)
     }
     return [...next.values()].sort((a, b) => a.created - b.created)
   }
-  async function load() {
+  let lastRead = 0
+  let lastVersion = -1
+  let appliedRead = 0
+  async function load(after?: string) {
+    const read = ++lastRead
     retry.hidden = true
     loading.textContent = t('加载评论中…', 'Loading comments…')
     const request = deadline(12_000)
     try {
-      const response = await fetch(`${endpoint}.json`, {
+      const response = await fetch(`${endpoint}.json${after ? `?after=${encodeURIComponent(after)}` : ''}`, {
         cache: 'no-store',
         signal: request.signal,
       })
@@ -323,23 +336,46 @@ function mount(el: HTMLElement) {
       const data = await response.json()
       if (data.thread !== thread || !Array.isArray(data.comments) || !data.comments.every(isMessage))
         throw new Error('Comment request failed')
-      if (!signal.aborted) {
-        render(withConfirmed(data.comments))
-        if (location.hash.startsWith('#comment-'))
-          document.getElementById(location.hash.slice(1))?.scrollIntoView()
-      }
+      if (signal.aborted || read < appliedRead)
+        return
+      if (Number.isInteger(data.version) && data.version < lastVersion)
+        throw new Error('Stale comments')
+      render(withConfirmed(data.comments))
+      appliedRead = read
+      if (Number.isInteger(data.version))
+        lastVersion = data.version
+      if (!after && location.hash.startsWith('#comment-'))
+        document.getElementById(location.hash.slice(1))?.scrollIntoView()
     }
     catch {
-      if (signal.aborted)
+      if (signal.aborted || read < lastRead)
         return
-      loading.textContent = t('暂时无法读取评论。', 'Comments unavailable.')
-      retry.hidden = false
+      loading.textContent = after && snapshot.length ? '' : t('暂时无法读取评论。', 'Comments unavailable.')
+      retry.hidden = Boolean(after && snapshot.length)
     }
     finally {
       request.dispose()
     }
   }
-  retry.addEventListener('click', load, { signal })
+  retry.addEventListener('click', () => load(), { signal })
+  function published() {
+    field.value = nick.value = website.value = email.value = ''
+    save()
+    feedback.textContent = t('已发布。', 'Comment published.')
+  }
+  async function reconcile() {
+    await load(crypto.randomUUID())
+    if (signal.aborted)
+      return
+    const row = snapshot.find(m => m.id === receipt && m.parent === parent)
+    if (row) {
+      confirmed.set(row.id, row)
+      published()
+    }
+    else {
+      feedback.textContent = awaitingList
+    }
+  }
   form.addEventListener(
     'submit',
     async (event) => {
@@ -370,12 +406,15 @@ function mount(el: HTMLElement) {
       setStickers(false)
       website.readOnly = email.readOnly = true
       pending = send.disabled = stickerToggle.disabled = field.readOnly = nick.readOnly = true
-      const done = send.textContent
-      send.textContent = t('提交中…', 'Sending…')
+      send.textContent = receipt ? t('刷新中…', 'Refreshing…') : t('提交中…', 'Sending…')
       feedback.classList.add('active')
       feedback.textContent = ''
       const request = deadline(8000)
       try {
+        if (receipt) {
+          await reconcile()
+          return
+        }
         token ||= crypto.randomUUID()
         save(false)
         const payload = {
@@ -432,18 +471,20 @@ function mount(el: HTMLElement) {
           throw new Error('Comment request failed')
         if (signal.aborted)
           return
-        let published = false
-        // The server provides this public row only after committing it. Missing rows
-        // are legacy acknowledgments, not permission to render the submitted draft.
         const row = result.comment
-        if (isMessage(row) && row.id === result.id && row.parent === payload.parent) {
+        if (isMessage(row) && row.id === result.id && row.parent === payload.parent
+          && row.root === (parent ? snapshot.find(m => m.id === parent)?.root : row.id)) {
           confirmed.set(row.id, row)
           render(withConfirmed(snapshot))
-          published = true
+          published()
         }
-        field.value = nick.value = website.value = email.value = ''
-        save()
-        feedback.textContent = published ? t('已发布。', 'Comment published.') : t('已收到。', 'Comment received.')
+        else {
+          // A receipt is not public content. Read the public snapshot using a
+          // fresh cache key, and only retry the GET for an acknowledged draft.
+          receipt = typeof result.id === 'string' && result.id ? result.id : '?'
+          save(false)
+          await reconcile()
+        }
       }
       catch {
         if (!signal.aborted) {
@@ -457,7 +498,7 @@ function mount(el: HTMLElement) {
         request.dispose()
         website.readOnly = email.readOnly = false
         pending = send.disabled = stickerToggle.disabled = field.readOnly = nick.readOnly = false
-        send.textContent = done
+        send.textContent = receipt ? t('刷新列表', 'Refresh comments') : submitLabel
       }
     },
     { signal },
