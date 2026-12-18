@@ -1,7 +1,7 @@
 ---
 commentKey: 26-08-13-ai-tools
 title: "Daily AI Tool Stack and Workflow Division"
-excerpt: "The AI tools I actually use: Cursor for UI edits, Claude Code and Codex for repo work, and NetEase’s 叭哥说 for dictating requests."
+excerpt: "I use Zed for everyday edits, Antigravity, Claude Code, and Codex for repo work, and NetEase’s 叭哥说 for dictation."
 publishDate: '2026-08-13'
 updatedDate: '2026-12-18'
 author: MongoRolls
@@ -15,40 +15,31 @@ seo:
   image:
     src: '26-08-13-ai-tools/cover-v2.webp'
     alt: 'Model-kit box art depicts a workstation with mechanical arms, monitors and a keyboard'
-  description: "My everyday AI stack: Cursor, Antigravity, Claude Code, Codex, NetEase 叭哥说, Grok Bot, CC Switch, and DeepSeek."
+  description: "Since switching from Cursor to Zed, here’s how I use Antigravity, Claude Code, Gemini, Codex, and NetEase’s 叭哥说."
   pageType: article
 ---
 
-I no longer spend much time looking for the best AI tool. Editing a page, running a repo task, and looking something up call for different tools. This is what I use now, including why I switched from Typeless to NetEase’s 叭哥说 for dictation.
+I open Zed to edit a page, hand cross-file work to an agent, and dictate longer requests. A few tools have changed since 2024 and 2025, and the setup is simpler now.
 
 | Task | Tool | How I use it |
 | --- | --- | --- |
-| UI edits | [Cursor](https://cursor.com) | Tweak the page with the browser open |
-| Multi-step work | [Antigravity](https://antigravity.google) | Read the repo, plan changes, check them in the browser |
-| Terminal tasks | [Claude Code](https://claude.com/product/claude-code) | Fix bugs, add tests, make small refactors |
+| Editor | [Zed](https://zed.dev/) | Everyday coding and UI edits |
+| Agent-assisted development | [Antigravity](https://antigravity.google) (Gemini), [Claude Code](https://claude.com/product/claude-code) | Read the repo, break down tasks, make changes, and verify them |
 | Parallel repo work | [Codex](https://openai.com/codex/) | Make cross-file changes or get a second look |
 | Dictation | [NetEase 叭哥说](https://bug.youdao.com/) | Talk through requirements or start a draft |
-| Research | [Grok Bot](https://grok.com/product/bot) | Find original sources and round up leads |
-| Usage | [Codex Radar](https://codexradar.com/) | Check limits and community feedback |
 | API switching | [CC Switch](https://cc-switch.cc/) + [DeepSeek](https://www.deepseek.com/) | Switch providers or give scripts and CLIs a fallback |
 
-## Cursor
+<span id="cursor"></span>
 
-I still open Cursor first for styling work. Adjusting spacing with the browser in front of me beats asking an agent to guess. For an edit across a few files, I tell it what to leave alone, then read the diff. The basics are in my [Cursor Guide](/en/blog/24-01-17-cursor).
+## Zed
 
-## Google Antigravity and the Gemini 4 lineup
+I used Cursor a lot in 2024 and 2025, and even wrote a [Cursor Guide](/en/blog/24-01-17-cursor). I rarely open it now and no longer pay for it. [Zed](https://zed.dev/) feels lighter, so it's where I go to write code or tweak a page.
 
-I open Antigravity when I want to read the repo and plan a few steps before editing. After changing a frontend interaction, for example, I can have it try the flow in a browser.
+<span id="claude-code"></span>
 
-I mostly use Gemini 4 Neon. Hydrogen is fine for little scripts and routine changes; I save Carbon for tricky bugs and architecture decisions. Changing a bit of spacing doesn't need the heaviest model.
+## Antigravity, Claude Code, and Gemini
 
-## Claude Code
-
-In the terminal, I reach for Claude Code when the task has clear edges: fix a reproducible bug, add a few tests, or refactor one module. Run it from the project directory after installing it. See the [official docs](https://docs.anthropic.com/en/docs/claude-code) for details.
-
-```bash
-npm install -g @anthropic-ai/claude-code
-```
+I put these in the same bucket: tools I use when an agent needs to read the repo, break a task down, and make changes. I use Gemini in Antigravity when I want to see a plan first or try the result in a browser. If I'm already in the terminal and the job is clear, like fixing a reproducible bug or adding a few tests, I hand it to Claude Code.
 
 ## Codex
 
@@ -62,13 +53,9 @@ I use [NetEase 叭哥说](https://bug.youdao.com/) to talk through a request for
 
 [Typeless](https://www.typeless.com/pricing) did a good job cleaning up my speech, but my free allowance was around 2,000 words and didn't go far when I dictated longer requests. I switched for a simple reason: 叭哥说 is currently free, and the dictation and cleanup are enough for me.
 
-## Grok Bot
+<span id="grok-bot"></span>
 
-I use Grok Bot to get my bearings on an unfamiliar project, find a blog post, or skim recent news. If a number or quote is going into something I write, I check the original.
-
-## Codex Radar
-
-I sometimes check Codex Radar for usage limits and recent community impressions. Those impressions are useful context, not a substitute for my own usage page or tests.
+**Occasional X searches:** [Grok Bot](https://grok.com/product/bot) can read X directly, and it's easy to pick up the same conversation on another platform. I often used it to check whether Tibo had posted about a Codex quota reset. The allowance has shrunk with updates, so I keep it for the odd lookup rather than using it every day.
 
 ## CC Switch
 
@@ -80,7 +67,7 @@ Web chat and the [developer API](https://platform.deepseek.com/) are separate. I
 
 ## How they fit together
 
-For a page change, I dictate the requirements and constraints first, then work out the visual details in Cursor. If it turns out to need a cross-file change, I hand that off to Claude Code or Codex. Keeping project rules in `AGENTS.md` means I don't have to explain them from scratch every time I switch tools.
+For a page change, I dictate the requirements and constraints first, then work out the visual details in Zed. If it turns out to need a cross-file change, I hand that off to Claude Code or Codex. Keeping project rules in `AGENTS.md` means I don't have to explain them from scratch every time I switch tools.
 
 My [Hermes & CLIProxyAPI guide](/en/blog/26-08-17-hermes) covers two other jobs: keeping [Hermes](/en/blog/26-08-17-hermes/#hermes-agent) running locally and using [CLIProxyAPI](/en/blog/26-08-17-hermes/#cliproxyapi) to turn CLI subscriptions into API endpoints.
 
