@@ -193,7 +193,7 @@ test('places the text-first composer above the sorted discussion list', async ({
   await expect(discussion.locator('textarea')).toHaveCSS('border-top-width', '0px')
   const topToBottom = await discussion.evaluate((el) => {
     const top = (selector: string) => el.querySelector(selector)!.getBoundingClientRect().top
-    return [top('#discussion'), top('textarea'), top('footer'), top('[data-name-edit]'), top('[data-count]')]
+    return [top('#discussion'), top('textarea'), top('footer'), top('[data-identity-toggle]'), top('[data-count]')]
   })
   expect(topToBottom).toEqual([...topToBottom].sort((a, b) => a - b))
   await expect(discussion.locator('article').first()).toHaveAttribute('id', 'comment-late')
@@ -266,18 +266,17 @@ test('keeps optional names and near-limit counts local to the active draft', asy
   const form = page.locator('.mc form')
   const field = form.locator('textarea')
   const nick = form.locator('[name=nick]')
-  const add = form.getByRole('button', { name: '添加昵称' })
+  const add = form.getByRole('button', { name: '署名信息（选填）' })
   await expect(nick).toBeHidden()
   await expect(form.locator('[data-length]')).toBeHidden()
   await add.click()
   await expect(nick).toBeFocused()
   await nick.press('Escape')
-  await expect(field).toBeFocused()
+  await expect(add).toBeFocused()
   await expect(add).toBeVisible()
   await add.click()
   await nick.fill('小满')
-  await nick.press('Enter')
-  await expect(field).toBeFocused()
+  await expect(nick).toBeFocused()
   await expect(form.locator('#comment-policy')).toBeVisible()
   await field.fill('文'.repeat(1800))
   await expect(form.locator('[data-length]')).toBeVisible()
@@ -323,4 +322,74 @@ test('shows a confirmed public comment even if the initial list returns a stale 
   await response
   await expect(discussion.getByRole('heading', { name: '1 条评论' })).toBeVisible()
   await expect(discussion.locator('#comment-new')).toHaveCount(1)
+})
+
+test('keeps optional email private and renders only valid public author websites', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  const sends: Record<string, unknown>[] = []
+  await page.route('**/v1/threads/**', (route) => {
+    const root = { body: '你好', parent: null, created: 1796864400000, owner: 0 }
+    if (route.request().method() !== 'POST') {
+      return route.fulfill({
+        json: {
+          thread: 'zh-CN:tools',
+          comments: [{ ...root, id: 'legacy', root: 'legacy', nick: '旧访客', website: 'file:///etc/example' }],
+        },
+      })
+    }
+    const payload = route.request().postDataJSON()
+    sends.push(payload)
+    return route.fulfill({
+      status: 202,
+      json: {
+        status: 'received',
+        id: 'new',
+        comment: { ...root, id: 'new', root: 'new', body: payload.body, nick: payload.nick, website: payload.website },
+      },
+    })
+  })
+  await page.goto(`${path}#discussion`)
+  const discussion = page.locator('.mc')
+  const panel = discussion.locator('form')
+  const toggle = panel.getByRole('button', { name: '署名信息（选填）' })
+  const website = panel.locator('[name=website]')
+  const email = panel.locator('[name=email]')
+  const send = panel.getByRole('button', { name: '发布评论' })
+  await expect(discussion.locator('#comment-legacy strong')).toHaveText('旧访客')
+  await expect(discussion.locator('#comment-legacy .comment-author-link')).toHaveCount(0)
+  await expect(email).toBeHidden()
+  await panel.locator('textarea').fill('带署名的评论')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await panel.locator('[name=nick]').fill('访客')
+  await website.fill('https://example.test/notes')
+  await email.fill('person@example.test')
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const draft = await page.evaluate(() => sessionStorage.getItem('mc/zh-CN:tools/main'))
+  expect(draft).toContain('访客')
+  expect(draft).not.toContain('person@example.test')
+  expect(draft).not.toContain('example.test/notes')
+  await page.reload()
+  await expect(email).toHaveValue('')
+  await expect(website).toHaveValue('')
+  await website.fill('https://user:secret@example.test/')
+  await send.click()
+  await expect(panel.locator('[data-feedback]')).toContainText('不含账号密码')
+  expect(sends).toHaveLength(0)
+  await website.fill('https://example.test/notes')
+  await email.fill('bad-address')
+  await send.click()
+  await expect(email).toBeFocused()
+  expect(sends).toHaveLength(0)
+  await email.fill('person@example.test')
+  await send.click()
+  await expect(panel.locator('[data-feedback]')).toHaveText('已发布。')
+  const link = discussion.locator('#comment-new').getByRole('link', { name: '访客' })
+  await expect(link).toHaveAttribute('href', 'https://example.test/notes')
+  await expect(link).toHaveAttribute('rel', 'ugc nofollow noopener noreferrer')
+  expect(sends).toMatchObject([{ website: 'https://example.test/notes', email: 'person@example.test' }])
+  await expect(discussion.locator('#comment-new')).not.toContainText('person@example.test')
+  await expect(email).toHaveValue('')
+  await expect(website).toHaveValue('')
 })

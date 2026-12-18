@@ -4,10 +4,10 @@
   --page: rgb(var(--color-bg-main));
   --panel: color-mix(in srgb, var(--ink) 4%, var(--page));
   --rule: color-mix(in srgb, var(--ink) 14%, var(--page));
-  --rust-text: #9f462f;
+  --accent: rgb(var(--color-brand));
   --action-label: var(--page);
-  --paper: color-mix(in srgb, var(--rust-text) 5%, rgb(var(--color-bg-card)));
-  --paper-border: color-mix(in srgb, var(--rust-text) 15%, var(--paper));
+  --paper: color-mix(in srgb, var(--accent) 3%, rgb(var(--color-bg-card)));
+  --paper-border: color-mix(in srgb, var(--accent) 15%, var(--paper));
   width: 100%;
   max-width: var(--content-width, 674px);
   margin: 3rem 0 4.5rem;
@@ -16,9 +16,8 @@
   overflow-wrap: anywhere;
 }
 html.dark .mc {
-  --rust-text: #f1a18b;
-  --paper: color-mix(in srgb, var(--rust-text) 6%, rgb(var(--color-bg-card)));
-  --paper-border: color-mix(in srgb, var(--rust-text) 16%, var(--paper));
+  --paper: color-mix(in srgb, var(--accent) 6%, rgb(var(--color-bg-card)));
+  --paper-border: color-mix(in srgb, var(--accent) 16%, var(--paper));
 }
 .mc [hidden] {
   display: none;
@@ -53,7 +52,7 @@ html.dark .mc {
   font-size: 0.8125rem;
   line-height: 1.5;
 }
-.mc :where(input[name='nick'], textarea) {
+.mc :where(fieldset input, textarea) {
   min-width: 0;
   width: 100%;
   padding: 0;
@@ -80,23 +79,37 @@ html.dark .mc {
   flex: 1;
   min-width: 0;
 }
-.mc input[name='nick'] {
-  max-width: 14rem;
-  border-bottom: 1px solid var(--rule);
+.mc #comment-identity-fields:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: 0.65rem 0.9rem;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  border: 0;
 }
-.mc input[name='nick']:focus {
+.mc #comment-identity-fields label {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+.mc #comment-identity-fields input {
+  min-height: 2.5rem;
+  border-bottom: 1px solid var(--paper-border);
+}
+.mc #comment-identity-fields input:focus {
   outline: none;
-  border-color: var(--rust-text);
-  box-shadow: 0 1px var(--rust-text);
+  border-color: var(--accent);
+  box-shadow: 0 1px var(--accent);
 }
 .mc textarea:focus {
   outline: none;
 }
 .mc .comment-paper:has(textarea:focus) .comment-toolbar {
-  border-color: var(--rust-text);
+  border-color: var(--accent);
 }
 @media (forced-colors: active) {
-  .mc textarea:focus {
+  .mc :is(textarea, #comment-identity-fields input):focus {
     outline: 1px solid Highlight;
   }
 }
@@ -105,7 +118,7 @@ html.dark .mc {
   opacity: 1;
 }
 .mc :is(button, select, a):focus-visible {
-  outline: 2px solid var(--rust-text);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .mc :is(.comment-toolbar, [data-target], .discussion-list-head, .byline):not([hidden]) {
@@ -124,7 +137,7 @@ html.dark .mc {
 .mc [data-cancel] {
   min-height: 2.75rem;
 }
-.mc [data-name-edit] {
+.mc [data-identity-toggle] {
   text-align: start;
 }
 .mc .comment-note {
@@ -163,7 +176,7 @@ html.dark .mc {
 }
 .mc button:hover:not(:disabled),
 .mc a:hover {
-  color: var(--rust-text);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 0.22em;
 }
@@ -171,13 +184,13 @@ html.dark .mc {
   flex: none;
   padding: 0.25rem 0.75rem;
   border-radius: 0.5rem;
-  background: var(--rust-text);
+  background: var(--accent);
   color: var(--action-label);
   font-size: 0.875rem;
   font-weight: 600;
 }
 .mc button[type='submit']:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--rust-text) 90%, var(--ink));
+  background: color-mix(in srgb, var(--accent) 90%, var(--ink));
   color: var(--action-label);
   text-decoration: none;
 }
@@ -233,11 +246,17 @@ html.dark .mc {
   font-size: 0.9375rem;
   font-weight: 700;
 }
+.mc .byline .comment-author-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--paper-border);
+  text-underline-offset: 0.22em;
+}
 .mc .byline em {
   padding: 0 0.3em;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--rust-text) 9%, transparent);
-  color: var(--rust-text);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--accent);
   font-size: 0.75rem;
   font-style: normal;
 }
@@ -250,7 +269,7 @@ html.dark .mc {
 }
 .mc .comment p a {
   margin-inline-end: 0.35rem;
-  color: var(--rust-text);
+  color: var(--accent);
 }
 .mc .inline-composer:not(:empty) {
   margin-top: 0.65rem;
@@ -261,7 +280,7 @@ html.dark .mc {
 }
 .mc button[data-sticker-toggle] {
   display: grid;
-  color: var(--rust-text);
+  color: var(--accent);
   width: 2.75rem;
   place-items: center;
 }
