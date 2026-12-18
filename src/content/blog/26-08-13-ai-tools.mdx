@@ -1,7 +1,7 @@
 ---
 commentKey: 26-08-13-ai-tools
 title: "日常 AI 工具栈与工作流分工"
-excerpt: "我日常用哪些 AI 工具：用 Cursor 改界面，用 Claude Code 和 Codex 跑任务，用叭哥说口述需求。"
+excerpt: "我现在用 Zed 改界面，用 Antigravity、Claude Code 和 Codex 跑开发任务，用叭哥说口述需求。"
 publishDate: '2026-08-13'
 updatedDate: '2026-12-18'
 author: MongoRolls
@@ -12,40 +12,31 @@ seo:
   image:
     src: '26-08-13-ai-tools/cover-v2.webp'
     alt: '模型盒绘风格的工作台上，机械臂围着键盘、显示器和工具'
-  description: "我的日常 AI 工具栈：Cursor、Antigravity、Claude Code、Codex、叭哥说、Grok Bot、CC Switch 和 DeepSeek。"
+  description: "从 Cursor 换到 Zed 后，我怎么用 Antigravity、Claude Code、Gemini、Codex 和叭哥说分工。"
   pageType: article
 ---
 
-我现在不太纠结哪个 AI 工具最强了。改界面、跑仓库任务、查资料，顺手的工具不一样。下面这套是我现在用的分工，语音输入最近从 Typeless 换成了叭哥说。
+现在改页面我开 Zed，跨文件的活交给 Agent，需求长了就直接说。跟 2024、2025 年相比，工具换了一些，分工也简单了。
 
 | 场景 | 工具 | 我怎么用 |
 | --- | --- | --- |
-| 改界面 | [Cursor](https://cursor.com) | 边看页面边改 |
-| 多步任务 | [Antigravity](https://antigravity.google) | 读仓库、定方案、跑浏览器验证 |
-| 终端任务 | [Claude Code](https://claude.com/product/claude-code) | 修复、补测试、局部重构 |
+| 编辑器 | [Zed](https://zed.dev/) | 日常写代码、改界面 |
+| Agent 开发 | [Antigravity](https://antigravity.google)（Gemini）、[Claude Code](https://claude.com/product/claude-code) | 读仓库、拆任务、改代码和验证 |
 | 并行改代码 | [Codex](https://openai.com/codex/) | 跑跨文件任务，或换个角度排查 |
 | 语音输入 | [叭哥说](https://bug.youdao.com/) | 口述需求、起草文章 |
-| 查资料 | [Grok Bot](https://grok.com/product/bot) | 找原文、整理资讯线索 |
-| 看额度 | [Codex 雷达](https://codexradar.com/) | 看用量和社区反馈 |
 | 切 API | [CC Switch](https://cc-switch.cc/) + [DeepSeek](https://www.deepseek.com/) | 切换供应商，给脚本和 CLI 兜底 |
 
-## Cursor
+<span id="cursor"></span>
 
-改样式时我还是先开 Cursor。能一边看浏览器一边调间距，比把整件事交给 Agent 猜省事。要改几处文件，就说清楚哪些地方别动，改完自己看 diff。基础操作放在了 [Cursor 使用指南](/blog/24-01-17-cursor)。
+## Zed
 
-## Google Antigravity 与 Gemini 4 系列
+2024、2025 年我用 Cursor 比较多，也写过一份 [Cursor 使用指南](/blog/24-01-17-cursor)。现在基本没再打开，也不续订了。日常写代码、调样式就用 [Zed](https://zed.dev/)，主要是它更轻，打开就能改。
 
-需要先读仓库、拆几步再动手，我就开 Antigravity。比如改完一处前端交互，可以让它顺手打开浏览器走一遍。
+<span id="claude-code"></span>
 
-我平时多用 Gemini 4 Neon。小脚本和机械改动可以交给 Hydrogen，碰到架构取舍或难排的 bug 再用 Carbon。没必要调个间距也上最重的模型。
+## Antigravity、Claude Code 和 Gemini
 
-## Claude Code
-
-终端里遇到边界清楚的任务，比如修一个能复现的 bug、补几条测试，我会直接交给 Claude Code 跑。装好以后进项目目录就能用，具体用法看 [官方文档](https://docs.anthropic.com/en/docs/claude-code)。
-
-```bash
-npm install -g @anthropic-ai/claude-code
-```
+这几个我放在一类：需要 Agent 读仓库、拆步骤、动手改代码的时候用。想先看方案，或者改完要顺手开浏览器走一遍，我就开 Antigravity，用 Gemini 跑；已经在终端里，而且事情说得清楚，比如修一个能复现的 bug、补几条测试，就交给 Claude Code。
 
 ## Codex
 
@@ -59,13 +50,9 @@ Codex 我主要用桌面 App，拿来跑跨文件改动，或者让几个互不�
 
 之前用 [Typeless](https://www.typeless.com/pricing)，它把口语整理得挺顺，但我拿到的免费额度只有约 2,000 字，多说几段长需求就不太够用。换叭哥说理由很简单：它目前免费，口述和整理文本这两件事已经够我用了。
 
-## Grok Bot
+<span id="grok-bot"></span>
 
-查一个陌生项目、找博客原文，或者粗看近期资讯，我会先让 Grok Bot 找线索。真要写进文章的数字和引用，还是点回原文核对。
-
-## Codex 雷达
-
-想看看额度或社区最近对模型的反馈，就去 Codex 雷达瞄一眼。社区体感当参考，不替代自己的用量页和实测。
+**偶尔查 X：** [Grok Bot](https://grok.com/product/bot) 能直接读 X，换平台接着查也方便。以前我常拿它看 Tibo 有没有发 Codex 额度重置的消息。后来额度越改越少，现在就留着偶尔查帖，不再当日常主力。
 
 ## CC Switch
 
@@ -77,7 +64,7 @@ Codex 我主要用桌面 App，拿来跑跨文件改动，或者让几个互不�
 
 ## 这套工具现在怎么叠
 
-拿改一个页面举例：先用叭哥说把需求和边界说清楚，在 Cursor 里把视觉细节调好。要是顺带牵出跨文件改动，就单独交给 Claude Code 或 Codex。项目约定写进 `AGENTS.md`，下次换工具也不用从头解释。
+拿改一个页面举例：先用叭哥说把需求和边界说清楚，在 Zed 里把视觉细节调好。要是顺带牵出跨文件改动，就单独交给 Claude Code 或 Codex。项目约定写进 `AGENTS.md`，下次换工具也不用从头解释。
 
 另一篇 [Hermes 与 CLIProxyAPI](/blog/26-08-17-hermes) 里有两个实用例子：本机常驻用 [Hermes](/blog/26-08-17-hermes/#hermes-agent)，要把 CLI 订阅转成 API 就用 [CLIProxyAPI](/blog/26-08-17-hermes/#cliproxyapi)。
 
