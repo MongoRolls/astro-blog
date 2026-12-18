@@ -219,7 +219,7 @@ test('inserts Smoji stickers at the caret and renders only known markers', async
       json: {
         thread: 'zh-CN:tools',
         comments: [
-          { id: 'a', root: 'a', parent: null, nick: '小满', body: '你好[smoji:hello]，[smoji:unknown] 保留。', created: 1796864400000, owner: 0 },
+          { id: 'a', root: 'a', parent: null, nick: '小满', body: '你好[smoji:hello]，[smoji:ext-obdjienegjdi]，[smoji:unknown] 保留。', created: 1796864400000, owner: 0 },
         ],
       },
     })
@@ -232,7 +232,8 @@ test('inserts Smoji stickers at the caret and renders only known markers', async
   await expect(image).toHaveAttribute('src', '/stickers/mango/hello.svg')
   await image.scrollIntoViewIfNeeded()
   await expect.poll(() => image.evaluate(e => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
-  await expect(published.locator('img')).toHaveCount(1)
+  await expect(published.getByRole('img', { name: '微笑' })).toHaveAttribute('src', /\/douyin-classic\/obdjienegjdi\.webp$/)
+  await expect(published.locator('img')).toHaveCount(2)
   await expect(published).toContainText('[smoji:unknown] 保留。')
   const field = discussion.locator('textarea')
   const toggle = discussion.getByRole('button', { name: '贴纸' })
@@ -242,8 +243,8 @@ test('inserts Smoji stickers at the caret and renders only known markers', async
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   const picker = discussion.getByRole('group', { name: '贴纸' })
-  await expect(picker.getByRole('tab')).toHaveText(['嗷大喵', '贴吧', '抖音', '月薪喵', '抖音限时'])
-  await expect(picker.getByRole('tabpanel').getByRole('button')).toHaveCount(6)
+  await expect(picker.getByRole('tab')).toHaveText(['嗷大喵', '贴吧', '月薪喵'])
+  await expect(picker.getByRole('tabpanel').getByRole('button')).toHaveCount(40)
   await expect(picker.locator('img[src*="/mango/"]')).toHaveCount(0)
   expect(await picker.evaluate((e) => {
     const r = e.getBoundingClientRect()
@@ -552,10 +553,13 @@ for (const width of [320, 1280]) {
     const tab = picker.getByRole('tab', { name: '贴吧' })
     await expect(tab).toBeFocused()
     await expect(tab).toHaveAttribute('aria-selected', 'true')
+    await expect(grid.getByRole('button')).toHaveCount(58)
     await expect(tab).toHaveCSS('outline-style', 'solid')
     await expect.poll(() => [...packs]).toEqual(['aodamiao', 'tieba'])
     await page.keyboard.press('End')
-    await expect(picker.getByRole('tab', { name: '抖音限时' })).toBeFocused()
+    await expect(picker.getByRole('tab', { name: '月薪喵' })).toBeFocused()
+    await expect(grid.getByRole('button')).toHaveCount(227)
+    await expect(grid.getByRole('button', { name: '新年篇08' })).toHaveCount(1)
     expect(await picker.evaluate((e) => {
       const r = e.getBoundingClientRect()
       return r.left >= 0 && r.right <= document.documentElement.clientWidth && e.scrollWidth <= e.clientWidth
