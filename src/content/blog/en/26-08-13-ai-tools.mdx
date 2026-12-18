@@ -1,9 +1,9 @@
 ---
 commentKey: 26-08-13-ai-tools
 title: "Daily AI Tool Stack and Workflow Division"
-excerpt: "My current daily AI stack across coding and research—Cursor, Google Antigravity (Gemini 4), Claude Code, Codex, Typeless, Grok Bot, CC Switch, and DeepSeek—plus practical takeaways."
+excerpt: "The AI tools I actually use: Cursor for UI edits, Claude Code and Codex for repo work, and NetEase’s 叭哥说 for dictating requests."
 publishDate: '2026-08-13'
-updatedDate: '2026-11-25'
+updatedDate: '2026-12-18'
 author: MongoRolls
 lang: en
 route: 26-08-13-ai-tools
@@ -15,135 +15,75 @@ seo:
   image:
     src: '26-08-13-ai-tools/cover-v2.webp'
     alt: 'Model-kit box art depicts a workstation with mechanical arms, monitors and a keyboard'
-  description: "How I split daily coding and research across Cursor, Antigravity (Gemini 4), Claude Code, Codex, Typeless, Grok Bot, CC Switch, and DeepSeek."
+  description: "My everyday AI stack: Cursor, Antigravity, Claude Code, Codex, NetEase 叭哥说, Grok Bot, CC Switch, and DeepSeek."
   pageType: article
 ---
 
-Writing code over the past six months has felt less like living inside a single editor and more like driving a small kit of tools. What started with Cursor for autocomplete and multi-file edits gradually expanded to Claude Code and Codex, and more recently **Google Antigravity** (with Google’s Gemini 4 models), the voice-dictation app **Typeless**, and **Grok Bot** for research and news gathering.
+I no longer spend much time looking for the best AI tool. Editing a page, running a repo task, and looking something up call for different tools. This is what I use now, including why I switched from Typeless to NetEase’s 叭哥说 for dictation.
 
-One caveat upfront: AI tooling turns over every few weeks. This is not a permanent tier list—just a snapshot of the setup I actually open every day as of **November 2026**, along with a few patterns that have held up across tool switches.
-
-| Scenario | Tool | How I use it |
+| Task | Tool | How I use it |
 | --- | --- | --- |
-| IDE | [Cursor](https://cursor.com) | Still the most comfortable when watching UI changes and editing interactively |
-| Agent platform | [Antigravity](https://antigravity.google) | Desktop app, IDE, and CLI; runs Gemini 4 Neon for planning and multi-step work |
-| CLI | [Claude Code](https://claude.com/product/claude-code) | Well-bounded tasks that can run asynchronously in the terminal |
-| App | [Codex](https://openai.com/codex/) | Desktop app; old Turkish gift-card renewal (~¥70/mo), used as a heavy-duty second view |
-| Voice input | [Typeless](https://www.typeless.com) | Turns spoken thoughts into clean text for agent prompts and rough drafts |
-| Research / News | [Grok Bot](https://grok.com/product/bot) | Look up reference material, query blog info, and scrape news updates |
-| Intelligence | [Codex Radar](https://codexradar.com/) | Track quotas, model quality, degradation, and community sentiment |
-| Switching | [CC Switch](https://cc-switch.cc/) | Hot-swap Claude Code providers, MCP servers, and Skills |
-| API | [DeepSeek](https://www.deepseek.com/) | Cheap, directly reachable from China, and a fallback for CLIs and scripts |
-
-For an earlier Cursor walkthrough, see [Cursor Guide](/en/blog/24-01-17-cursor). For resident local agents and exposing CLI subscriptions as local APIs outside the IDE, see [Hermes & CLIProxyAPI](/en/blog/26-08-17-hermes).
+| UI edits | [Cursor](https://cursor.com) | Tweak the page with the browser open |
+| Multi-step work | [Antigravity](https://antigravity.google) | Read the repo, plan changes, check them in the browser |
+| Terminal tasks | [Claude Code](https://claude.com/product/claude-code) | Fix bugs, add tests, make small refactors |
+| Parallel repo work | [Codex](https://openai.com/codex/) | Make cross-file changes or get a second look |
+| Dictation | [NetEase 叭哥说](https://bug.youdao.com/) | Talk through requirements or start a draft |
+| Research | [Grok Bot](https://grok.com/product/bot) | Find original sources and round up leads |
+| Usage | [Codex Radar](https://codexradar.com/) | Check limits and community feedback |
+| API switching | [CC Switch](https://cc-switch.cc/) + [DeepSeek](https://www.deepseek.com/) | Switch providers or give scripts and CLIs a fallback |
 
 ## Cursor
 
-When I am adjusting layout details, checking live pages, and iterating in small steps, Cursor is still the most natural place to work. Built on VS Code, it keeps multi-file Agent edits, inline completion, and chat inside one window with almost zero friction.
-
-I spend most of my time in Agent mode: spell out the boundaries, let it make the edits, and inspect the diff myself. Inline autocomplete can occasionally hijack your train of thought during tricky logic, so I toggle it as needed. Putting coding conventions into `.cursor/rules` or a root `AGENTS.md` works far better than repeating them in chat.
-
-The official Pro plan is not cheap. In China, people often buy accounts on Xianyu or share a subscription—I took that route early on just to get moving. If you rely on it for real work, check seller history carefully, never bind your only environment to a random shared login, and keep it separate from your main account. Bans, lockouts, and contested quotas are yours to absorb; if the budget allows, paying officially saves headaches.
+I still open Cursor first for styling work. Adjusting spacing with the browser in front of me beats asking an agent to guess. For an edit across a few files, I tell it what to leave alone, then read the diff. The basics are in my [Cursor Guide](/en/blog/24-01-17-cursor).
 
 ## Google Antigravity and the Gemini 4 lineup
 
-A newer staple on my desktop is Google’s [Antigravity](https://antigravity.google).
+I open Antigravity when I want to read the repo and plan a few steps before editing. After changing a frontend interaction, for example, I can have it try the flow in a browser.
 
-Rather than feeling like a traditional editor with a chat sidebar bolted on, Antigravity is organized around agents from the ground up. It comes as a desktop app, an IDE, and a CLI (`agy`), with native support for `AGENTS.md`, `.agents/skills/`, MCP servers, scheduled tasks, subagents, and built-in browser verification. Letting an agent inspect a rendered page right after changing frontend code—or packaging a recurring workflow as a repo-local skill—removes a lot of glue work.
-
-What really kept Antigravity in my daily rotation is Google’s recent **Gemini 4** lineup. Instead of a simple "better vs. worse" ladder, the element-named tiers separate cleanly by reasoning depth, latency, and cost:
-
-| Model | Role | Where it fits best |
-| --- | --- | --- |
-| **Gemini 4 Neon** | Mid-tier workhorse | Daily driver: repo-level edits, multi-step agent loops, technical writing |
-| **Gemini 4 Carbon** | Heavyweight flagship | Hardest architectural tradeoffs, deep debugging, long-horizon reasoning |
-| **Gemini 4 Hydrogen** | Fast lightweight executor | Routine edits, scripts, test runs, low-latency interactive work |
-
-Out of the three, I reach for **Gemini 4 Neon** the most. Adapted from Carbon, it delivers near-flagship reasoning and code quality while finishing tasks faster with leaner output, backed by a 1M-token context window that handles large repositories comfortably. The detail I appreciate most in practice is **steerability**: if an agent starts drifting mid-task, interrupting it with a correction actually sticks, instead of getting a polite apology followed by the exact same mistake.
-
-Antigravity also supports an **Orchestrator** pattern—letting **Neon** handle upfront planning and architecture while delegating routine edits and test runs to **Hydrogen**, only pulling the heavier tier back in when something gets stuck. That keeps quota usage sane without dumbing down the plan.
-
-Still, there is no reason to treat any vendor as permanent. Quotas, network conditions, and model tastes shift constantly; keeping Gemini 4 alongside Claude Code and Codex is much safer than betting everything on one provider.
+I mostly use Gemini 4 Neon. Hydrogen is fine for little scripts and routine changes; I save Carbon for tricky bugs and architecture decisions. Changing a bit of spacing doesn't need the heaviest model.
 
 ## Claude Code
 
-Anthropic’s terminal agent, launched via `claude` inside a repository. It shines when a task is self-contained and does not need your eyes glued to pixels: tracking down a reproducible bug, adding test coverage, or refactoring a module to match existing patterns while you work on something else.
+In the terminal, I reach for Claude Code when the task has clear edges: fix a reproducible bug, add a few tests, or refactor one module. Run it from the project directory after installing it. See the [official docs](https://docs.anthropic.com/en/docs/claude-code) for details.
 
 ```bash
 npm install -g @anthropic-ai/claude-code
 ```
 
-Official docs: [Claude Code](https://docs.anthropic.com/en/docs/claude-code).
-
-The split across the three main environments stays simple: use Cursor when watching UI details in the editor, Antigravity when orchestrating multi-step plans, skills, or Gemini 4 Neon, and Claude Code for clean asynchronous terminal tasks. Because it also reads `CLAUDE.md` and `AGENTS.md`, conventions written into repo files travel across all of them.
-
 ## Codex
 
-I mostly use Codex as a **desktop app**—sign-in, repository switching, and parallel runs all live there. Repository: [openai/codex](https://github.com/openai/codex).
+I mostly use the desktop app for changes that span several files or tasks I can run in parallel. If I've been going in circles in Claude Code, I'll give Codex the same problem. A fresh look is sometimes worth more than ten follow-ups in the original chat. Repo: [openai/codex](https://github.com/openai/codex).
 
-My subscription renews via **Turkish-region Apple gift cards**, coming out to a little over **¥70 per month**—roughly half the standard price. Worth stating clearly: **new accounts can no longer get this tier**; it only survives as an existing renewal, so do not budget a fresh account around that number. Use a trustworthy gift-card source and keep the foreign Apple ID separate from your primary Chinese-region account.
+<span id="typeless"></span>
 
-At this point I spend a fair chunk of my week as a "Codex driver" for multi-file changes or as a second opinion whenever Claude feels off. Running a stubborn problem past both Codex and Claude Code (or Gemini 4 Neon) usually surfaces the real cause faster than arguing with a single model for ten turns.
+## NetEase 叭哥说
 
-## Typeless
+I use [NetEase 叭哥说](https://bug.youdao.com/) to talk through a request for an agent or get a blog draft started. It's easier to say what led to the change, what to leave alone, and what I want at the end than to type it all out. Before sending, I skim the technical terms and code identifiers.
 
-[Typeless](https://www.typeless.com) is the tool I wish I had added earlier. On paper it is an AI voice-dictation app; in practice it removes the **input bottleneck of talking to agents**.
-
-Classic built-in dictation transcribes literally—leaving in every "um", false start, and mid-sentence correction—so cleaning up the mess takes longer than typing. Typeless runs speech through an LLM in real time: it strips filler words, reconciles self-corrections on the fly, and formats lists or paragraphs cleanly. On macOS, holding a shortcut (`Fn` by default) drops polished text straight into whatever cursor is active, whether that is Cursor, Antigravity, Codex, or a browser tab.
-
-Its biggest payoff is not formal emails; it is **briefing agents on nuanced tasks** and **getting past blank-page friction**:
-
-- When asking an agent to change existing code, speaking out the context, constraints, and what *not* to touch takes thirty seconds and gives a few hundred words of signal. When typing, laziness pushes you toward "please optimize this," which invites guesswork and rework.
-- For blog drafts, talking through a rough outline first makes editing far easier than staring at an empty cursor.
-
-The tradeoffs are real, too. Talking out loud does not work well in a noisy open office; mixed Chinese-English technical terms or homophones still slip occasionally (so glance over code identifiers and key names before hitting enter); and the Pro tier is not cheap—use the free allowance for a week first to see if voice actually sticks in your routine.
+[Typeless](https://www.typeless.com/pricing) did a good job cleaning up my speech, but my free allowance was around 2,000 words and didn't go far when I dictated longer requests. I switched for a simple reason: 叭哥说 is currently free, and the dictation and cleanup are enough for me.
 
 ## Grok Bot
 
-While the tools above focus on writing code and reducing input friction, **Grok Bot** covers information gathering around the edges—specifically **looking up reference material, querying blog information, and scraping news updates**.
-
-Its main payoff across those three tasks is collapsing "search, open tabs, skim, and summarize" into one turn:
-
-- **Research and references**: When tracking down an unfamiliar concept, open-source project, or recent technical discussion, asking Grok Bot to pull background and leads is far faster than sifting through a dozen tabs by hand.
-- **Querying blog information**: Useful for quick reconnaissance across independent blogs—locating a post’s source, checking its main arguments, or pulling updates from a site before reading in full.
-- **Scraping news updates**: Handy for pulling recent headlines and developments around a topic into a compact digest instead of manually scrolling feeds.
-
-The same boundary applies as with any retrieval tool: it is great for triage, discovery, and aggregation, but whenever exact numbers, primary quotes, or citations are going into a published post, verify the original page rather than trusting the summary blindly.
+I use Grok Bot to get my bearings on an unfamiliar project, find a blog post, or skim recent news. If a number or quote is going into something I write, I check the original.
 
 ## Codex Radar
 
-For quota windows, model regressions, and community pulse checks, I glance at [Codex Radar](https://codexradar.com/). It also keeps practical walkthroughs for higher reasoning tiers and wiring DeepSeek into Codex.
+I sometimes check Codex Radar for usage limits and recent community impressions. Those impressions are useful context, not a substitute for my own usage page or tests.
 
 ## CC Switch
 
-Before CC Switch, switching Claude Code providers meant manually juggling `~/.claude` files and environment variables. [CC Switch](https://cc-switch.cc/) moves providers, MCP configs, and Skills into a tray menu. Repository: [farion1231/cc-switch](https://github.com/farion1231/cc-switch).
-
-I keep the official channel, DeepSeek, and GLM configured and toggle them from the tray. It does not make any model smarter; it just lets **one CLI swap backends cleanly** when quotas tighten or when I want a cheaper run.
+[CC Switch](https://cc-switch.cc/) lets me switch providers, MCP servers, and skills without rewriting terminal config. I can move between the official provider, DeepSeek, and GLM without changing CLIs.
 
 ## DeepSeek developer platform
 
-[deepseek.com](https://www.deepseek.com/) is for web chat; [platform.deepseek.com](https://platform.deepseek.com/) is the API backend for tools and scripts.
-
-It exposes both OpenAI-compatible (`https://api.deepseek.com`) and Anthropic-compatible (`https://api.deepseek.com/anthropic`) endpoints, so pointing a CLI or script at it only takes a `base_url` and key. I mostly use `deepseek-v4-flash` and `deepseek-v4-pro`—inexpensive, directly reachable from China, and reliable as a fallback when flagship quotas run low. Keep keys in environment variables, never in the repo. Docs: [DeepSeek Docs](https://api-docs.deepseek.com/zh-cn/).
+Web chat and the [developer API](https://platform.deepseek.com/) are separate. I use the API for scripts and as a fallback when other allowances run low. It supports OpenAI- and Anthropic-compatible endpoints, so I can use it with existing CLIs. See the [official docs](https://api-docs.deepseek.com/zh-cn/) for endpoints and models, and keep keys in environment variables.
 
 ## How they fit together
 
-1. Open **Cursor** when watching the UI and making tight interactive edits.
-2. Open **Antigravity** for multi-step planning, repo-local skills, or running **Gemini 4 Neon / Carbon / Hydrogen**.
-3. Hand well-bounded, asynchronous repo tasks to **Claude Code** or the **Codex App**; check [Codex Radar](https://codexradar.com/) for quota and quality notes.
-4. Use **Typeless** whenever a task needs rich spoken context rather than a terse typed prompt, then skim key identifiers.
-5. Hand reference lookups, blog queries, and news scraping to **Grok Bot** for quick triage and summaries.
-6. Swap CLI backends with **CC Switch**, keeping **DeepSeek** as an inexpensive fallback.
-7. Use [Hermes](/en/blog/26-08-17-hermes/#hermes-agent) for a resident local agent with chat entry points, and [CLIProxyAPI](/en/blog/26-08-17-hermes/#cliproxyapi) only when an existing CLI subscription must act as a standard API.
+For a page change, I dictate the requirements and constraints first, then work out the visual details in Cursor. If it turns out to need a cross-file change, I hand that off to Claude Code or Codex. Keeping project rules in `AGENTS.md` means I don't have to explain them from scratch every time I switch tools.
+
+I cover resident local agents and turning CLI subscriptions into API endpoints separately in [Hermes & CLIProxyAPI](/en/blog/26-08-17-hermes).
 
 ## Recent takeaways
 
-The tool list will reshuffle again in a few months, so the habits underneath matter more than the brand names.
-
-- **The job has shifted from typing code to framing problems and reviewing diffs.** It feels like moving from a bicycle to a car: pedaling takes less effort, but reading the road and keeping control matter far more. Generating code is cheap now; noticing what should *not* be built, spotting subtle bugs in a diff, and braking when a model sounds confident but wrong are where fundamentals pay off. Without solid basics, faster agents just help ship plausible-looking landmines faster.
-- **The bottleneck is rarely keyboard speed—it is stating constraints clearly.** Most "dumb AI output" traces back to under-specified context. Putting durable project rules into `AGENTS.md`, `.cursor/rules`, and `.agents/skills/`, then pairing them with low-friction input like Typeless to explain edge cases, beats memorizing clever prompt templates every time.
-- **Stop chasing one "best" model; tier work by difficulty.** Leaderboard crowns rotate every couple of months. Matching task weight to model tier—a fast workhorse like Gemini 4 Neon for daily repo work, heavyweight Carbon or high-reasoning tiers for real architectural calls, and cheap APIs like DeepSeek or Hydrogen for scripts—holds up much better. When conventions live in repo files instead of one app’s chat history, switching providers is painless.
-- **The frontend boundary is dissolving, which puts business judgment and communication in front.** With agents handling boilerplate across frontend, scripts, backend endpoints, and tests, pure "slice UI / write CRUD" lines are fading fast. When implementation speed evens out, understanding why a feature exists, breaking fuzzy requests into concrete milestones, and aligning cleanly with teammates carry much more weight.
-- **Watch out for productive-feeling tool tinkering.** This one is mostly a reminder to myself. Trying new clients, tuning MCP servers, and reading benchmarks feels like upgrading productivity, even when zero actual work shipped. The sanity check is simple: did this tool shorten the path from idea to a verified diff, or did I just rearrange my desk?
-
-Half the names on this page will probably be replaced a year from now. The boring habits should last longer: write conventions into the repo, supply real context before letting an agent run, review every diff yourself, and never confuse "it runs" with "it is right."
+Code is faster to write now. The work I have to pay attention to is explaining the problem and checking that the diff changed the right things. I use whatever's handy for small tasks and reach for a stronger model when I'm stuck. My test for a new tool is simple: did it save me a step this week? If not, I don't need to keep it around.
