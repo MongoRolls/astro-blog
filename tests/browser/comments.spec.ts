@@ -275,19 +275,19 @@ test('keeps optional names and near-limit counts local to the active draft', asy
   const field = form.locator('textarea')
   const nick = form.locator('[name=nick]')
   await expect(nick).toHaveValue('')
-  await expect(form.locator('[data-length]')).toBeHidden()
+  await expect(form.locator('[data-length]')).toHaveText('0/500')
   await nick.fill('小满')
-  await field.fill('文'.repeat(1800))
+  await field.fill('文'.repeat(498))
   await expect(form.locator('[data-length]')).toBeVisible()
   expect(await form.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true)
   await page.locator('.mc article .byline button').click()
   const reply = page.locator('.mc article form')
   await expect(reply.locator('[name=nick]')).toHaveValue('')
-  await expect(reply.locator('[data-length]')).toBeHidden()
+  await expect(reply.locator('[data-length]')).toHaveText('0/500')
   await reply.getByText('取消').click()
   await expect(nick).toBeVisible()
   await expect(nick).toHaveValue('小满')
-  await expect(form.locator('[data-length]')).toHaveText('1800 / 2000')
+  await expect(form.locator('[data-length]')).toHaveText('498/500')
 })
 
 test('shows a confirmed public comment even if the initial list returns a stale snapshot', async ({ page }) => {
@@ -563,3 +563,56 @@ for (const width of [320, 1280]) {
     await expect(picker).toBeHidden()
   })
 }
+
+test('counts code points and known stickers, preserving oversized pastes in both editors', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const posts: string[] = []
+  const root = { id: 'a', root: 'a', parent: null, nick: '河', body: '原文', created: 100, owner: 0 }
+  await page.route('**/v1/threads/**', (route) => {
+    if (route.request().method() !== 'POST')
+      return route.fulfill({ json: { thread: 'zh-CN:tools', comments: [root] } })
+    const { parent, body } = route.request().postDataJSON()
+    posts.push(body)
+    const id = parent ? 'answer' : 'new'
+    const comment = { ...root, id, parent, root: parent || id, body, created: 110 }
+    return route.fulfill({ status: 202, json: { status: 'received', id, comment } })
+  })
+  await page.goto(`${path}#discussion`)
+  await page.locator('#comment-a .byline button').click()
+  const marker = '[smoji:ext-iclpknnbbcne]'
+  const unknown = '[smoji:unknown][smoji:other]'
+  const limit = `${'中'.repeat(497)}😀${marker}[smoji:hello]`
+  for (const [i, editor] of [page.locator('[data-top-composer]'), page.locator('#comment-a form')].entries()) {
+    const field = editor.locator('textarea')
+    const count = editor.locator('[data-length]')
+    const send = editor.locator('[type=submit]')
+    await expect(count).toHaveText('0/500')
+    await field.fill('测试😀')
+    await expect(count).toHaveText('3/500')
+    await field.fill(marker + marker + unknown)
+    await expect(count).toHaveText(`${2 + unknown.length}/500`)
+    await field.fill('')
+    const paste = `${limit}字`
+    await page.evaluate(text => navigator.clipboard.writeText(text), paste)
+    await field.press('Control+v')
+    await expect(field).toHaveValue(paste)
+    await expect(count).toHaveText('501/500')
+    await expect(editor.locator('[data-feedback]')).toContainText('已超出 1 字')
+    await send.click()
+    await expect(field).toBeFocused()
+    await field.fill(marker.repeat(100))
+    await expect(count).toHaveText('100/500')
+    await expect(editor.locator('[data-feedback]')).toContainText('2000')
+    await field.press('Control+Enter')
+    await expect(field).toHaveValue(marker.repeat(100))
+    expect(posts).toHaveLength(i)
+    await field.fill(limit)
+    await expect(count).toHaveText('500/500')
+    await expect(editor.locator('[data-feedback]')).toBeEmpty()
+    await send.click()
+    await expect.poll(() => posts.length).toBe(i + 1)
+  }
+  await expect(page.locator('#comment-answer')).toBeVisible()
+  await expect(page.locator('#comment-a form')).toHaveCount(0)
+  expect(posts).toEqual([limit, limit])
+})

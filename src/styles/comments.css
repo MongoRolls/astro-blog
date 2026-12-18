@@ -143,7 +143,7 @@
     min-height: 2.5rem;
   }
 }
-.mc .comment-note:not(:has([data-feedback]:not(:empty), [data-length]:not([hidden]))) {
+.mc .comment-note:has([data-feedback]:empty) {
   display: none;
 }
 .mc .comment-note {

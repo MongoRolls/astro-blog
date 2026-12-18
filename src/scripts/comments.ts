@@ -1,4 +1,4 @@
-import { appendCommentBody, commentStickerGroups, commentStickerPath } from './comment-stickers'
+import { appendCommentBody, commentLength, commentStickerGroups, commentStickerPath } from './comment-stickers'
 
 interface Message {
   id: string
@@ -77,7 +77,7 @@ function mount(el: HTMLElement) {
     for (const attr of ['id', 'aria-controls', 'aria-describedby']) {
       const value = node.getAttribute(attr)
       if (value)
-        node.setAttribute(attr, `reply-${value}`)
+        node.setAttribute(attr, value.split(' ').map(id => `reply-${id}`).join(' '))
     }
   }
   replyComposer.querySelector('[type=submit]')!.textContent = t('发布回复', 'Post reply')
@@ -104,6 +104,20 @@ function mount(el: HTMLElement) {
     let pending = false
     const awaitingList = t('已收到，列表暂未确认。草稿已保留，请刷新列表，勿重复发送。', 'Received, but not yet visible. Draft kept. Refresh the list without resending.')
     const draftKey = () => ['mc', thread, parent || 'main'].join('/')
+    function checkLength() {
+      const count = commentLength(field.value)
+      length.textContent = `${count}/500`
+      // The API also limits the serialized body, including full sticker markers, in UTF-16 units.
+      let error = ''
+      if (count > 500)
+        error = t(`已超出 ${count - 500} 字，请缩短至 500 字以内。`, `Over the 500-character limit by ${count - 500}.`)
+      else if (field.value.length > 2000)
+        error = t('每张贴纸还需保存完整标记，原文已超过 2000 的长度上限，请减少贴纸。', 'Raw text exceeds 2,000 UTF-16 units. Remove some stickers.')
+      field.setAttribute('aria-invalid', String(Boolean(error)))
+      if (error)
+        feedback.textContent = error
+      return !error
+    }
     function save(change = true) {
       if (change) {
         token = receipt = ''
@@ -111,8 +125,7 @@ function mount(el: HTMLElement) {
       }
       if (!pending)
         send.textContent = receipt ? t('刷新列表', 'Refresh comments') : submitLabel
-      length.hidden = field.value.length < field.maxLength - 200
-      length.textContent = `${field.value.length} / ${field.maxLength}`
+      checkLength()
       try {
         if (field.value || nick.value)
           sessionStorage.setItem(draftKey(), JSON.stringify({ body: field.value, nick: nick.value, token, receipt }))
@@ -259,11 +272,7 @@ function mount(el: HTMLElement) {
       if (!id || pending)
         return
       const marker = `[smoji:${id}]`
-      const { selectionStart, selectionEnd, maxLength } = field
-      if (field.value.length - (selectionEnd - selectionStart) + marker.length > maxLength) {
-        feedback.textContent = t('字数已满，无法插入贴纸。', 'Character limit reached; sticker not inserted.')
-        return
-      }
+      const { selectionStart, selectionEnd } = field
       field.setRangeText(marker, selectionStart, selectionEnd, 'end')
       feedback.textContent = ''
       save()
@@ -312,6 +321,10 @@ function mount(el: HTMLElement) {
         event.preventDefault()
         if (preview || pending)
           return
+        if (!receipt && !checkLength()) {
+          field.focus()
+          return
+        }
         if (!field.value.trim()) {
           feedback.textContent = t('请先写点内容。', 'Please enter a comment.')
           field.focus()
