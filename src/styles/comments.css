@@ -58,7 +58,7 @@
     resize: none;
   }
 }
-.mc #comment-identity-fields {
+.mc fieldset {
   display: grid;
   min-width: 0;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -87,15 +87,15 @@
   background: var(--panel);
   font-size: clamp(0.6875rem, 2.5vw, 0.8125rem);
 }
-.mc #comment-identity-fields input {
+.mc fieldset input {
   flex: 1 1 0;
   padding-inline: clamp(0.25rem, 1vw, 0.55rem);
   text-overflow: ellipsis;
 }
-.mc #comment-identity-fields input::placeholder {
+.mc fieldset input::placeholder {
   font-size: clamp(0.6875rem, 2.5vw, 0.8125rem);
 }
-.mc #comment-identity-fields input:focus {
+.mc fieldset input:focus {
   outline: none;
 }
 .mc .comment-identity-field:focus-within {
@@ -109,7 +109,7 @@
   border-color: var(--accent);
 }
 @media (forced-colors: active) {
-  .mc :is(textarea, #comment-identity-fields input):focus {
+  .mc :is(textarea, fieldset input):focus {
     outline: 1px solid Highlight;
   }
 }

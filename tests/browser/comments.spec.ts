@@ -32,9 +32,9 @@ test('offline, retry, delivery, draft and reply', async ({ page }) => {
   await expect(form.locator('article p')).toHaveText('纯文本 <b>例子</b>')
   await form.locator('textarea').fill('主评论')
   await form.getByText('回复', { exact: true }).click()
-  await expect(form.locator('textarea')).toHaveValue('')
-  await form.locator('textarea').fill('回复草稿')
-  await form.getByText('取消').click()
+  await expect(form.locator('article textarea')).toHaveValue('')
+  await form.locator('article textarea').fill('回复草稿')
+  await form.getByRole('button', { name: '取消' }).click()
   await expect(form.locator('textarea')).toHaveValue('主评论')
   await form.locator('[type=submit]').click()
   await expect(form.locator('[data-feedback]')).toContainText('尚未确认')
@@ -102,12 +102,12 @@ test('ignores late responses on an Astro swap and restores a reply with its perm
   await expect(page.locator('.mc article')).toHaveText(/New post/)
   await expect(page.locator('.mc')).not.toContainText('旧文章')
   await page.locator('.mc article button').click()
-  await page.locator('.mc textarea').fill('draft')
+  await page.locator('.mc article textarea').fill('draft')
   await page.goto('/en/blog/26-01-30-share/#comment-one')
   await page.reload()
   await expect(page.locator('.mc article')).toBeInViewport()
   await page.locator('.mc article button').click()
-  await expect(page.locator('.mc textarea')).toHaveValue('draft')
+  await expect(page.locator('.mc article textarea')).toHaveValue('draft')
 })
 
 test('keeps one inline composer at the selected comment on a narrow screen', async ({ page }) => {
@@ -141,7 +141,7 @@ test('keeps one inline composer at the selected comment on a narrow screen', asy
   const discussion = page.locator('.mc')
   await discussion.scrollIntoViewIfNeeded()
 
-  const composer = discussion.locator('[data-composer]')
+  const composer = discussion.locator('article [data-composer]')
   const root = page.locator('#comment-root')
   const child = page.locator('#comment-child')
   const rootButton = root.getByRole('button', { name: '回复', exact: true })
@@ -276,9 +276,10 @@ test('keeps optional names and near-limit counts local to the active draft', asy
   await expect(form.locator('[data-length]')).toBeVisible()
   expect(await form.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true)
   await page.locator('.mc article .byline button').click()
-  await expect(nick).toHaveValue('')
-  await expect(form.locator('[data-length]')).toBeHidden()
-  await form.getByText('取消').click()
+  const reply = page.locator('.mc article form')
+  await expect(reply.locator('[name=nick]')).toHaveValue('')
+  await expect(reply.locator('[data-length]')).toBeHidden()
+  await reply.getByText('取消').click()
   await expect(nick).toBeVisible()
   await expect(nick).toHaveValue('小满')
   await expect(form.locator('[data-length]')).toHaveText('1800 / 2000')
@@ -466,3 +467,36 @@ test('retries only the read after a received reply and a failed refresh', async 
   await expect(article.locator('textarea')).toHaveValue('')
   expect(posts).toBe(1)
 })
+
+for (const width of [320, 1280]) {
+  test(`posts a root while replying and keeps the reply under its target at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 760 })
+    const root = { id: 'first', root: 'first', parent: null, body: '第一楼', nick: 'River', owner: 0, created: 100 }
+    const targets: (string | null)[] = []
+    await page.route('**/v1/threads/**', (route) => {
+      if (route.request().method() !== 'POST')
+        return route.fulfill({ json: { thread: 'zh-CN:tools', comments: [root, { ...root, id: 'second', root: 'second', created: 110 }] } })
+      const { body, parent } = route.request().postDataJSON()
+      targets.push(parent)
+      const id = parent ? 'answer' : 'new'
+      const comment = { ...root, id, root: parent || id, parent, body, created: 120 }
+      return route.fulfill({ status: 202, json: { status: 'received', id, comment } })
+    })
+    await page.goto(`${path}#discussion`)
+    const top = page.locator('[data-top-composer]')
+    const reply = page.locator('#comment-first form')
+    await page.locator('.mc [data-order]').selectOption('oldest')
+    await top.locator('textarea').fill('一级草稿')
+    await page.locator('#comment-first .byline button').click()
+    await reply.locator('textarea').fill('给 River 的回复')
+    await expect(top.locator('textarea')).toHaveValue('一级草稿')
+    await top.getByRole('button', { name: '发布' }).click()
+    await expect(page.locator('.comment-thread').last()).toContainText('一级草稿')
+    await expect(reply.locator('textarea')).toHaveValue('给 River 的回复')
+    await reply.getByRole('button', { name: '发布回复' }).click()
+    await expect(page.locator('#comment-first + #comment-answer')).toContainText('@River给 River 的回复')
+    await expect(page.locator('.mc article')).toHaveCount(4)
+    expect(targets).toEqual([null, 'first'])
+    expect(await page.locator('.mc').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  })
+}
