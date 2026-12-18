@@ -17,36 +17,34 @@ const thread = `${locale}:${commentKey}`
     <div data-top-composer>
       <div id="comment-composer" data-composer>
         <form novalidate>
-          <div class="comment-paper">
-            <div data-target hidden><h3></h3><button type="button" data-cancel>{english ? 'Cancel' : '取消'}</button></div>
-            <fieldset id="comment-identity-fields">
-              <legend class="sr-only">{english ? 'Optional author details' : '选填署名信息'}</legend>
-              <input name="nick" aria-label={english ? 'Nickname (optional)' : '昵称（选填）'} placeholder={english ? 'Nickname' : '昵称（选填）'} autocomplete="nickname" maxlength="32" />
-              <input name="website" aria-label={english ? 'Website (optional, public)' : '网址（选填，公开）'} placeholder={english ? 'Website' : '网址（选填）'} type="url" autocomplete="url" maxlength="2048" aria-describedby="comment-website-hint" />
-              <input name="email" aria-label={english ? 'Email (optional, private)' : '邮箱（选填，不公开）'} placeholder={english ? 'Private email' : '邮箱·不公开'} type="email" autocomplete="off" maxlength="254" />
-              <small id="comment-website-hint" class="sr-only">{english ? 'Linked from your nickname. Start with https:// or http://.' : '公开为署名链接，请以 https:// 或 http:// 开头。'}</small>
-            </fieldset>
-            <textarea aria-label={english ? 'Comment' : '评论内容'} required maxlength="2000" rows="2" placeholder={english ? 'Share a thought or suggest an addition…' : '聊聊你的看法，或补充一条建议…'}></textarea>
-            <input name="company" hidden tabindex="-1" autocomplete="off" aria-hidden="true" />
-            <footer class="comment-toolbar">
-              <div class="comment-sticker-tools">
-                <button type="button" data-sticker-toggle aria-expanded="false" aria-controls="comment-sticker-picker" disabled aria-label={english ? 'Stickers' : '贴纸'} title={english ? 'Stickers' : '贴纸'}>
-                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
-                    <circle cx="12" cy="12" r="9.25" />
-                    <path d="M9 10v.5m6-.5v.5M8.5 14a4.2 4.2 0 0 0 7 0" />
-                  </svg>
-                </button>
-                <div id="comment-sticker-picker" data-sticker-picker role="group" aria-label={english ? 'Mango cat stickers' : '芒果猫贴纸'} hidden>
-                  {commentStickers.map(sticker => (
-                    <button type="button" data-sticker={sticker.id} aria-label={english ? sticker.en : sticker.zh} title={english ? sticker.en : sticker.zh}>
-                      <img src={commentStickerPath(sticker.id)} width="36" height="36" alt="" loading="lazy" decoding="async" />
-                    </button>
-                  ))}
-                </div>
+          <div data-target hidden><h3></h3><button type="button" data-cancel>{english ? 'Cancel' : '取消'}</button></div>
+          <fieldset id="comment-identity-fields">
+            <legend class="sr-only">{english ? 'Optional author details' : '选填署名信息'}</legend>
+            <input name="nick" aria-label={english ? 'Nickname (optional)' : '昵称（选填）'} placeholder={english ? 'Nickname' : '昵称（选填）'} autocomplete="nickname" maxlength="32" />
+            <input name="website" aria-label={english ? 'Website (optional, public)' : '域名（选填，公开）'} placeholder={english ? 'Website' : '域名（选填）'} type="url" autocomplete="url" maxlength="2048" aria-describedby="comment-website-hint" />
+            <input name="email" aria-label={english ? 'Email (optional, private)' : '邮箱（选填，不公开）'} placeholder={english ? 'Private email' : '邮箱·不公开'} type="email" autocomplete="off" maxlength="254" />
+            <small id="comment-website-hint" class="sr-only">{english ? 'Linked from your nickname. Start with https:// or http://.' : '公开为署名链接，请以 https:// 或 http:// 开头。'}</small>
+          </fieldset>
+          <textarea aria-label={english ? 'Comment' : '评论内容'} required maxlength="2000" rows="2" placeholder={english ? 'Share a thought or suggest an addition…' : '聊聊你的看法，或补充一条建议…'}></textarea>
+          <input name="company" hidden tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <footer class="comment-toolbar">
+            <button type="submit" disabled>{english ? 'Post' : '发布'}</button>
+            <div class="comment-sticker-tools">
+              <button type="button" data-sticker-toggle aria-expanded="false" aria-controls="comment-sticker-picker" disabled aria-label={english ? 'Stickers' : '贴纸'} title={english ? 'Stickers' : '贴纸'}>
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="9.25" />
+                  <path d="M9 10v.5m6-.5v.5M8.5 14a4.2 4.2 0 0 0 7 0" />
+                </svg>
+              </button>
+              <div id="comment-sticker-picker" data-sticker-picker role="group" aria-label={english ? 'Mango cat stickers' : '芒果猫贴纸'} hidden>
+                {commentStickers.map(sticker => (
+                  <button type="button" data-sticker={sticker.id} aria-label={english ? sticker.en : sticker.zh} title={english ? sticker.en : sticker.zh}>
+                    <img src={commentStickerPath(sticker.id)} width="36" height="36" alt="" loading="lazy" decoding="async" />
+                  </button>
+                ))}
               </div>
-              <button type="submit" disabled>{english ? 'Post' : '发布'}</button>
-            </footer>
-          </div>
+            </div>
+          </footer>
           <div class="comment-note">
             <p role="status" data-feedback></p>
             <small data-length hidden></small>

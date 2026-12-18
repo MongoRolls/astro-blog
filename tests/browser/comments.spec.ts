@@ -185,10 +185,14 @@ test('places the text-first composer above the sorted discussion list', async ({
   await discussion.scrollIntoViewIfNeeded()
   await expect(discussion.getByRole('heading', { name: '2 条评论' })).toBeVisible()
   await expect(discussion.locator('[data-target]')).toBeHidden()
-  await expect(discussion.locator('textarea')).toHaveCSS('border-bottom-width', '0px')
-  await expect(discussion.locator('.comment-paper')).toHaveCSS('border-top-width', '1px')
-  await expect(discussion.locator('.comment-toolbar')).toHaveCSS('border-top-width', '1px')
-  await expect(discussion.locator('textarea')).toHaveCSS('border-top-width', '0px')
+  await expect(discussion.locator('textarea')).toHaveCSS('border-width', '1px')
+  await expect(discussion.locator('form')).toHaveCSS('border-top-width', '0px')
+  await expect(discussion.locator('[type=submit]')).toHaveCSS('min-height', '36px')
+  const buttonOrder = await discussion.locator('footer').evaluate((footer) => {
+    const x = (selector: string) => footer.querySelector(selector)!.getBoundingClientRect().left
+    return x('[type=submit]') < x('[data-sticker-toggle]')
+  })
+  expect(buttonOrder).toBe(true)
   const topToBottom = await discussion.evaluate((el) => {
     const top = (selector: string) => el.querySelector(selector)!.getBoundingClientRect().top
     return [top('#discussion'), top('#comment-identity-fields'), top('textarea'), top('footer'), top('[data-count]')]
@@ -379,4 +383,29 @@ test('keeps optional email private and renders only valid public author websites
   await expect(discussion.locator('#comment-new')).not.toContainText('person@example.test')
   await expect(email).toHaveValue('')
   await expect(website).toHaveValue('')
+})
+
+test('loads slowly returned comments without newer AbortSignal helpers', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(AbortSignal, 'any', { value: undefined })
+    Object.defineProperty(AbortSignal, 'timeout', { value: undefined })
+  })
+  const thread = 'zh-CN:25-02-22-ad'
+  let requests = 0
+  await page.route('**/v1/threads/**', async (route) => {
+    requests++
+    await new Promise(resolve => setTimeout(resolve, 3500))
+    return route.fulfill({
+      json: {
+        thread,
+        comments: [{ id: 'late', root: 'late', parent: null, body: '加载完成', nick: '', created: 1796864400000, owner: 0 }],
+      },
+    })
+  })
+  await page.goto('/blog/25-02-22-ad/#discussion')
+  const discussion = page.locator('.mc')
+  await expect(discussion.locator('[data-loading]')).toContainText('加载评论中')
+  await expect(discussion.getByText('加载完成')).toBeVisible({ timeout: 8000 })
+  await expect(discussion.getByRole('button', { name: '重新加载' })).toBeHidden()
+  expect(requests).toBe(1)
 })
