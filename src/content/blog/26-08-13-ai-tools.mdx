@@ -1,7 +1,7 @@
 ---
 commentKey: 26-08-13-ai-tools
 title: "日常 AI 工具栈与工作流分工"
-excerpt: "我现在用 Zed 改界面，用 Antigravity、Claude Code 和 Codex 跑开发任务，用叭哥说口述需求。"
+excerpt: "现在主要让 Agent 改代码，用 Zed 看代码和审 diff，用叭哥说口述需求。"
 publishDate: '2026-08-13'
 updatedDate: '2026-12-18'
 author: MongoRolls
@@ -16,11 +16,11 @@ seo:
   pageType: article
 ---
 
-现在改页面我开 Zed，跨文件的活交给 Agent，需求长了就直接说。跟 2024、2025 年相比，工具换了一些，分工也简单了。
+现在我基本不手写代码了。需求长了就直接说，实际改动交给 Agent，改完我再打开 Zed 看代码、审 diff。
 
 | 场景 | 工具 | 我怎么用 |
 | --- | --- | --- |
-| 编辑器 | [Zed](https://zed.dev/) | 日常写代码、改界面 |
+| 看代码 | [Zed](https://zed.dev/) | 翻文件、读实现、审 diff |
 | Agent 开发 | [Antigravity](https://antigravity.google)（Gemini）、[Claude Code](https://claude.com/product/claude-code) | 读仓库、拆任务、改代码和验证 |
 | 并行改代码 | [Codex](https://openai.com/codex/) | 跑跨文件任务，或换个角度排查 |
 | 语音输入 | [叭哥说](https://bug.youdao.com/) | 口述需求、起草文章 |
@@ -30,7 +30,7 @@ seo:
 
 ## Zed
 
-2024、2025 年我用 Cursor 比较多，也写过一份 [Cursor 使用指南](/blog/24-01-17-cursor)。现在基本没再打开，也不续订了。日常写代码、调样式就用 [Zed](https://zed.dev/)，主要是它更轻，打开就能改。
+2024、2025 年我用 Cursor 比较多，也写过一份 [Cursor 使用指南](/blog/24-01-17-cursor)。现在基本没再打开，也不续订了。[Zed](https://zed.dev/) 更轻，我打开它主要是翻文件、看代码和审 diff。实际改动交给 Agent。
 
 <span id="claude-code"></span>
 
@@ -64,7 +64,7 @@ Codex 我主要用桌面 App，拿来跑跨文件改动，或者让几个互不�
 
 ## 这套工具现在怎么叠
 
-拿改一个页面举例：先用叭哥说把需求和边界说清楚，在 Zed 里把视觉细节调好。要是顺带牵出跨文件改动，就单独交给 Claude Code 或 Codex。项目约定写进 `AGENTS.md`，下次换工具也不用从头解释。
+拿改一个页面举例：先用叭哥说把需求和边界讲清楚，让 Agent 去改。我在浏览器里看效果，再用 Zed 看 diff 有没有动到不该动的地方。项目约定写进 `AGENTS.md`，下次换工具也不用从头解释。
 
 另一篇 [Hermes 与 CLIProxyAPI](/blog/26-08-17-hermes) 里有两个实用例子：本机常驻用 [Hermes](/blog/26-08-17-hermes/#hermes-agent)，要把 CLI 订阅转成 API 就用 [CLIProxyAPI](/blog/26-08-17-hermes/#cliproxyapi)。
 
