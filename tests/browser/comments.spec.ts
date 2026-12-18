@@ -626,3 +626,27 @@ test('counts code points and known stickers, preserving oversized pastes in both
   await expect(page.locator('#comment-a form')).toHaveCount(0)
   expect(posts).toEqual([limit, limit])
 })
+
+test('keeps both drafts when the reply POST fails', async ({ page }) => {
+  await page.route('**/v1/threads/**', (route) => {
+    if (route.request().method() === 'POST')
+      return route.abort()
+    return route.fulfill({
+      json: {
+        thread: 'zh-CN:tools',
+        comments: [{ id: 'a', root: 'a', parent: null, body: '原文', nick: '河', owner: 0, created: 100 }],
+      },
+    })
+  })
+  await page.goto(`${path}#discussion`)
+  const top = page.locator('[data-top-composer] textarea')
+  const article = page.locator('#comment-a')
+  await top.fill('未发的一级')
+  await article.locator('.byline button').click()
+  await article.locator('textarea').fill('未发的回复')
+  await article.locator('[type=submit]').click()
+  await expect(article.locator('[data-feedback]')).toContainText('尚未确认送达')
+  await expect(article.locator('textarea')).toHaveValue('未发的回复')
+  await expect(article.locator('textarea')).toBeEditable()
+  await expect(top).toHaveValue('未发的一级')
+})
