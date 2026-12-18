@@ -1,9 +1,9 @@
 ---
 commentKey: 26-08-13-ai-tools
 title: "日常 AI 工具栈与工作流分工"
-excerpt: 从 Cursor、Google Antigravity（Gemini 4 系列）、Claude Code、Codex 到 Typeless 与 Grok Bot，记录当前日常研发与信息检索在用的 AI 工具分工与实践心得。
+excerpt: "我日常用哪些 AI 工具：用 Cursor 改界面，用 Claude Code 和 Codex 跑任务，用叭哥说口述需求。"
 publishDate: '2026-08-13'
-updatedDate: '2026-11-25'
+updatedDate: '2026-12-18'
 author: MongoRolls
 tags:
   - AI
@@ -12,134 +12,75 @@ seo:
   image:
     src: '26-08-13-ai-tools/cover-v2.webp'
     alt: '模型盒绘风格的工作台上，机械臂围着键盘、显示器和工具'
-  description: 日常研发与信息检索在用的 AI 工具栈分工：Cursor、Antigravity（Gemini 4）、Claude Code、Codex、Typeless、Grok Bot、CC Switch 与 DeepSeek。
+  description: "我的日常 AI 工具栈：Cursor、Antigravity、Claude Code、Codex、叭哥说、Grok Bot、CC Switch 和 DeepSeek。"
   pageType: article
 ---
 
-这半年写代码越来越像在「开工具组合」，而不是守着某一个编辑器死磕。最初只是拿 Cursor 补全和改几行文件，后来慢慢加上了 Claude Code、Codex，最近又把 **Google Antigravity**（和谷歌这波 Gemini 4 系列模型）、语音输入工具 **Typeless** 以及负责查资料和抓资讯的 **Grok Bot** 接进了日常流。
+我现在不太纠结哪个 AI 工具最强了。改界面、跑仓库任务、查资料，顺手的工具不一样。下面这套是我现在用的分工，语音输入最近从 Typeless 换成了叭哥说。
 
-先划清边界：AI 工具换代太快，这篇不是什么「年度终极排行」，只是截至 **2026 年 11 月** 我自己每天真的会打开的一套工作流快照，顺便记一下这段时间用下来几个比较深的体感。
-
-| 场景 | 工具 | 怎么用 |
+| 场景 | 工具 | 我怎么用 |
 | --- | --- | --- |
-| IDE | [Cursor](https://cursor.com) | 盯着页面、改 UI、小步快跑时还是最顺手 |
-| Agent 平台 | [Antigravity](https://antigravity.google) | 谷歌反重力桌面端 / IDE / CLI，主力跑 Gemini 4 Neon，适合规划与多步任务 |
-| CLI | [Claude Code](https://claude.com/product/claude-code) | 边界清楚、可以异步丢着跑的长任务 |
-| App | [Codex](https://openai.com/codex/) | 桌面 App；旧号土耳其礼品卡约 70 多一个月，做第二视角与重活兜底 |
-| 语音输入 | [Typeless](https://www.typeless.com) | 说话直接转成整理好的文本，给 Agent 交代需求、写草稿省打字 |
-| 检索 / 资讯 | [Grok Bot](https://grok.com/product/bot) | 查资料、查询博客信息，以及爬取和汇总新闻资讯 |
-| 情报 | [Codex 雷达](https://codexradar.com/) | 看额度、模型智商、降智和社区体感 |
-| 切换 | [CC Switch](https://cc-switch.cc/) | 给 Claude Code 热切换供应商、MCP 和 Skills |
-| API | [DeepSeek](https://www.deepseek.com/) | 便宜、国内直连，给 CLI / 脚本兜底 |
-
-更早的 Cursor 基础用法见 [Cursor 使用指南](/blog/24-01-17-cursor)；IDE 之外的本机常驻入口与订阅转 API 见 [Hermes 与 CLIProxyAPI](/blog/26-08-17-hermes)。
+| 改界面 | [Cursor](https://cursor.com) | 边看页面边改 |
+| 多步任务 | [Antigravity](https://antigravity.google) | 读仓库、定方案、跑浏览器验证 |
+| 终端任务 | [Claude Code](https://claude.com/product/claude-code) | 修复、补测试、局部重构 |
+| 并行改代码 | [Codex](https://openai.com/codex/) | 跑跨文件任务，或换个角度排查 |
+| 语音输入 | [叭哥说](https://bug.youdao.com/) | 口述需求、起草文章 |
+| 查资料 | [Grok Bot](https://grok.com/product/bot) | 找原文、整理资讯线索 |
+| 看额度 | [Codex 雷达](https://codexradar.com/) | 看用量和社区反馈 |
+| 切 API | [CC Switch](https://cc-switch.cc/) + [DeepSeek](https://www.deepseek.com/) | 切换供应商，给脚本和 CLI 兜底 |
 
 ## Cursor
 
-日常改页面、调样式、边看浏览器边微调，Cursor 依然顺手。它基于 VS Code，多文件 Agent 修改、行内补全和对话都在一个窗口里，上手几乎没有切换成本。
-
-自己用得最多的还是 Agent 模式：把需求边界说清，让它改，自己审 diff。行内补全有时候反而会抢思路，写复杂逻辑时按需开关就好。项目里的代码规范和目录约定尽量写进 `.cursor/rules` 或仓库根目录的 `AGENTS.md`，比每次在聊天框里重复强调管用得多。
-
-官方 Pro 订阅不算便宜。国内常见做法是闲鱼买号或拼车，我自己早期也走过，图的是先把工具用起来。但真要用在日常开发里，得看清评价和成交，别把唯一的工作环境绑在来路不明的共享号上，更不要和主力账号混用——封号、掉线、额度被挤占都得自己兜底。预算允许的话，官方渠道省心很多。
+改样式时我还是先开 Cursor。能一边看浏览器一边调间距，比把整件事交给 Agent 猜省事。要改几处文件，就说清楚哪些地方别动，改完自己看 diff。基础操作放在了 [Cursor 使用指南](/blog/24-01-17-cursor)。
 
 ## Google Antigravity 与 Gemini 4 系列
 
-最近用得越来越多的一块，是谷歌推出的 [Antigravity](https://antigravity.google)（圈里常直接叫「反重力」）。
+需要先读仓库、拆几步再动手，我就开 Antigravity。比如改完一处前端交互，可以让它顺手打开浏览器走一遍。
 
-和传统「编辑器里塞一个聊天侧边栏」不太一样，Antigravity 更像一整套围绕 Agent 组织起来的开发平台：有独立的桌面应用、IDE 和命令行工具 `agy`，原生支持 `AGENTS.md`、`.agents/skills/`、MCP、定时任务、子代理协作和内置浏览器验证。像写完前端改动顺手让它开页面检查、或者把固定流程沉淀成仓库里的本地 skill，用起来会比单纯聊天省事不少。
-
-真正让我把 Antigravity 留在日常桌面里的，其实是谷歌最近这波 **Gemini 4** 系列模型——它们不再按旧的 Pro / Flash 线硬分高下，而是用化学元素按「推理深度、速度和成本」划出了很清楚的分工：
-
-| 模型 | 定位 | 适合干什么 |
-| --- | --- | --- |
-| **Gemini 4 Neon** | 中坚主力（甜点位） | 日常主力：仓库级改码、多步 Agent 循环、方案推演与长文整理 |
-| **Gemini 4 Carbon** | 重型旗舰 | 真正难啃的硬骨头：复杂架构权衡、深水区排错、长程推理 |
-| **Gemini 4 Hydrogen** | 轻量高速执行 | 常规改动、写脚本、跑验证、低延迟交互和子任务执行 |
-
-这几个里我自己最常用的是 **Gemini 4 Neon**。它是从旗舰 Carbon 演化出来的，推理深度和代码质量已经非常接近顶配，但跑完整条任务更干脆，废话少、输出更克制，而且 1M 统一上下文读大仓库很稳。还有一个很实用的体感是**中途纠偏顺手**：任务跑到一半发现方向偏了，直接打断补一句约束，Neon 能很快顺着新要求接着改，不太会出现「嘴上答应改了，手还在按旧思路硬跑」的拧巴感。
-
-Antigravity 里还可以用 **Orchestrator** 思路把模型拆开配：让 **Neon** 负责前期拆解、读仓库和定方案，把常规改文件、跑命令这类脏活累活交给更快的 **Hydrogen**，遇到卡点再切回高思考档位。这样既保住了规划质量，又不至于改个小样式也烧旗舰额度。
-
-当然也没必要神化任何一家模型。Gemini 4 系列现在很能打，但额度、网络环境和不同任务上的口味差异依然存在，把它当成和 Claude Code、Codex 并列的常用主力之一，按任务切着来，比押宝单一家稳得多。
+我平时多用 Gemini 4 Neon。小脚本和机械改动可以交给 Hydrogen，碰到架构取舍或难排的 bug 再用 Carbon。没必要调个间距也上最重的模型。
 
 ## Claude Code
 
-Anthropic 的命令行 Agent，在项目目录里直接跑 `claude`。它最适合接那种「边界清楚、不需要人一直盯着像素」的完整任务：修一个能复现的 bug、补一组自动化测试、或者按既有规范重构一整个模块。交代清楚之后，人就可以切去做别的事。
+终端里遇到边界清楚的任务，比如修一个能复现的 bug、补几条测试，我会直接交给 Claude Code 跑。装好以后进项目目录就能用，具体用法看 [官方文档](https://docs.anthropic.com/en/docs/claude-code)。
 
 ```bash
 npm install -g @anthropic-ai/claude-code
 ```
 
-官方文档见 [Claude Code](https://docs.anthropic.com/en/docs/claude-code)。
-
-它和 Cursor、Antigravity 的分工其实很简单：手还在编辑器里盯界面细节，用 Cursor；想在独立应用里跑多步规划、调技能或用 Gemini 4 Neon，开 Antigravity；终端里随手丢一个边界明确、可异步跑完的任务，交给 Claude Code。它同样会读仓库里的 `CLAUDE.md` 和 `AGENTS.md`，约定落在文件里，换哪家 Agent 都能直接复用。
-
 ## Codex
 
-我主要把它当 **桌面 App** 用，登录、开仓库、并行跑任务都在应用里完成。仓库见 [openai/codex](https://github.com/openai/codex)。
+Codex 我主要用桌面 App，拿来跑跨文件改动，或者让几个互不影响的任务并行。一个问题在 Claude Code 里绕了半天，我也会拿给 Codex 再看一遍。有时候换个角度，比在原对话里追问十轮有用。仓库：[openai/codex](https://github.com/openai/codex)。
 
-订阅走的是 **土耳其区 Apple 礼品卡**，充值后再续费，自己这档大概 **70 多人民币一个月**，差不多官方原价的一半。需要提前说明的是，**新开账号已经拿不到这个价格了**，只是旧号一路续下来的老价，别按这个数去算新号成本。礼品卡挑靠谱渠道，外区 Apple ID 也别和主力国区混在一起。
+<span id="typeless"></span>
 
-我现在基本成了半个「Codex 驾驶员」：很多边界清晰的重活、跨文件改动，或者 Claude 这边状态不稳、想换一套 OpenAI 口味思路时，就会丢给 Codex 跑一遍。同一个棘手问题，拿 Codex 和 Claude Code 或 Gemini 4 Neon 交叉看一遍，往往比盯着单个模型反复追问更快定位问题。
+## 叭哥说
 
-## Typeless
+现在给 Agent 交代需求，或者给博客起个头，我会先用 [叭哥说](https://bug.youdao.com/) 说一遍。背景是什么、哪里别动、改成什么样，直接说往往比打字更容易讲全。发之前扫一眼技术名词和代码标识符就行。
 
-[Typeless](https://www.typeless.com) 是最近让我觉得「早该装上」的一个工具——表面上看它是 AI 语音输入法，实际上它解决的是**跟 AI 沟通时的输入摩擦**。
-
-以前不是没试过系统自带语音听写，但老式听写是「逐字照抄」：说话时带的「嗯、那个、不对前面删掉重来」全给你留着，最后改错别字和顺语序的时间，比自己敲键盘还长。Typeless 的思路不同，它在后台用大模型把口语实时整理成通顺文字：自动去掉口癖和重复，话说到一半自己改口也能顺手修正，需要分点时还能自动排好结构。在 macOS 上按住快捷键（默认 `Fn`）直接开口，松手就把整理好的句子落到当前光标处，Cursor、Antigravity、Codex、浏览器、文档都能直接用。
-
-它真正好用的场景，反而不是写多正式的公文，而是**给 Agent 交代复杂需求**和**打博客初稿**：
-- 改一个功能时，把背景、边界条件、不要动的旧逻辑一口气说出来，往往三四十秒就能给出两三百字上下文——要是靠敲键盘，人一懒就容易只打一句「帮我优化一下这里」，结果模型猜错方向，来回返工更费时间。
-- 写长文想不起怎么起头时，先口述一版粗糙想法，再回头删改，比盯着空白编辑器憋第一句话轻松太多。
-
-缺点也要说在前面：第一，办公室人多或者环境吵的时候不太方便开口；第二，中英混排时，冷门技术词、缩写或同音词偶尔还是会识别歪（比如把「应用」听成「英语」这种小乌龙），发给 Agent 之前最好扫一眼代码标识符和关键专有名词；第三，它的付费版并不算便宜，先用免费额度试一周，确认自己真的养成了说话输入的习惯再决定要不要订阅。
+之前用 [Typeless](https://www.typeless.com/pricing)，它把口语整理得挺顺，但我拿到的免费额度只有约 2,000 字，多说几段长需求就不太够用。换叭哥说理由很简单：它目前免费，口述和整理文本这两件事已经够我用了。
 
 ## Grok Bot
 
-前面几个工具主要解决写代码和输入效率，**Grok Bot** 补的是偏外围的信息获取环节——平时主要用来**查资料、查询博客信息，以及爬取和汇总新闻资讯**。
-
-它在这三个场景里最省事的地方，是把「搜索、翻网页、提炼要点」压成了一次对话：
-
-- **查资料**：遇到新概念、陌生开源项目或某条技术动态，直接丢给它拉一遍公开讨论与背景线索，比自己开十几个标签页慢慢筛快得多。
-- **查询博客信息**：平时翻独立博客、核对某篇文章的出处、观点脉络或站点动态时，顺手让它检索并拎出关键信息，适合做前置摸底。
-- **爬取新闻资讯**：需要跟踪行业动态或热点事件时，直接让它按主题抓取近期新闻并归拢成要点摘要，省掉来回刷信息流的时间。
-
-边界同样要记在心里：拿它做初筛、聚合和线索发现效率很高，但涉及准确数字、一手原文或准备写进正式文章的引用时，还是得顺着来源核对原网页，不能把汇总结果当成最终事实。
+查一个陌生项目、找博客原文，或者粗看近期资讯，我会先让 Grok Bot 找线索。真要写进文章的数字和引用，还是点回原文核对。
 
 ## Codex 雷达
 
-额度还剩多少、最近某家模型有没有「降智」、社区整体体感怎么样，我平时会去 [Codex 雷达](https://codexradar.com/) 瞄一眼。上面也有开高推理档位、把 DeepSeek 接到 Codex 这类现成教程，省得自己到处翻帖子。
+想看看额度或社区最近对模型的反馈，就去 Codex 雷达瞄一眼。社区体感当参考，不替代自己的用量页和实测。
 
 ## CC Switch
 
-以前给 Claude Code 换供应商要手动改 `~/.claude` 配置和环境变量，渠道一多很容易改乱。[CC Switch](https://cc-switch.cc/) 把供应商、MCP 和 Skills 做成了桌面托盘切换。仓库见 [farion1231/cc-switch](https://github.com/farion1231/cc-switch)。
-
-我里面常备官方渠道、DeepSeek 和 GLM，托盘里点一下就能热切。它解决的不是「让模型突然变聪明」，而是**同一套 CLI 随时换后端**：官方额度吃紧切 DeepSeek，想测国产模型切 GLM，要干重活再切回官方。
+[CC Switch](https://cc-switch.cc/) 把切供应商、MCP 和 Skills 做成了点几下就能完成的事，不用来回改终端配置。我在官方渠道、DeepSeek 和 GLM 之间切换，用的还是同一套 CLI。
 
 ## DeepSeek 开发者平台
 
-[deepseek.com](https://www.deepseek.com/) 是日常网页对话，[platform.deepseek.com](https://platform.deepseek.com/) 才是给开发工具接的 API。
-
-它同时兼容 OpenAI（`https://api.deepseek.com`）和 Anthropic（`https://api.deepseek.com/anthropic`）两套协议，改一下 `base_url` 和密钥就能挂进脚本或 CLI。平时常用 `deepseek-v4-flash` / `deepseek-v4-pro`，便宜、国内直连，拿来做自动化脚本和官方额度见底时的兜底很合适。密钥统一放环境变量里，别写进仓库。文档见 [DeepSeek 文档](https://api-docs.deepseek.com/zh-cn/)。
+网页聊天和 [开发者 API](https://platform.deepseek.com/) 是两个入口。我拿 DeepSeek API 跑脚本，也在其他额度用紧时拿来兜底。它兼容 OpenAI 和 Anthropic 两套接口，接现有 CLI 不用重写一遍。地址和模型见 [官方文档](https://api-docs.deepseek.com/zh-cn/)，密钥只放环境变量。
 
 ## 这套工具现在怎么叠
 
-1. 盯界面、小步改代码，先开 **Cursor**。
-2. 需要多步规划、用本地 skills、或者想跑 **Gemini 4 Neon / Carbon / Hydrogen**，开 **Antigravity**。
-3. 边界清晰、可异步跑完的仓库任务，丢 **Claude Code** 或 **Codex App**；状态和额度看 [Codex 雷达](https://codexradar.com/)。
-4. 需求背景长、懒得敲一大段字时，直接用 **Typeless** 语音说出来，再扫一眼专有名词。
-5. 查资料、查询博客信息或爬取近期新闻资讯，交给 **Grok Bot** 做初筛与要点汇总。
-6. 切换 CLI 供应商用 **CC Switch**，**DeepSeek** 做便宜兜底。
-7. 本机常驻、微信当入口用 [Hermes](/blog/26-08-17-hermes/#hermes-agent)；CLI 订阅要转成标准 API 给别的客户端用，再开 [CLIProxyAPI](/blog/26-08-17-hermes/#cliproxyapi)。
+拿改一个页面举例：先用叭哥说把需求和边界说清楚，在 Cursor 里把视觉细节调好。要是顺带牵出跨文件改动，就单独交给 Claude Code 或 Codex。项目约定写进 `AGENTS.md`，下次换工具也不用从头解释。
+
+另一篇 [Hermes 与 CLIProxyAPI](/blog/26-08-17-hermes) 里有两个实用例子：本机常驻用 [Hermes](/blog/26-08-17-hermes/#hermes-agent)，要把 CLI 订阅转成 API 就用 [CLIProxyAPI](/blog/26-08-17-hermes/#cliproxyapi)。
 
 ## 最近的一些心得
 
-工具列表隔几个月就会洗牌，下面这几点反而比具体装了哪个软件更值得留下来。
-
-- **重心从「写代码」挪到了「拆问题」和「审代码」**：这半年最大的体感，是自己越来越像个「驾驶员」——从前骑自行车，每踩一脚都要自己出力；现在像开车，手脚动作轻了，但路况预判和方向掌控反倒更值钱。生成代码的边际成本已经掉到很低，真正贵的是**识别什么不该做、看懂 diff 里藏着的隐患，以及在模型一本正经胡说时立刻踩刹车**。基本功不牢，模型越快，制造「能跑但全是雷的代码」的速度也就越快。
-- **瓶颈不再是敲键盘，而是把约束说清楚**：很多人抱怨 AI 写出来的东西「不对味」，拆开看十有八九是上下文没给够。把反复要讲的项目规矩写进 `AGENTS.md`、`.cursor/rules` 和 `.agents/skills/`，再配像 Typeless 这样低摩擦的输入方式把当下任务的边界说透，收益远高于到处背什么「万能神级 Prompt」。
-- **放弃「寻找唯一最强模型」，按任务分层用**：每隔一两个月榜单都会换一轮第一。比起频繁焦虑要不要整体迁移，更稳的办法是把任务分层——常规改码与交互走中坚主力（比如 Gemini 4 Neon 或日常 IDE），难啃的架构决策才动用旗舰（如 Carbon 或高推理档位），批处理和脚本走高性价比 API（如 DeepSeek 或 Hydrogen）。把约定留在仓库文件里，而不是绑死在某一家客户端的聊天记录里，谁降智了就能随时平滑切走。
-- **前端边界在化开，软技能和业务理解越来越显眼**：现在靠着这一堆 Agent，一个人顺手写前端、补脚本、改后端接口、跑端到端测试已经变成常态，纯按「切页面 / 写 CRUD」划分的岗位边界确实越来越模糊。代码产出被拉平之后，能把需求背后的业务目标问明白、把复杂问题拆成清楚的阶段、顺畅地跟人对齐预期，反而成了更难被替代的部分。
-- **警惕「折腾工具带来的虚假忙碌感」**：这点也是提醒我自己。装新客户端、配代理、调 MCP、逛排行榜都很容易给人一种「我今天学了很多先进生产力」的错觉，但回头一看，正事一行没推。一个很简单的检验标准：**这个工具到底缩短了我从想法到可用 diff 的距离，还是只是让我换了个更花哨的姿势整理书桌？**
-
-工具一定会继续换，明年回头看这篇，上面一半名字大概又会被新东西顶掉。但有几件笨事应该短期内都不会过时：把约定写进仓库文件，给足上下文再让 AI 动手，永远自己审 diff，别把「能跑」当成「对」。
+现在写代码快了，费心的反而是把问题说清楚，再看 diff 有没有改错地方。小任务用顺手的工具就行，拆不动的再换更强的模型。配了一个新工具之后，我会想想：这周它有没有让我少做一步？没有的话，也不用急着留。
