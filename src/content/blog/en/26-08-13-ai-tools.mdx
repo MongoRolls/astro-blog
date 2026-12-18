@@ -1,7 +1,7 @@
 ---
 commentKey: 26-08-13-ai-tools
 title: "Daily AI Tool Stack and Workflow Division"
-excerpt: "I use Zed for everyday edits, Antigravity, Claude Code, and Codex for repo work, and NetEase’s 叭哥说 for dictation."
+excerpt: "Agents make the changes, I read code and review diffs in Zed, and I dictate requests with NetEase’s 叭哥说."
 publishDate: '2026-08-13'
 updatedDate: '2026-12-18'
 author: MongoRolls
@@ -19,11 +19,11 @@ seo:
   pageType: article
 ---
 
-I open Zed to edit a page, hand cross-file work to an agent, and dictate longer requests. A few tools have changed since 2024 and 2025, and the setup is simpler now.
+I rarely write code by hand now. I dictate longer requests, let an agent make the changes, then open Zed to read the code and review the diff.
 
 | Task | Tool | How I use it |
 | --- | --- | --- |
-| Editor | [Zed](https://zed.dev/) | Everyday coding and UI edits |
+| Read code | [Zed](https://zed.dev/) | Browse files, read the implementation, and review diffs |
 | Agent-assisted development | [Antigravity](https://antigravity.google) (Gemini), [Claude Code](https://claude.com/product/claude-code) | Read the repo, break down tasks, make changes, and verify them |
 | Parallel repo work | [Codex](https://openai.com/codex/) | Make cross-file changes or get a second look |
 | Dictation | [NetEase 叭哥说](https://bug.youdao.com/) | Talk through requirements or start a draft |
@@ -33,7 +33,7 @@ I open Zed to edit a page, hand cross-file work to an agent, and dictate longer 
 
 ## Zed
 
-I used Cursor a lot in 2024 and 2025, and even wrote a [Cursor Guide](/en/blog/24-01-17-cursor). I rarely open it now and no longer pay for it. [Zed](https://zed.dev/) feels lighter, so it's where I go to write code or tweak a page.
+I used Cursor a lot in 2024 and 2025, and even wrote a [Cursor Guide](/en/blog/24-01-17-cursor). I rarely open it now and no longer pay for it. [Zed](https://zed.dev/) feels lighter, so I use it to browse files, read code, and review diffs. I leave the edits to agents.
 
 <span id="claude-code"></span>
 
@@ -67,7 +67,7 @@ Web chat and the [developer API](https://platform.deepseek.com/) are separate. I
 
 ## How they fit together
 
-For a page change, I dictate the requirements and constraints first, then work out the visual details in Zed. If it turns out to need a cross-file change, I hand that off to Claude Code or Codex. Keeping project rules in `AGENTS.md` means I don't have to explain them from scratch every time I switch tools.
+For a page change, I dictate what I want and what to leave alone, then let an agent make the edits. I check the result in the browser and review the diff in Zed to make sure nothing unrelated changed. Keeping project rules in `AGENTS.md` means I don't have to explain them from scratch every time I switch tools.
 
 My [Hermes & CLIProxyAPI guide](/en/blog/26-08-17-hermes) covers two other jobs: keeping [Hermes](/en/blog/26-08-17-hermes/#hermes-agent) running locally and using [CLIProxyAPI](/en/blog/26-08-17-hermes/#cliproxyapi) to turn CLI subscriptions into API endpoints.
 
