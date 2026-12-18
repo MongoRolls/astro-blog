@@ -24,8 +24,8 @@ const alternateUrls = {
   robots="noindex, follow"
 >
   <section class="pb-16 sm:pb-24">
-    <p class="font-serif italic text-muted">404</p>
-    <h1 class="mt-2 mb-4 text-3xl leading-tight font-serif font-medium sm:text-5xl">{locale === 'zh-CN' ? '页面未找到' : 'Page not found'}</h1>
+    <p class="font-sans italic text-muted">404</p>
+    <h1 class="mt-2 mb-4 text-3xl leading-tight font-sans font-semibold sm:text-4xl">{locale === 'zh-CN' ? '页面未找到' : 'Page not found'}</h1>
     <p class="mb-8 text-muted">
       {locale === 'zh-CN' ? '链接可能已失效，或页面从未存在。可以搜索站内文章，或从最近更新继续阅读。' : 'The link may be outdated, or the page may never have existed. Try searching or continue with a recent post.'}
     </p>
@@ -37,11 +37,11 @@ const alternateUrls = {
     {
       posts.length > 0 && (
         <>
-          <h2 class="mb-6 text-xl font-serif font-medium sm:text-2xl">{locale === 'zh-CN' ? '最近文章' : 'Recent posts'}</h2>
+          <h2 class="mb-6 text-xl font-sans font-medium sm:text-2xl">{locale === 'zh-CN' ? '最近文章' : 'Recent posts'}</h2>
           <div class="flex flex-col space-y-4">
             {posts.map(post => (
               <div>
-                <span class="pr-5 font-serif inline-block w-32 text-muted">
+                <span class="pr-5 font-sans inline-block w-32 text-muted">
                   <FormattedDate format="iso" date={post.data.publishDate} locale={locale} />
                 </span>
                 <a class="post-link" href={getPostUrl(post)}><span class="post-link-text">{post.data.title}</span></a>

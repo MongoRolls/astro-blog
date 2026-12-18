@@ -132,7 +132,7 @@ const formattedWords = formatWordCount(readingStats.words)
 
   .feed-title {
     margin: 0;
-    font-size: 1.65rem;
+    font-size: 1.5rem;
     font-weight: 600;
     line-height: 1.35;
     letter-spacing: -0.015em;
@@ -140,7 +140,7 @@ const formattedWords = formatWordCount(readingStats.words)
   }
 
   .feed-title--sub {
-    font-size: 1.5rem;
+    font-size: 1.375rem;
   }
 
   .feed-title-link {
@@ -293,11 +293,11 @@ const formattedWords = formatWordCount(readingStats.words)
     }
 
     .feed-title {
-      font-size: 1.375rem;
+      font-size: 1.25rem;
     }
 
     .feed-title--sub {
-      font-size: 1.25rem;
+      font-size: 1.125rem;
     }
 
     .feed-cover img {
@@ -309,5 +309,8 @@ const formattedWords = formatWordCount(readingStats.words)
       font-size: 0.96rem;
       line-height: 1.75;
     }
+  }
+  :global(html:not(.dark)) :is(.feed-tag, .feed-read-more) {
+    color: rgb(var(--color-brand));
   }
 </style>

@@ -24,7 +24,7 @@ const { Content } = await render(page);
 <BaseLayout locale={locale} alternateUrls={alternateUrls} languageFallbackPath="/" title={seo?.title ?? title} description={seo?.description} image={seo?.image}>
     <article data-pagefind-body class="mb-16 sm:mb-24">
         <header class="mb-8 flex flex-wrap items-center gap-3">
-            <h1 data-pagefind-meta="title" class="text-3xl leading-tight font-serif font-medium sm:text-5xl sm:leading-tight">{title}</h1>
+            <h1 data-pagefind-meta="title" class="text-3xl leading-tight font-sans font-semibold sm:text-4xl">{title}</h1>
             {draft && <span class="draft-badge">{t.post.draft}</span>}
             {import.meta.env.DEV && page.filePath && <DevSourceEditor filePath={page.filePath} locale={locale} />}
         </header>

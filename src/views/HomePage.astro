@@ -89,19 +89,19 @@ const heroData = {
     </section>
 
     <section class="w-full mb-8">
-        <h2 class="text-xl leading-tight font-serif font-medium sm:text-2xl mb-4">{locale === 'zh-CN' ? '技术栈' : 'Tech stack'}</h2>
+        <h2 class="text-xl leading-tight font-sans font-semibold sm:text-2xl mb-4">{locale === 'zh-CN' ? '技术栈' : 'Tech stack'}</h2>
         <TechStack />
     </section>
 
     <hr class="my-8 border-dashed border-main" />
 
     <section class="w-full mb-12 sm:mb-16">
-        <h2 class="text-xl leading-tight font-serif font-medium sm:text-2xl mb-3">{locale === 'zh-CN' ? '文章' : 'Posts'}</h2>
+        <h2 class="text-xl leading-tight font-sans font-semibold sm:text-2xl mb-3">{locale === 'zh-CN' ? '文章' : 'Posts'}</h2>
         <ul class="post-list flex flex-col">
             {posts.slice(0, 8).map((post) => {
                 return (
                     <li class="post-row">
-                        <span class="post-date italic font-serif text-muted">
+                        <span class="post-date italic font-sans text-muted">
                             <FormattedDate format="iso" date={post.data.publishDate} locale={locale} />
                         </span>
                         <span class="post-title-cell">
@@ -113,7 +113,7 @@ const heroData = {
             })}
         </ul>
         <div class="mt-8">
-            <a class="read-more-link font-serif" href={localizedPath(locale, '/post/')}>{locale === 'zh-CN' ? '阅读更多' : 'Read more'} →</a>
+            <a class="read-more-link font-sans" href={localizedPath(locale, '/post/')}>{locale === 'zh-CN' ? '阅读更多' : 'Read more'} →</a>
         </div>
     </section>
 </BaseLayout>
@@ -148,7 +148,7 @@ const heroData = {
     }
 
     .hero-title {
-        font-size: 1.8rem;
+        font-size: 1.875rem;
         font-weight: 600;
         margin: 0 0 24px 0;
         line-height: 1.2;
