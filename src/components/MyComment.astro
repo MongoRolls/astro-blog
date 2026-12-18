@@ -18,17 +18,17 @@ const thread = `${locale}:${commentKey}`
       <div id="comment-composer" data-composer>
         <form novalidate>
           <div class="comment-paper">
-            <header class="comment-intro">
-              <h3 data-new-title>{english ? 'Write to the author' : '写给作者'}</h3>
-              <p data-new-title>{english ? 'Anything to add? Share what you think.' : '想补充什么，或聊聊你的看法？'}</p>
-              <div data-target hidden><h3></h3><button type="button" data-cancel>{english ? 'Cancel reply' : '取消回复'}</button></div>
-            </header>
-            <textarea aria-label={english ? 'Comment' : '评论内容'} aria-describedby="comment-policy" required maxlength="2000" rows="2" placeholder={english ? 'Write a comment…' : '写下你的想法…'}></textarea>
+            <div data-target hidden><h3></h3><button type="button" data-cancel>{english ? 'Cancel' : '取消'}</button></div>
+            <fieldset id="comment-identity-fields">
+              <legend class="sr-only">{english ? 'Optional author details' : '选填署名信息'}</legend>
+              <input name="nick" aria-label={english ? 'Nickname (optional)' : '昵称（选填）'} placeholder={english ? 'Nickname' : '昵称（选填）'} autocomplete="nickname" maxlength="32" />
+              <input name="website" aria-label={english ? 'Website (optional, public)' : '网址（选填，公开）'} placeholder={english ? 'Website' : '网址（选填）'} type="url" autocomplete="url" maxlength="2048" aria-describedby="comment-website-hint" />
+              <input name="email" aria-label={english ? 'Email (optional, private)' : '邮箱（选填，不公开）'} placeholder={english ? 'Private email' : '邮箱·不公开'} type="email" autocomplete="off" maxlength="254" />
+              <small id="comment-website-hint" class="sr-only">{english ? 'Linked from your nickname. Start with https:// or http://.' : '公开为署名链接，请以 https:// 或 http:// 开头。'}</small>
+            </fieldset>
+            <textarea aria-label={english ? 'Comment' : '评论内容'} required maxlength="2000" rows="2" placeholder={english ? 'Share a thought or suggest an addition…' : '聊聊你的看法，或补充一条建议…'}></textarea>
             <input name="company" hidden tabindex="-1" autocomplete="off" aria-hidden="true" />
             <footer class="comment-toolbar">
-              <div class="comment-identity">
-                <button type="button" data-identity-toggle aria-expanded="false" aria-controls="comment-identity-fields">{english ? 'Author details (optional)' : '署名信息（选填）'}</button>
-              </div>
               <div class="comment-sticker-tools">
                 <button type="button" data-sticker-toggle aria-expanded="false" aria-controls="comment-sticker-picker" disabled aria-label={english ? 'Stickers' : '贴纸'} title={english ? 'Stickers' : '贴纸'}>
                   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
@@ -44,28 +44,10 @@ const thread = `${locale}:${commentKey}`
                   ))}
                 </div>
               </div>
-              <button type="submit" disabled>{english ? 'Post comment' : '发布评论'}</button>
+              <button type="submit" disabled>{english ? 'Post' : '发布'}</button>
             </footer>
-            <fieldset id="comment-identity-fields" hidden>
-              <legend class="sr-only">{english ? 'Optional author details' : '选填署名信息'}</legend>
-              <label>
-                <span>{english ? 'Nickname' : '昵称'}</span>
-                <input name="nick" autocomplete="nickname" maxlength="32" />
-              </label>
-              <label>
-                <span>{english ? 'Website (public)' : '网址（公开）'}</span>
-                <input name="website" type="url" autocomplete="url" maxlength="2048" placeholder="https://" aria-describedby="comment-website-hint" />
-                <small id="comment-website-hint">{english ? 'Shown as a link on your name.' : '显示为昵称上的链接。'}</small>
-              </label>
-              <label>
-                <span>{english ? 'Email (private)' : '邮箱（不公开）'}</span>
-                <input name="email" type="email" autocomplete="off" maxlength="254" aria-describedby="comment-email-hint" />
-                <small id="comment-email-hint">{english ? 'Not shown publicly or used for notifications.' : '不会公开，也不会发送通知。'}</small>
-              </label>
-            </fieldset>
           </div>
           <div class="comment-note">
-            <small id="comment-policy">{english ? 'Plain text only.' : '仅支持纯文本。'}</small>
             <p role="status" data-feedback></p>
             <small data-length hidden></small>
           </div>
