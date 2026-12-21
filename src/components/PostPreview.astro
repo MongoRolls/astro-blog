@@ -9,7 +9,7 @@ import { getPostUrl } from '../publishing/urls'
 import { getReadingStats, stripInlineMarkdown } from '../utils/reading-stats'
 import FormattedDate from './FormattedDate.astro'
 
-type Props = { post: CollectionEntry<'blog'>, class?: string, headingLevel?: 'h2' | 'h3', locale?: Locale }
+type Props = { post: CollectionEntry<'blog'>, locale?: Locale }
 
 function extractFirstParagraph(body = '', maxLength = 180) {
   const withoutComments = body
@@ -50,42 +50,18 @@ function formatWordCount(words: number) {
   return String(words)
 }
 
-const { post, class: className, headingLevel = 'h2', locale = defaultLocale } = Astro.props
+const { post, locale = defaultLocale } = Astro.props
 const t = useTranslations(locale)
 const { title, publishDate, tags = [] } = post.data
-const TitleTag = headingLevel
 const postUrl = getPostUrl(post)
 const coverImage = getPostCoverImage(post.data, title)
 const uniqueTags = [...new Set(tags.map(tag => tag.trim()).filter(Boolean))]
 const summary = getPostExcerpt(post.data) || extractFirstParagraph(post.body)
-const readingStats = getReadingStats(post.body)
-const minutesRead = readingStats.minutesRead
-const formattedWords = formatWordCount(readingStats.words)
+const { words, minutesRead } = getReadingStats(post.body)
+const formattedWords = formatWordCount(words)
 ---
 
-<article class:list={['post-feed-item', className]}>
-  <header class="feed-header">
-    <TitleTag class:list={['feed-title', { 'feed-title--sub': headingLevel === 'h3' }]}>
-      <a class="feed-title-link" href={postUrl}>{title}</a>
-    </TitleTag>
-
-    <div class="feed-date">
-      <FormattedDate date={publishDate} locale={locale} />
-      {post.data.draft && <span class="draft-badge">{t.post.draft}</span>}
-    </div>
-
-    {uniqueTags.length > 0 && (
-      <div class="feed-tags" aria-label={locale === 'zh-CN' ? '文章标签' : 'Tags'}>
-        {uniqueTags.map((tag, index) => (
-          <>
-            {index > 0 && <span class="feed-tag-sep" aria-hidden="true">|</span>}
-            <span class="feed-tag">{tag}</span>
-          </>
-        ))}
-      </div>
-    )}
-  </header>
-
+<article class="post-feed-item">
   {coverImage && (
     <a class="feed-cover" href={postUrl} aria-label={t.post.coverAlt(title)} tabindex="-1">
       <img
@@ -98,216 +74,139 @@ const formattedWords = formatWordCount(readingStats.words)
       />
     </a>
   )}
-
-  {summary && <p class="feed-excerpt">{summary}</p>}
-
-  <footer class="feed-footer">
-    <a class="feed-read-more" href={postUrl}>
-      <span>{t.post.readPost}</span>
-      <span class="feed-arrow" aria-hidden="true">→</span>
-    </a>
-    {readingStats.words > 0 && (
-      <span class="feed-stats">
-        {locale === 'zh-CN'
-          ? `本文总计 ${formattedWords} 字，阅读约需要 ${minutesRead} 分钟`
-          : `${formattedWords} words, about ${minutesRead} min read`}
-      </span>
+  <div class="feed-copy">
+    <div class="feed-meta">
+      <FormattedDate date={publishDate} locale={locale} format="iso" />
+      {words > 0 && (
+        <span>
+          {locale === 'zh-CN'
+            ? `· ${formattedWords} 字 · ${minutesRead} 分钟`
+            : `· ${formattedWords} words · ${minutesRead} min read`}
+        </span>
+      )}
+      {post.data.draft && <span class="draft-badge">{t.post.draft}</span>}
+    </div>
+    <h2><a href={postUrl}>{title}</a></h2>
+    {summary && <p>{summary}</p>}
+    {uniqueTags.length > 0 && (
+      <ul aria-label={locale === 'zh-CN' ? '文章标签' : 'Tags'}>
+        {uniqueTags.map(tag => <li>{tag}</li>)}
+      </ul>
     )}
-  </footer>
+  </div>
 </article>
 
 <style>
   .post-feed-item {
-    width: 100%;
-    padding-bottom: 2.5rem;
-    margin-bottom: 2.5rem;
-    border-bottom: 1px solid rgb(var(--color-border-card) / 0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
   }
 
-  .post-feed-item:last-child {
-    padding-bottom: 0;
-    margin-bottom: 0;
-    border-bottom: none;
+  .post-feed-item + .post-feed-item {
+    border-top: 1px solid rgb(var(--color-border-card) / 0.75);
+    padding-top: 1.8rem;
+    margin-top: 1.8rem;
   }
 
-  .feed-title {
-    margin: 0;
-    font-size: 1.5rem;
-    font-weight: 600;
-    line-height: 1.35;
-    letter-spacing: -0.015em;
+  .feed-copy {
+    min-width: 0;
     overflow-wrap: anywhere;
-  }
-
-  .feed-title--sub {
-    font-size: 1.375rem;
-  }
-
-  .feed-title-link {
-    color: rgb(var(--color-post-title));
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 0.22em;
-    transition: color 180ms ease, text-decoration-color 180ms ease;
-  }
-
-  .feed-title-link:hover {
-    text-decoration-color: rgb(var(--color-post-title) / 0.55);
-  }
-
-  .feed-title-link:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 4px;
-    border-radius: 2px;
-  }
-
-  .feed-date {
-    margin-top: 0.55rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    line-height: 1.5;
-    color: rgb(var(--color-text-main) / 0.82);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .feed-tags {
-    margin-top: 0.35rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    row-gap: 0.15rem;
-    font-size: 0.85rem;
-    line-height: 1.6;
-  }
-
-  .feed-tag {
-    color: rgb(var(--color-brand) / 0.82);
-  }
-
-  .feed-tag-sep {
-    margin-inline: 0.45rem;
-    color: rgb(var(--color-text-muted) / 0.5);
   }
 
   .feed-cover {
-    display: block;
-    margin-top: 1.15rem;
+    width: 100%;
     overflow: hidden;
-    border-radius: 0.5rem;
-    border: 1px solid rgb(var(--color-border-card) / 0.45);
-    background-color: rgb(var(--color-bg-muted) / 0.35);
-    transition: border-color 200ms ease;
+    border-radius: 0.55rem;
+    background: rgb(var(--color-bg-muted));
   }
 
-  .feed-cover:hover {
-    border-color: rgb(var(--color-border-card) / 0.9);
-  }
-
-  .feed-cover img {
+  img {
     display: block;
     width: 100%;
+    height: auto;
     aspect-ratio: 1200 / 630;
-    max-height: 340px;
     object-fit: cover;
-    border-radius: 0;
-    transition: transform 350ms cubic-bezier(0.165, 0.84, 0.44, 1);
   }
 
-  .feed-cover:hover img {
-    transform: scale(1.015);
-  }
-
-  :global(html.dark) .feed-cover {
-    background-color: rgb(var(--color-bg-card));
-  }
-
-  :global(html.dark) .feed-cover img {
+  :global(html.dark) img {
     filter: brightness(0.9);
   }
 
-  .feed-excerpt {
-    margin-top: 1.1rem;
-    margin-bottom: 0;
-    font-size: 0.98rem;
-    line-height: 1.8;
-    color: rgb(var(--color-text-p));
-    overflow-wrap: anywhere;
-  }
-
-  .feed-footer {
-    margin-top: 0.85rem;
+  .feed-meta, ul {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.35rem 0.65rem;
-    font-size: 0.875rem;
-    line-height: 1.6;
-  }
-
-  .feed-read-more {
-    display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    color: rgb(var(--color-brand) / 0.9);
-    font-weight: 500;
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-decoration-thickness: 1.25px;
-    text-underline-offset: 0.22em;
-    transition: color 180ms ease, text-decoration-color 180ms ease;
-  }
-
-  .feed-read-more:hover {
-    color: rgb(var(--color-brand));
-    text-decoration-color: rgb(var(--color-brand) / 0.55);
-  }
-
-  .feed-read-more:focus-visible {
-    outline: 2px solid rgb(var(--color-brand));
-    outline-offset: 3px;
-    border-radius: 2px;
-  }
-
-  .feed-arrow {
-    transition: transform 180ms ease;
-  }
-
-  .feed-read-more:hover .feed-arrow {
-    transform: translateX(2px);
-  }
-
-  .feed-stats {
+    gap: 0.25rem 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
     color: rgb(var(--color-text-muted));
     font-variant-numeric: tabular-nums;
   }
 
-  @media (max-width: 767px) {
-    .post-feed-item {
-      padding-bottom: 2rem;
-      margin-bottom: 2rem;
+  h2 {
+    margin: 0.4rem 0 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+
+  h2 a {
+    color: rgb(var(--color-text-main));
+    text-decoration: none;
+  }
+
+  h2 a:focus-visible {
+    outline: 2px solid rgb(var(--color-brand));
+    outline-offset: 3px;
+  }
+
+  .post-feed-item:has(a:hover, a:focus-visible) h2 a {
+    color: rgb(var(--color-post-title));
+  }
+
+  p {
+    margin: 0.5rem 0 0;
+    color: rgb(var(--color-text-p));
+    font-size: 0.9375rem;
+    line-height: 1.75;
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0.7rem 0 0;
+    column-gap: 0.9rem;
+  }
+
+  li::before {
+    content: '#';
+    margin-right: 0.15rem;
+    color: rgb(var(--color-brand) / 0.75);
+  }
+
+  .post-feed-item:first-of-type h2 {
+    font-size: clamp(1.35rem, 1rem + 1vw, 1.625rem);
+  }
+
+  @media (min-width: 601px) {
+    .post-feed-item:not(:first-of-type) {
+      flex-direction: row-reverse;
+      align-items: center;
+      gap: 1.75rem;
     }
 
-    .feed-title {
-      font-size: 1.25rem;
+    .post-feed-item:not(:first-of-type) .feed-copy {
+      flex: 1;
     }
 
-    .feed-title--sub {
-      font-size: 1.125rem;
+    .post-feed-item:not(:first-of-type) .feed-cover {
+      width: 32%;
     }
 
-    .feed-cover img {
-      aspect-ratio: 16 / 9;
-      max-height: 240px;
-    }
-
-    .feed-excerpt {
-      font-size: 0.96rem;
-      line-height: 1.75;
+    .post-feed-item:not(:first-of-type) img {
+      aspect-ratio: 3 / 2;
     }
   }
 </style>

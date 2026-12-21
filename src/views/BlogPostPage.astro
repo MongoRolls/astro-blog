@@ -27,7 +27,6 @@ type Props = {
   locale?: Locale
 }
 
-// const { href } = Astro.url
 const {
   post,
   postsByPath,
@@ -96,7 +95,6 @@ const { minutesRead } = remarkPluginFrontmatter;
                             </>
                         )
                     }
-                    <div class="text-muted text-base">{t.post.author}: {author}</div>
                     <div class="text-muted text-base">{minutesRead} {t.post.minutesRead}</div>
                 </div>
                 <hr class="my-4 border-0 border-t border-card/80" />

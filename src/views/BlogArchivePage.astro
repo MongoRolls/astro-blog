@@ -2,6 +2,7 @@
 import type { Locale } from '../i18n/config'
 import PostPreview from '../components/PostPreview.astro'
 import { defaultLocale } from '../i18n/config'
+import { useTranslations } from '../i18n/ui'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import { getPublishedBlogPosts } from '../publishing/queries'
 
@@ -9,7 +10,8 @@ type Props = { locale?: Locale }
 
 const { locale = defaultLocale } = Astro.props
 const posts = await getPublishedBlogPosts(locale)
-const title = locale === 'zh-CN' ? '博客' : 'Blog'
+const t = useTranslations(locale)
+const title = t.nav.blog
 ---
 
 <BaseLayout
@@ -20,31 +22,29 @@ const title = locale === 'zh-CN' ? '博客' : 'Blog'
     ? 'MongoRolls 的博客文章列表，涵盖前端开发、工程化与个人思考。'
     : 'Frontend engineering, web tooling, AI, and personal notes from MongoRolls.'}
 >
-    <section class="w-full" aria-labelledby="blog-feed-heading">
-        <h1 class="sr-only">{title}</h1>
-
-        <header class="section-head section-head--divided blog-feed-head">
-            <div class="section-title-row">
-                <h2 id="blog-feed-heading" class="section-title font-sans">
-                    {locale === 'zh-CN' ? '图文阅读' : 'Reading Feed'}
-                </h2>
-                <span class="section-count">{posts.length}</span>
-            </div>
-            <p class="section-desc">
-                {locale === 'zh-CN' ? '按时间倒序，带封面与导读的图文浏览' : 'Full previews with covers and excerpts, newest first'}
-            </p>
+    <section aria-labelledby="blog-feed-heading">
+        <header class="blog-feed-head">
+            <h1 id="blog-feed-heading">{title}</h1>
+            <span>{t.post.count(posts.length)}{locale === 'zh-CN' && '文章'}</span>
         </header>
-
-        <div class="flex flex-col">
-            {posts.map(post => (
-            <PostPreview post={post} locale={locale} headingLevel="h3" />
-            ))}
-        </div>
+        {posts.map(post => <PostPreview post={post} locale={locale} />)}
     </section>
 </BaseLayout>
 
 <style>
     .blog-feed-head {
-        margin-bottom: 1.75rem;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 1.5rem;
+        color: rgb(var(--color-text-muted));
+        font-size: 0.875rem;
+    }
+
+    h1 {
+        font-size: clamp(1.75rem, 1.25rem + 2vw, 2.125rem);
+        line-height: 1.3;
+        font-weight: 600;
+        color: rgb(var(--color-text-main));
     }
 </style>

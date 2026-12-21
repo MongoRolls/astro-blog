@@ -247,10 +247,6 @@ function mount(el: HTMLElement) {
     }
     if (!inline)
       restore()
-    if (preview) {
-      form.hidden = true
-      get('[data-readonly-hint]').hidden = false
-    }
     send.disabled = stickerToggle.disabled = preview
     stickerToggle.addEventListener('click', () => setStickers(stickerPicker.hidden), { signal })
     document.addEventListener('pointerdown', (event) => {
@@ -565,7 +561,7 @@ function mount(el: HTMLElement) {
     listHead.hidden = false
     order.hidden = roots.length < 2
     count.textContent = t(`${messages.length} 条评论`, `${messages.length} ${messages.length === 1 ? 'comment' : 'comments'}`)
-    loading.textContent = messages.length ? '' : t('还没有评论，来写第一条吧。', 'Be the first to comment.')
+    loading.textContent = messages.length || preview ? '' : t('还没有评论，来写第一条吧。', 'Be the first to comment.')
   }
   function withConfirmed(messages: Message[]) {
     const next = new Map(messages.map(m => [m.id, m]))

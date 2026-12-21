@@ -14,7 +14,7 @@
 
 | Twikoo 里记录的路径 | 现有文章 | 实测和迁移处理 |
 | --- | --- | --- |
-| `/blog/share/` | [小工具合集](../src/content/blog/26-01-30-share.mdx) | 旧路径 1 条，新路径 0 条。Git `7f8303b` 和重定向都能确认改名 |
+| `/blog/share/` | 《小工具合集》（已移除） | 旧路径 1 条，新路径 0 条。Git `7f8303b` 和重定向都能确认改名 |
 | `/blog/frontend/` | [一些前端日常开发踩坑与小技巧](../src/content/blog/24-08-22-frontend.mdx) | 旧路径 1 条，新路径 0 条。Git `f6868f6` 确认改名，当前重定向表没有这条 |
 | `/blog/cognition` | [《认知觉醒》](../src/content/blog/25-08-19-cognition.mdx) | 用带尾斜杠的现地址也能读到 1 条，只导入一次 |
 | `/blog/thought/` | 未找到当前对应文章 | 1 条单独保留，默认不公开，等确认归属 |

@@ -7,15 +7,17 @@ interface Props {
 }
 const { locale, commentKey } = Astro.props
 const english = locale === 'en'
-const endpoint = import.meta.env.PUBLIC_COMMENTS_URL ?? (import.meta.env.PROD ? 'https://comments.mongorolls.cn' : '')
+const localPreview = import.meta.env.DEV && import.meta.env.PUBLIC_COMMENTS_URL == null
+const endpoint = import.meta.env.PUBLIC_COMMENTS_URL ?? (localPreview ? '/__comments' : 'https://comments.mongorolls.cn')
+const readOnly = localPreview || import.meta.env.PUBLIC_COMMENTS_READONLY === '1'
 const thread = `${locale}:${commentKey}`
 ---
 {endpoint && (
-  <section class="mc" data-readonly={import.meta.env.PUBLIC_COMMENTS_READONLY === '1' ? 'true' : 'false'} data-thread={thread} data-api={endpoint} aria-labelledby="discussion" lang={locale}>
+  <section class="mc" data-readonly={readOnly ? 'true' : 'false'} data-thread={thread} data-api={endpoint} aria-labelledby="discussion" lang={locale}>
     <h2 id="discussion">{english ? 'Comments' : '评论'}</h2>
     <div data-top-composer>
       <div id="comment-composer" data-composer>
-        <form novalidate>
+        <form novalidate hidden={readOnly}>
           <div data-target hidden><h3></h3><button type="button" data-cancel>{english ? 'Cancel' : '取消'}</button></div>
           <fieldset id="comment-identity-fields">
             <legend class="sr-only">{english ? 'Optional author details' : '选填署名信息'}</legend>
@@ -56,7 +58,7 @@ const thread = `${locale}:${commentKey}`
             <p id="comment-feedback" role="status" data-feedback></p>
           </div>
         </form>
-        <p role="status" data-readonly-hint hidden>{english ? 'Read-only preview.' : '当前为只读预览。'}</p>
+        <p role="status" data-readonly-hint hidden={!readOnly}>{english ? 'Read-only preview.' : '当前为只读预览。'}</p>
       </div>
     </div>
     <header class="discussion-list-head" hidden>

@@ -98,10 +98,10 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
             @apply flex-col items-stretch gap-1 absolute top-full left-1/2 mt-3 px-2 py-2 bg-main border border-main/10 invisible opacity-0 rounded-xl;
             width: min(20rem, calc(100vw - 2rem));
             margin-left: 0;
-            translate: -50% 0;
+            translate: none;
             z-index: 20;
             box-shadow: var(--card-shadow);
-            transform: translateY(-0.5rem) scale(0.98);
+            transform: translate(-50%, -0.5rem) scale(0.98);
             transform-origin: top center;
             transition:
                 opacity 0.18s ease,
@@ -129,7 +129,7 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
         }
         .menu.is-visible {
             @apply visible opacity-100;
-            transform: translateY(0) scale(1);
+            transform: translate(-50%, 0) scale(1);
             transition:
                 opacity 0.18s ease,
                 transform 0.18s ease,

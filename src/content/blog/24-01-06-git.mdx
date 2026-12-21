@@ -3,7 +3,7 @@ commentKey: 24-01-06-git
 title: "Git 常用操作与提交规范笔记"
 excerpt: 'Git基础概念、常用命令与commit规范的完整指南'
 publishDate: '2024-01-06'
-updatedDate: '2025-06-23'
+updatedDate: '2026-12-22'
 tags:
   - 工程化
   - Git
@@ -198,13 +198,24 @@ type(scope?): subject  # scope是可选的，支持多个范围
 
 ### 历史修改
 
-**合并多个提交**
+**用 `git rebase -i` 合并多个提交**
+
+假设功能分支上最近 4 次提交都在做评论回复功能，上线前想把它们合成一次提交，可以用交互式变基：
 
 ```bash
-git rebase -i HEAD~number
+git rebase -i HEAD~4
 ```
 
-用来将几个commit合并成一个commit，将picker改为s/squash即可。改为R后可以更改commit message。
+编辑器会按从旧到新的顺序列出这 4 次提交。第一行保留 `pick`，把后面三行的 `pick` 改成 `squash`（简写为 `s`）：
+
+```text
+pick   a1b2c3d feat: 支持回复评论
+squash b2c3d4e fix: 修复回复框定位
+squash c3d4e5f style: 调整回复按钮间距
+squash d4e5f6a test: 补充评论回复测试
+```
+
+`pick` 表示保留这次提交，`squash` 表示把这次改动合并到前一次提交里。保存退出后，Git 会再打开编辑器，让你整理最终的提交信息。比如只留 `feat: 支持回复评论`，再次保存退出，这 4 次提交就合成了 1 次。
 
 **查看操作历史**
 

@@ -1,5 +1,5 @@
 ---
-import { getFaviconCandidates, isExternalLink, normalizeUrl } from '../utils/link-metadata'
+import { getFaviconCandidates, normalizeUrl } from '../utils/link-metadata'
 
 interface Props {
   href: string
@@ -9,12 +9,12 @@ interface Props {
 }
 
 const { href, title, external = true, showIcon = true } = Astro.props
-const normalizedHref = normalizeUrl(href?.trim())
+const normalizedHref = normalizeUrl(href?.trim() ?? '')
 const base = new URL(Astro.url.pathname, Astro.site ?? Astro.url)
 const url = normalizedHref && URL.canParse(normalizedHref, base) ? new URL(normalizedHref, base) : null
 const safe = url && !['javascript:', 'data:', 'vbscript:'].includes(url.protocol)
 const externalWeb = url && /^https?:$/.test(url.protocol) && url.origin !== base.origin
-const openInNewTab = external && (isExternalLink(normalizedHref) || externalWeb)
+const openInNewTab = external && (URL.canParse(normalizedHref) || externalWeb)
 const [faviconHref] = showIcon && externalWeb ? getFaviconCandidates(url.href) : []
 ---
 

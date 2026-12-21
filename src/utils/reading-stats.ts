@@ -5,12 +5,6 @@ const LATIN_WORD_RE = /[A-Z0-9]+(?:['’-][A-Z0-9]+)*/gi
 const CJK_CHARS_PER_MINUTE = 400
 const LATIN_WORDS_PER_MINUTE = 220
 
-export interface ReadingStats {
-  words: number
-  minutes: number
-  minutesRead: number
-}
-
 export function stripInlineMarkdown(text: string): string {
   return text
     .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
@@ -24,7 +18,7 @@ export function stripInlineMarkdown(text: string): string {
     .trim()
 }
 
-export function cleanMarkdownForStats(markdown = ''): string {
+function cleanMarkdownForStats(markdown = ''): string {
   return stripInlineMarkdown(
     markdown
       .replace(FRONTMATTER_RE, '')
@@ -37,16 +31,13 @@ export function cleanMarkdownForStats(markdown = ''): string {
   )
 }
 
-export function getReadingStats(markdown = ''): ReadingStats {
+export function getReadingStats(markdown = '') {
   const cleaned = cleanMarkdownForStats(markdown)
-  const cjkMatches = cleaned.match(CJK_CHAR_RE)
-  const cjkCount = cjkMatches ? cjkMatches.length : 0
-  const withoutCjk = cleaned.replace(CJK_CHAR_RE, ' ')
-  const latinMatches = withoutCjk.match(LATIN_WORD_RE)
-  const latinCount = latinMatches ? latinMatches.length : 0
+  const cjkCount = cleaned.match(CJK_CHAR_RE)?.length ?? 0
+  const latinCount = cleaned.match(LATIN_WORD_RE)?.length ?? 0
   const words = cjkCount + latinCount
   const minutes = cjkCount / CJK_CHARS_PER_MINUTE + latinCount / LATIN_WORDS_PER_MINUTE
   const minutesRead = Math.max(1, Math.ceil(minutes))
 
-  return { words, minutes, minutesRead }
+  return { words, minutesRead }
 }
