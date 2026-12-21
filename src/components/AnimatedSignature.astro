@@ -4,6 +4,7 @@ import signatureUrl from '../assets/signature.svg?url&no-inline'
 export interface Props {
   /** 动画持续时间 */
   animationDuration?: string
+  playOnce?: boolean
   /** 边框颜色 */
   strokeColor?: string
   /** 填充颜色 */
@@ -28,6 +29,7 @@ export interface Props {
 
 const {
   animationDuration = '25s',
+  playOnce = false,
   strokeColor = 'currentColor',
   fillColor = 'currentColor',
   darkStrokeColor = '#fdfdfd',
@@ -54,7 +56,7 @@ const {
     '--actualDarkFillColor': darkFillColor,
   }}
 >
-  <use class="signature-path" href={`${signatureUrl}#strokes`} />
+  <use class:list={['signature-path', { 'play-once': playOnce }]} href={`${signatureUrl}#strokes`} />
 </svg>
 
 <style>
@@ -150,5 +152,24 @@ const {
   :global(.dark) .signature-path {
     stroke: var(--darkStrokeColor);
     animation: drawSignatureDark var(--animationDuration) ease-in-out infinite;
+  }
+
+  .signature-container .signature-path.play-once {
+    stroke: currentColor;
+    stroke-dashoffset: 0;
+    fill: currentColor;
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .signature-container .signature-path.play-once {
+      animation: var(--signature-animation, signOnce var(--animationDuration) ease-in-out);
+    }
+  }
+
+  @keyframes signOnce {
+    from { stroke-dashoffset: 7600; fill: transparent; }
+    75% { stroke-dashoffset: 0; fill: transparent; }
+    to { stroke-dashoffset: 0; fill: currentColor; }
   }
 </style>

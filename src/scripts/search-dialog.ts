@@ -91,7 +91,7 @@ export function initSearchDialog(signal: AbortSignal) {
       card.className = 'search-result bg-white dark:bg-zinc-700 p-3 rounded-lg shadow-md border border-gray-100 dark:border-zinc-600'
       const link = document.createElement('a')
       link.href = url
-      link.className = 'text-brand hover:underline font-medium text-lg'
+      link.className = 'text-post-title hover:underline font-medium text-lg'
       link.textContent = meta.title
       card.append(link, createExcerpt(excerpt))
       fragment.appendChild(card)

@@ -15,78 +15,84 @@ const t = useTranslations(locale)
 const navLinks = getSiteConfig(locale).headerNavLinks || [];
 ---
 
-<div class="nav-viewport print:hidden">
-<nav data-pagefind-ignore class="nav" aria-label={t.nav.navigation}>
-    {
-            navLinks.length > 0 && (
-            <div class="nav-inner">
-                <div class="flex items-center justify-between w-full">
-                    <div class="flex items-center">
-                        <button
-                          class="menu-toggle items-center justify-center relative z-30 rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                          type="button"
-                          aria-label={t.nav.openMenu}
-                          aria-expanded="false"
-                          aria-controls="menu-items"
-                          data-label-open={t.nav.openMenu}
-                          data-label-close={t.nav.closeMenu}
+{navLinks.length > 0 && (
+    <div class="nav-viewport print:hidden">
+        <nav data-pagefind-ignore class="nav" aria-label={t.nav.navigation}>
+            <a class="home-link" href={localizedPath(locale, '/')} aria-label={t.nav.home}>
+                <AnimatedSignature width="117px" height="51px" animationDuration="2.7s" playOnce />
+            </a>
+            <button
+              class="menu-toggle items-center justify-center relative z-30 rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              type="button"
+              aria-label={t.nav.openMenu}
+              aria-expanded="false"
+              aria-controls="menu-items"
+              data-label-open={t.nav.openMenu}
+              data-label-close={t.nav.closeMenu}
+            >
+                <span class="menu-toggle-icon w-6 h-px relative bg-current" />
+            </button>
+
+            <ul id="menu-items" class="menu flex items-center gap-1">
+                {navLinks.map(link => (
+                    <li class="nav-item py-1">
+                        <NavLink
+                          class="nav-link font-sans"
+                          href={link.href}
                         >
-                            <span class="menu-toggle-icon w-6 h-px relative bg-current" />
-                        </button>
-
-                        <ul id="menu-items" class="menu flex items-center gap-1">
-                            <li class="home-item flex items-center"><a class="home-link font-sans" href={localizedPath(locale, '/')} aria-label={t.nav.home}>
-                            <span class="home-label">{t.nav.home}</span>
-                            <AnimatedSignature
-                              width="105px"
-                              height="45px"
-                              animationDuration="18s"
-                              strokeColor="rgb(var(--color-brand))"
-                              darkStrokeColor="rgb(var(--color-brand))"
-                              darkFillColor="rgb(var(--color-brand))"
-                              fillColor="rgb(var(--color-brand))"
-                              strokeWidth={12}
-                              delayInterval={0.2}
-                            />
-                            </a></li>
-                            {navLinks.map(link => (
-                                <li class="nav-item py-1">
-                                    <NavLink
-                                      class="nav-link font-sans text-main"
-                                      href={link.href}
-                                    >
-                                        {link.text}
-                                    </NavLink>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-
-                    <div class="nav-actions flex items-center gap-0.5">
-                        <Search locale={locale} />
-                        <LanguageToggle locale={locale} href={languageUrl} exactMatch={exactLanguageMatch} />
-                        <ThemeToggle locale={locale} />
-                    </div>
-                </div>
+                            {link.text}
+                        </NavLink>
+                    </li>
+                ))}
+            </ul>
+            <div class="nav-actions flex items-center gap-0.5">
+                <Search locale={locale} />
+                <LanguageToggle locale={locale} href={languageUrl} exactMatch={exactLanguageMatch} />
+                <ThemeToggle locale={locale} />
             </div>
-        )
-    }
-</nav>
-</div>
+        </nav>
+    </div>
+)}
+
+<script>
+    document.addEventListener('astro:before-swap', ({ newDocument }) => {
+      newDocument.querySelector('.home-link')?.setAttribute('data-signature-static', '')
+    })
+</script>
 
 <style>
     @reference "../styles/global.css";
 
-    .menu-toggle, .home-label { display: none; }
-    .home-item { margin-inline: 0.5rem; }
-    .home-link :global(.signature-container) { display: inline-block; }
+    .nav-viewport {
+        position: relative;
+        z-index: 9999;
+        container-type: inline-size;
+        padding-top: calc(1.125rem + env(safe-area-inset-top, 0px));
+        margin-bottom: 2.75rem;
+    }
+
+    .nav {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: min(var(--content-width), calc(100% - 2.5rem));
+        margin-inline: auto;
+        color: rgb(var(--color-text-muted));
+    }
+
+    .home-link {
+        margin-right: auto;
+        color: rgb(var(--color-brand));
+    }
+    .home-link :global(.signature-container) { display: block; }
+    .home-link[data-signature-static] { --signature-animation: none; }
+    .menu-toggle { display: none; }
+    .nav-actions { margin-right: -0.5rem; }
 
     @container (width < 48rem) {
-        .menu-toggle { display: flex; width: 44px; height: 44px; }
-        .home-item { margin-inline: 0; }
-        .home-label { display: inline; }
-        .home-link :global(.signature-container) { display: none; }
-
+        .menu-toggle { display: flex; width: 44px; height: 44px; order: 1; margin-right: -10px; }
+        .home-link :global(.signature-container) { width: min(96px, 30vw); height: 44px; }
+        .nav-actions { margin-right: 0; }
         /* 容器查询随放大字号一起切换。 */
         .menu {
             @apply flex-col items-stretch gap-1 absolute top-full left-1/2 mt-3 px-2 py-2 bg-main border border-main/10 invisible opacity-0 rounded-xl;
@@ -106,8 +112,7 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
             width: 100%;
             padding: 0;
         }
-        .menu .nav-item :global(.nav-link),
-        .menu .home-link {
+        .menu .nav-item :global(.nav-link) {
             display: flex;
             align-items: center;
             min-height: 44px;
@@ -166,58 +171,12 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
         }
     }
 
-    .nav-viewport {
-        position: fixed;
-        inset: calc(1rem + env(safe-area-inset-top, 0px)) 0 auto;
-        z-index: 9999;
-        container-type: inline-size;
-        pointer-events: none;
-    }
-
-    .nav {
-        position: relative;
-        isolation: isolate;
-        width: fit-content;
-        max-width: calc(100% - 2.5rem);
-        margin-inline: auto;
-        border-radius: 999px;
-        pointer-events: auto;
-    }
-
-    /* Keep the glass on a separate layer so the search dialog stays viewport-fixed. */
-    .nav::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        border-radius: inherit;
-        border: 1px solid rgb(255 255 255 / 0.65);
-        background: linear-gradient(135deg, rgb(var(--color-bg-main) / 0.4), rgb(var(--color-bg-main) / 0.16) 55%, rgb(var(--color-bg-main) / 0.3));
-        backdrop-filter: blur(18px) saturate(190%);
-        -webkit-backdrop-filter: blur(18px) saturate(190%);
-        box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.85),
-            inset 0 -1px 1px rgb(var(--color-text-main) / 0.05),
-            0 0 0 1px rgb(var(--color-text-main) / 0.04),
-            0 6px 24px rgb(0 0 0 / 0.07), 0 2px 5px rgb(0 0 0 / 0.025);
-        pointer-events: none;
-    }
-
-    :global(.dark) .nav::before {
-        border-color: rgb(var(--color-text-main) / 0.2);
-        background: linear-gradient(135deg, rgb(var(--color-bg-card) / 0.58), rgb(var(--color-bg-main) / 0.28) 55%, rgb(var(--color-bg-card) / 0.42));
-        box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.2), 0 6px 24px rgb(0 0 0 / 0.22);
-    }
-
-    .nav-inner {
-        padding: 0.375rem 0.625rem;
-    }
-
     .menu :global(.nav-link) {
         display: block;
         padding: 0.375rem 0.65rem;
         border-radius: 0.25rem;
-        font-size: 0.875rem;
-        font-weight: 500;
+        font-size: 0.9375rem;
+        font-weight: 400;
         white-space: nowrap;
         background: transparent;
         transition: color 150ms ease;
@@ -229,25 +188,10 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
         background: transparent;
     }
 
+    .home-link:focus-visible,
     .menu :global(a:focus-visible) {
         outline: 2px solid rgb(var(--color-brand));
         outline-offset: 2px;
-    }
-
-    .nav-actions {
-        margin-left: 0.75rem;
-        padding-left: 0.75rem;
-        border-left: 1px solid rgb(var(--color-text-main) / 0.12);
-    }
-
-    @container (width < 48rem) {
-        .nav-inner { padding: 0.375rem; }
-        .nav-actions { margin-left: 0.375rem; padding-left: 0.375rem; }
-        .menu { max-height: calc(100dvh - 7rem); overflow-y: auto; }
-    }
-
-    @supports not (backdrop-filter: blur(1px)) {
-        .nav::before { background: rgb(var(--color-bg-main) / 0.96); }
     }
 
     .nav-actions :global(.nav-action) {
@@ -261,7 +205,7 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
         padding: 0;
         border: 0;
         border-radius: 50%;
-        color: rgb(var(--color-text-main));
+        color: inherit;
         background: transparent;
         cursor: pointer;
         transition: background-color 150ms ease;
@@ -286,25 +230,23 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
     }
 
     @container (width < 48rem) {
+        .menu { max-height: calc(100dvh - 7rem); overflow-y: auto; }
         .nav-actions :global(.nav-action) {
             width: 44px;
             height: 44px;
         }
     }
     @media (scripting: none) {
-        .nav-viewport { position: static; margin-bottom: 1.5rem; }
-        :global(body > div:has(> .nav-viewport)) { padding-top: 1rem; }
-        .nav::before { content: none; }
-        .nav-inner > div { justify-content: center; flex-wrap: wrap; }
+        .nav { flex-wrap: wrap; }
         .menu-toggle, .nav-actions :global(button.nav-action) { display: none; }
-        .nav-actions { margin: 0; padding: 0; border: 0; }
 
         @container (width < 48rem) {
             .menu {
                 position: static;
                 flex-flow: row wrap;
                 justify-content: center;
-                width: auto;
+                order: 1;
+                width: 100%;
                 max-height: none;
                 margin: 0;
                 padding: 0;

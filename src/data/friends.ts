@@ -185,4 +185,24 @@ export const readingBlogs: readonly ReadingBlogItem[] = [
       'en': 'High-signal field notes on LLM tooling, coding agents, and independent web publishing.',
     },
   },
+  {
+    id: 'dejavu',
+    monogram: 'DJ',
+    tone: 'blue',
+    name: {
+      'zh-CN': 'Dejavu 的博客',
+      'en': 'Dejavu’s Blog',
+    },
+    domain: 'blog.dejavu.moe',
+    href: 'https://blog.dejavu.moe/posts/',
+    rss: 'https://blog.dejavu.moe/posts/index.xml',
+    tags: {
+      'zh-CN': ['自托管', 'Hugo', 'AI 工具'],
+      'en': ['Self-Hosting', 'Hugo', 'AI Tools'],
+    },
+    note: {
+      'zh-CN': '记录自托管服务的使用体验，分享开发 Hugo 博客主题、搭建评论系统和使用 AI 编程工具的心得。',
+      'en': 'Hands-on notes on self-hosting, building a Hugo theme, setting up a comment system, and using AI coding tools.',
+    },
+  },
 ]

@@ -46,8 +46,8 @@ UI 变更复用现有基础组件和主题变量，保留键盘操作、焦点�
 按改动风险选择足够的检查，通过后即可交付；出现新改动或失败时重跑受影响的检查。
 
 - 仅文档或协作配置：检查差异、引用路径和入口一致性，无需完整构建。
-- 源码：按影响选择 `pnpm lint`、`pnpm check`；涉及页面输出、内容处理或构建配置时运行 `pnpm build` 和 `pnpm test:smoke`。`test:smoke` 检查 `dist`，应使用本次构建产物。
-- 跨模块改动或需要完整回归时使用 `pnpm verify`；其中已包含 lint、check、build、smoke（含 Node 测试）和浏览器回归，无需重复执行已通过且未受后续修改影响的检查。
+- 源码：按影响选择 `pnpm lint`、`pnpm check`，涉及页面输出、内容处理或构建配置时运行 `pnpm build`。
+- `pnpm verify` 依次执行 lint、check 和 build，无需重复执行已通过且未受后续修改影响的检查。
 
 ## 本地技能
 

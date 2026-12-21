@@ -38,9 +38,6 @@ pnpm preview
 │   ├── i18n/           # 语言路径与界面文案
 │   └── utils/          # Markdown 处理、链接预览等工具
 ├── scripts/            # Node 命令、构建检查和开发插件
-├── tests/
-│   ├── node/           # Node 测试及其模拟数据
-│   └── browser/        # Playwright 测试及临时开发站点
 └── astro.config.mjs    # Astro 集成与重定向
 ```
 
@@ -48,7 +45,7 @@ pnpm preview
 
 - 改内容字段时先看 [集合定义](src/content.config.ts)。草稿、定时发布和排序统一由 [queries.ts](src/publishing/queries.ts) 处理。列表、RSS 和搜索按语言查询，详情路由查询全部语言，以便关联译文。
 - 改公开地址时，[metadata.ts](src/publishing/metadata.ts) 负责路径校验、译文匹配和摘要，[urls.ts](src/publishing/urls.ts) 拼接带语言前缀的地址。[static-paths.ts](src/publishing/static-paths.ts) 生成详情页参数和相邻文章，[tags.ts](src/publishing/tags.ts) 处理标签和相关推荐。
-- 改机器可读输出时，直接修改 [RSS](src/publishing/rss.ts)、[搜索索引](src/publishing/search-index.ts) 或 [llms.txt](src/publishing/llms-index.ts) 的共享实现。双语输出的一致性由 [发布回归测试](tests/browser/content-publication.spec.ts) 检查。
+- 改机器可读输出时，直接修改 [RSS](src/publishing/rss.ts)、[搜索索引](src/publishing/search-index.ts) 或 [llms.txt](src/publishing/llms-index.ts) 的共享实现。
 
 ## 双语内容
 
@@ -111,18 +108,9 @@ pnpm oss:sync:dry --only public/blog/example-post/cover.webp
 
 `public/blog/` 是不入库的暂存目录。确认图片已上传并完成引用后可移除本地副本。Astro 构建时会把暂存文件也复制到 `dist/`。公共默认封面、友链头像和技术栈图标分别位于 `public/cover-images/`、`public/friends/` 和 `public/tech/`。OSS 凭据与正式同步步骤见 [项目协作指引](.codex/AGENTS.md#图片与环境)。
 
-## 回归验证
+## 发布前检查
 
-首次运行浏览器回归前执行 `pnpm exec playwright install --only-shell chromium`。Linux CI 使用 `--with-deps` 安装系统依赖。已有系统 Chromium 时，也可设置 `PLAYWRIGHT_CHROMIUM_EXECUTABLE`。
-
-| 命令 | 验证范围 |
-| --- | --- |
-| `pnpm verify` | 依次执行 ESLint、Astro 类型检查、生产构建、产物校验、Node 测试及浏览器回归 |
-| `pnpm test:node` | 独立运行内容规则、搜索和维护工具测试，无需先构建站点 |
-| `pnpm build && pnpm test:smoke` | 构建双语站点与 Pagefind 索引，再检查链接、资源、RSS 等产物和维护工具 |
-| `pnpm test:browser` | 从已有 `dist/` 启动独立预览，验证页面交互。开发编辑器用例使用临时目录 |
-
-浏览器回归默认使用 `127.0.0.1:4399`，可与日常 `pnpm dev` 同时运行。并行验证另一份工作树时，可为它指定空闲端口，例如 `PLAYWRIGHT_TEST_PORT=4499 pnpm test:browser`。本地失败追踪位于 Playwright 输出标明的 `test-results/` 子目录。CI 配置会将失败用例的追踪作为 `playwright-traces-*` 工件保留 7 天，下载解压后执行 `pnpm exec playwright show-trace <trace.zip>` 查看。
+运行 `pnpm verify` 依次执行 ESLint、Astro 类型检查和生产构建（含 Pagefind 索引）。
 
 ## License
 

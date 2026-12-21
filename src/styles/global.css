@@ -47,6 +47,7 @@
   --text-color-main: rgb(var(--color-text-main));
   --text-color-muted: rgb(var(--color-text-muted));
   --text-color-brand: rgb(var(--color-brand));
+  --text-color-post-title: rgb(var(--color-post-title));
   --background-color-main: rgb(var(--color-bg-main));
   --background-color-muted: rgb(var(--color-bg-muted));
   --background-color-card: rgb(var(--color-bg-card));
@@ -64,6 +65,7 @@
     --color-primary: 14 165 233; /* sky-500 */
     --color-primary-dark: 56 189 248; /* sky-400 用于暗色模式 */
     --color-brand: 66 91 197;
+    --color-post-title: 66 91 197;
     --color-secondary: 236 72 153; /* pink-500 */
 
     /* 文本颜色 */
@@ -103,6 +105,7 @@
     --color-primary-dark: 180 190 254;
     --color-primary-glow: 180 190 254;
     --color-brand: 180 190 254;
+    --color-post-title: 180 190 254;
     --color-secondary: 203 166 247;
     --color-border-main: 169 163 161;
     --color-border-card: 52 52 60;

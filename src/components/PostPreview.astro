@@ -144,7 +144,7 @@ const formattedWords = formatWordCount(readingStats.words)
   }
 
   .feed-title-link {
-    color: rgb(var(--color-brand));
+    color: rgb(var(--color-post-title));
     text-decoration: underline;
     text-decoration-color: transparent;
     text-decoration-thickness: 1.5px;
@@ -153,11 +153,11 @@ const formattedWords = formatWordCount(readingStats.words)
   }
 
   .feed-title-link:hover {
-    text-decoration-color: rgb(var(--color-brand) / 0.55);
+    text-decoration-color: rgb(var(--color-post-title) / 0.55);
   }
 
   .feed-title-link:focus-visible {
-    outline: 2px solid rgb(var(--color-brand));
+    outline: 2px solid currentColor;
     outline-offset: 4px;
     border-radius: 2px;
   }
