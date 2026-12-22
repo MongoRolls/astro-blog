@@ -51,7 +51,6 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
 
       <div class="toc-scroll">
         <div class="toc-outline">
-          <span class="toc-indicator" aria-hidden="true"></span>
           <ul class="toc-list">
             {groups.map(({ heading, children }, index) => (
               <li class="toc-section">
@@ -147,27 +146,26 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
     --toc-accent: rgb(var(--color-brand));
     height: 100%;
     min-width: 0;
-    padding-left: 1.5rem;
+    padding-inline-start: 1.5rem;
   }
 
   .toc-panel {
     position: sticky;
-    top: 6rem;
+    top: 2rem;
     display: flex;
     flex-direction: column;
-    max-height: calc(100dvh - 8rem);
+    max-height: calc(100dvh - 4rem);
   }
 
   .toc-header {
     flex-shrink: 0;
-    padding: 0 0.25rem 0.65rem;
+    padding: 0 0.25rem 0.65rem 0;
   }
 
   .toc-title {
     display: block;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
+    font-size: 0.875rem;
+    font-weight: 500;
     color: rgb(var(--color-text-muted));
   }
 
@@ -175,13 +173,12 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: rgb(var(--color-border-card)) transparent;
+    scrollbar-color: transparent transparent;
     padding: 0.125rem 0.25rem 0.25rem 0;
   }
 
-  .toc-outline {
-    position: relative;
-    border-left: 1px solid rgb(var(--color-border-card) / 0.55);
+  .toc-scroll:is(:hover, :focus-within) {
+    scrollbar-color: rgb(var(--color-border-card)) transparent;
   }
 
   .toc-list,
@@ -197,40 +194,44 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
   }
 
   .toc-link {
+    position: relative;
     display: block;
     min-width: 0;
-    padding: 0.22rem 0.35rem 0.22rem 0.85rem;
-    border-radius: 0.375rem;
+    padding: 0.25rem 0.35rem 0.25rem 0.75rem;
     color: rgb(var(--color-text-muted));
-    font-size: 0.8125rem;
-    line-height: 1.55;
+    font-size: 0.875rem;
+    line-height: 1.45;
     text-decoration: none;
     overflow-wrap: anywhere;
-    transition: color 180ms ease, background-color 180ms ease;
+    transition: color 150ms ease;
   }
 
   .toc-chapter {
     flex: 1;
   }
 
-  .toc-sublink {
-    padding-left: 1.5rem;
-    font-size: 0.75rem;
+  .toc-link::before {
+    content: "";
+    position: absolute;
+    inset-block: 0.32rem;
+    inset-inline-start: 0;
+    width: 2px;
+    border-radius: 9999px;
+    background-color: transparent;
+    transition: background-color 150ms ease;
   }
 
   .toc-link:hover {
     color: rgb(var(--color-text-main));
-    background-color: rgb(var(--color-bg-muted) / 0.55);
-  }
-
-  .toc-section[data-current] > .toc-row .toc-chapter {
-    color: var(--toc-accent);
-    font-weight: 500;
   }
 
   .toc-link[aria-current='location'] {
-    color: var(--toc-accent);
-    font-weight: 600;
+    color: rgb(var(--color-text-main));
+    font-weight: 500;
+  }
+
+  .toc-link[aria-current='location']::before {
+    background-color: var(--toc-accent);
   }
 
   .toc-branch {
@@ -243,6 +244,7 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
   .toc-children {
     min-height: 0;
     overflow: hidden;
+    padding-inline-start: 1rem;
   }
 
   .toc-branch[data-collapsed] {
@@ -261,11 +263,17 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
     border-radius: 0.25rem;
     color: rgb(var(--color-text-muted));
     cursor: pointer;
-    transition: color 180ms ease;
+    opacity: 0;
+    transition: color 150ms ease, opacity 150ms ease;
   }
 
   .toc[data-ready] .toc-toggle {
     display: flex;
+  }
+
+  .toc:is(:hover, :focus-within) .toc-toggle,
+  .toc-toggle:focus-visible {
+    opacity: 1;
   }
 
   .toc-toggle:hover {
@@ -288,31 +296,11 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
     border-radius: 0.25rem;
   }
 
-  .toc-indicator {
-    display: none;
-    position: absolute;
-    left: -1.5px;
-    top: 0;
-    width: 2px;
-    height: 0;
-    border-radius: 9999px;
-    background-color: var(--toc-accent);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--toc-accent) 30%, transparent);
-    pointer-events: none;
-    transform: translateY(0);
-    transition: transform 240ms cubic-bezier(0.4, 0, 0.2, 1), height 200ms ease, opacity 180ms ease;
-  }
-
-  .toc[data-ready] .toc-indicator {
-    display: block;
-  }
-
   .toc-footer {
     display: none;
     flex-shrink: 0;
-    margin-top: 0.75rem;
-    padding-top: 0.65rem;
-    border-top: 1px solid rgb(var(--color-border-card) / 0.6);
+    margin-top: 0.65rem;
+    padding-top: 0.25rem;
   }
 
   .toc[data-ready] .toc-footer {
@@ -375,10 +363,26 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
     color: var(--toc-accent);
   }
 
+  @media (hover: none), (pointer: coarse) {
+    .toc-toggle { opacity: 1; }
+  }
+
   @media (pointer: coarse) {
     .toc-toggle,
     .toc-top {
       min-height: 44px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toc-link, .toc-link::before, .toc-toggle, .toc-toggle svg, .toc-branch, .toc-ring {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .toc-link[aria-current='location']::before {
+      background-color: Highlight;
     }
   }
 

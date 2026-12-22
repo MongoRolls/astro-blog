@@ -128,15 +128,6 @@ function syncBranches(
   })
 }
 
-function syncIndicator(indicator: HTMLElement, outline: HTMLElement, targetLink: HTMLAnchorElement) {
-  const outlineRect = outline.getBoundingClientRect()
-  const linkRect = targetLink.getBoundingClientRect()
-  const top = Math.max(0, linkRect.top - outlineRect.top + 4)
-  const height = Math.max(16, linkRect.height - 8)
-  indicator.style.transform = `translateY(${top}px)`
-  indicator.style.height = `${height}px`
-}
-
 function keepLinkVisible(scroller: HTMLElement, nav: HTMLElement, targetLink: HTMLAnchorElement) {
   if (nav.contains(document.activeElement))
     return
@@ -149,11 +140,10 @@ function keepLinkVisible(scroller: HTMLElement, nav: HTMLElement, targetLink: HT
 export function mountTableOfContents(nav: HTMLElement, signal: AbortSignal, overrides: Map<number, boolean>) {
   const scroller = nav.querySelector<HTMLElement>('.toc-scroll')
   const outline = nav.querySelector<HTMLElement>('.toc-outline')
-  const indicator = nav.querySelector<HTMLElement>('.toc-indicator')
   const progress = nav.querySelector<HTMLElement>('.toc-progress')
   const percentLabel = nav.querySelector<HTMLElement>('.toc-percent')
   const topButton = nav.querySelector<HTMLButtonElement>('.toc-top')
-  if (!scroller || !outline || !indicator || !progress || !percentLabel || !topButton)
+  if (!scroller || !outline || !progress || !percentLabel || !topButton)
     return
 
   const { sections, entries } = collectTocRefs(nav)
@@ -220,7 +210,6 @@ export function mountTableOfContents(nav: HTMLElement, signal: AbortSignal, over
 
     if (activeChanged || outlineChanged) {
       keepLinkVisible(scroller, nav, visibleLink)
-      syncIndicator(indicator, outline, visibleLink)
       outlineChanged = false
     }
   }
@@ -267,7 +256,7 @@ export function mountTableOfContents(nav: HTMLElement, signal: AbortSignal, over
   contentObserver.observe(content)
 
   const outlineObserver = new ResizeObserver(refreshOutline)
-  // 两组分支等高地一开一合时，大纲总高度可能不变，结束后仍须对齐指示线。
+  // 两组分支等高地一开一合时，大纲总高度可能不变，结束后仍须保持当前链接可见。
   outline.addEventListener('transitionend', (event) => {
     if (event.propertyName === 'grid-template-rows')
       refreshOutline()
