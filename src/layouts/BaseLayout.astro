@@ -35,6 +35,19 @@ const hasTableOfContents = isBlogPostPath
 <!doctype html>
 <html lang={locale} class="antialiased break-words">
     <head>
+        {import.meta.env.PROD && (
+            <>
+                <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-T368R3CR"></script>
+                <script is:inline>
+                  window.dataLayer = window.dataLayer || []
+                  function gtag() {
+                    // eslint-disable-next-line prefer-rest-params -- Google tag's command queue uses an arguments object.
+                    window.dataLayer.push(arguments)
+                  }
+                  gtag('js', new Date())
+                </script>
+            </>
+        )}
         <BaseHead {...head} locale={locale} alternateUrls={alternateUrls} />
         <script is:inline>
         // 初始化主题 - 确保首次渲染与 Astro ClientRouter 软导航切换前后均保持一致，避免闪烁或掉回浅色
