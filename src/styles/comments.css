@@ -140,10 +140,10 @@
   .mc .comment-toolbar button,
   .mc .comment-identity-field,
   .mc [data-cancel] {
-    min-height: 2.5rem;
+    min-height: 2.75rem;
   }
 }
-.mc .comment-note:has([data-feedback]:empty) {
+.mc .comment-note:has([data-feedback]:empty):has([data-clear-receipt][hidden]) {
   display: none;
 }
 .mc .comment-note {
@@ -363,5 +363,14 @@
   .mc [data-top-composer],
   .mc [data-loading] {
     display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .mc fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mc .comment-identity-field:last-of-type {
+    grid-column: 1 / -1;
   }
 }

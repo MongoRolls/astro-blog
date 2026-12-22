@@ -28,5 +28,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Test comment model
+        run: pnpm test:comments
+
       - name: Build site
         run: pnpm build

@@ -15,7 +15,7 @@ const thread = `${locale}:${commentKey}`
 {endpoint && (
   <section class="mc" data-readonly={readOnly ? 'true' : 'false'} data-thread={thread} data-api={endpoint} aria-labelledby="discussion" lang={locale}>
     <h2 id="discussion">{english ? 'Comments' : '评论'}</h2>
-    <div data-top-composer inert>
+    <div data-top-composer inert hidden>
       <div id="comment-composer" data-composer>
         <form novalidate hidden={readOnly}>
           <div data-target hidden><h3></h3><button type="button" data-cancel>{english ? 'Cancel' : '取消'}</button></div>
@@ -56,6 +56,7 @@ const thread = `${locale}:${commentKey}`
           </footer>
           <div class="comment-note">
             <p id="comment-feedback" role="status" data-feedback></p>
+            <button type="button" data-clear-receipt hidden>{english ? 'Clear submitted draft' : '清除已提交草稿'}</button>
           </div>
         </form>
         <p role="status" data-readonly-hint hidden={!readOnly}>{english ? 'Read-only preview.' : '当前为只读预览。'}</p>
