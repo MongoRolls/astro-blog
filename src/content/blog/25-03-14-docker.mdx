@@ -1,6 +1,6 @@
 ---
 commentKey: 25-03-14-docker
-title: "前端视角下的 Docker 与 CI/CD 入门"
+title: "前端开发中的 Docker 与 CI/CD"
 excerpt: Docker 把运行环境收进容器，CI/CD 把构建、测试、部署收进流水线。前端项目里这两块经常一起出现。
 publishDate: 2025-03-14
 updatedDate: 2026-08-28
@@ -16,13 +16,13 @@ seo:
   pageType: article
 ---
 
-Docker 解决「在哪台机器上都能跑起来」，CI/CD 解决「提交之后自动构建、测试、部署」。GitLab 流水线里常见的 `docker-build` 阶段，就是把这两块接在一起。
+Docker 用于统一应用运行环境，CI/CD 用于在代码提交后自动构建、测试与部署。GitLab 流水线中的 `docker-build` 阶段是二者结合的常见方式。
 
 ## Docker
 
 Docker 是一种容器技术，**只隔离应用程序的运行时环境，容器之间可以共享同一个操作系统**。可以把它理解成更轻量的虚拟机，用的仍是本机操作系统。
 
-对前端来说，它也更容易嵌进 CI：给流水线设 *Lint / Test / Security / Audit / Deploy / Artifact* 等任务，把质量卡在自动化里。
+在前端工程中，Docker 也便于集成 CI 流水线，将 *Lint / Test / Security / Audit / Deploy / Artifact* 等任务纳入自动化质量检查。
 
 > 换 macOS、Windows、Linux 时，装好 Docker 就能跑同一份应用。多人、多环境要跑通同一个项目，同样只需要 Docker。
 
@@ -65,11 +65,11 @@ CMD ['','']
 
 ## CI/CD
 
-开发人员提交新代码后马上构建、（单元）测试，再根据结果判断能不能和已有代码集成，这是持续集成（Continuous Integration）。
+代码提交后立即构建并进行单元测试，再根据结果判断能否与现有代码集成，这就是持续集成（Continuous Integration）。
 
-持续交付（Continuous Delivery）在持续集成之上，把集成后的代码部署到更接近真实环境的「类生产环境」。例如单元测试过了，再部署到连着数据库的 Staging 里做更多测试；没问题再手动上生产。
+持续交付（Continuous Delivery）在持续集成基础上，将集成后的代码部署到接近真实生产环境的环境。例如，单元测试通过后，部署到连接数据库的 Staging 环境进行更多测试，通过后再手动发布到生产环境。
 
-持续部署（Continuous Deployment）再往前一步：上生产也自动化。
+持续部署（Continuous Deployment）进一步实现生产发布的自动化。
 
 国内公司多用 GitLab，复杂流程写在 GitLab workflow 里即可，原理和 GitHub Actions 相通。
 
@@ -77,7 +77,7 @@ CMD ['','']
 
 项目里建 `.github/workflows`，再放 `.yml` / `.yaml`。YAML 语法可参考 [Learn YAML in Y minutes](https://learnxinyminutes.com/docs/yaml/)，官方说明见 [Workflow syntax](https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions)。
 
-下面是 [MongoRolls/auto-robot](https://github.com/MongoRolls/auto-robot) 的例子：定时自动 commit 刷小绿点（需要配置，并手动打开 Action 权限）。
+以下是 [MongoRolls/auto-robot](https://github.com/MongoRolls/auto-robot) 的示例：定时自动提交，更新 GitHub 贡献记录（需配置并手动开启 Actions 权限）。
 
 ```yaml
 name: autocommit-robot
@@ -118,7 +118,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.MONGO }}
 ```
 
-`on` 里的事件（push、定时、手动触发等）会启动 job：在虚拟机上配环境，再跑指定步骤。个人前端项目用 GitHub Actions + Vercel 就很省心。
+`on` 中的事件（push、定时、手动触发等）会启动 job，在虚拟机中配置环境并执行对应步骤。个人前端项目采用 GitHub Actions 与 Vercel 即可满足常见需求。
 
 ### GitLab CI
 
@@ -164,7 +164,7 @@ job-build-dev:
  pi
 ```
 
-流水线通常是 `build` → `docker-build` → `deploy` → `notify`：先出构建产物，再打镜像、推仓库，然后部署，最后按成功或失败发通知。
+典型流水线为 `build` → `docker-build` → `deploy` → `notify`：生成构建产物、构建并推送镜像、部署，最后发送成功或失败通知。
 
 ```mermaid
 graph TD

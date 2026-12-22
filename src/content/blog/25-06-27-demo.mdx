@@ -1,6 +1,6 @@
 ---
 commentKey: 25-06-27-demo
-title: "CSS 动效小实验 Demo"
+title: "CSS 动画示例"
 excerpt: css demo
 description: css demo
 publishDate: 2025-06-27
@@ -24,10 +24,10 @@ import Load from '../../components/css/load.astro';
 
 <AnimatedSignature width="150" height="150" fillColor="blue" strokeColor="blue" />
 
-Step:
+实现步骤：
 
-1. [signature](https://signaturely.com/online-signature/type/) 生成好看文字图片
-2. png to SVG 找个免费网站
+1. 使用 [signature](https://signaturely.com/online-signature/type/) 生成手写文字图片
+2. 使用在线工具将 PNG 转换为 SVG
 3. 编写代码
 
 svg 属性：
@@ -37,12 +37,12 @@ svg 属性：
 
 实际动画效果将dashArray设置为和绘制的笔画长度一致，然后通过dashOffset来控制位置，实现开始的空白。然后keyframes 改变dashOffset实现复位，从而实现绘画的动画效果。
 
-tips: 记得获取最长path的长度
+注意：需要获取最长路径的长度。
 
 ## 打字机效果
 
 <Typing text="Hello, world!" />
-Step:
+实现步骤：
 
 1. animation step
 2. ch，等宽字体
@@ -51,7 +51,7 @@ Step:
 
 <Card3d />
 
-Step:
+实现步骤：
 
 1. transform-style: preserve-3d;
 2. perspective
@@ -65,7 +65,7 @@ Step:
 
 <Load />
 
-Step:
+实现步骤：
 
 1. 使用 `mask-image` 创建图片遮罩
 2. 通过 `mask-size`、`mask-position` 和 `steps()` 逐格显示图片

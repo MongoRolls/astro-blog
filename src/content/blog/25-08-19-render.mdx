@@ -33,9 +33,9 @@ seo:
 </html>
 ```
 
-框架再把内容动态渲到特定节点上，可以粗理解成 `document.getElementById("root").innerHTML = "..."`。
+框架随后将内容动态渲染到特定节点，例如 `document.getElementById("root").innerHTML = "..."`。
 
-CSR 里点页面内导航通常不会再向服务端要一整页。React 推荐用 `<Link>` 而不是 `<a>`，由 React Router 这类模块（底层 history / hash）重新执行 JS 来跳转和渲染。这种方式也叫 **单页面应用（SPA）**。
+CSR 的页面内导航通常无需重新请求完整页面。React 推荐使用 `<Link>` 而非 `<a>`，由 React Router 等模块（基于 history 或 hash）执行 JavaScript 完成导航和渲染。这种方式也称为 **单页面应用（SPA）**。
 
 > **CSR 优点：**
 >
@@ -82,7 +82,7 @@ Hydration 的难点在于：要知道附加哪些事件处理函数、附加到�
 - **what**：处理函数里往往有和组件状态相关的闭包，需要 JS 重新执行以恢复 APP_STATE。
 - **where**：每个处理函数还要绑到正确的 DOM 节点和事件类型。
 
-还要修框架内部状态（FRAMEWORK_STATE），比如哪些组件该重渲、哪些数据要同步。一句话：在客户端用 JS 恢复应用和框架的全部状态，让页面重新可交互。
+还需恢复框架内部状态（FRAMEWORK_STATE），包括需要重新渲染的组件和需要同步的数据。水合的核心是在客户端通过 JavaScript 恢复应用与框架状态，使页面具备交互能力。
 
 > **SSR 优点：**
 >
@@ -97,9 +97,11 @@ Hydration 的难点在于：要知道附加哪些事件处理函数、附加到�
 > - 服务端有并发和性能压力，需要部署和压测。
 > - TTI 可能变长，要等 JS 下载和水合完才能交互。
 
-### 自己做 SSR：同构实践
+<span id="自己做-ssr同构实践"></span>
 
-有个比较老的项目，当时还没有 Next，是自己实现的 SSR 框架。
+### SSR 同构实践
+
+一个较早的项目在 Next.js 出现之前自行实现了 SSR 框架，以下以此为例。
 
 参考：
 
@@ -137,9 +139,9 @@ app.listen(3001, () => {
 
 同构可以简单理解成：同一套代码在客户端和服务端执行，结果一致。JSX 上绑了点击事件时，`renderToString` 返回的字符串里并没有这些绑定，所以还要再塞 script。React 提供客户端 API [`hydrateRoot`](https://react.dev/reference/react-dom/client/hydrateRoot) 来接手。
 
-常见坑是水合错误：客户端和服务端 DOM 对不上，挂载会出问题（和 React 虚拟 DOM 有关）。往 div 上加 `suppressHydrationWarning` 只能把警告藏掉。
+常见问题是水合错误：客户端和服务端 DOM 不一致，可能导致挂载异常（与 React 虚拟 DOM 有关）。为 div 添加 `suppressHydrationWarning` 只能隐藏警告。
 
-同构还会带出这些具体问题：
+同构实践还需要解决以下问题：
 
 **路由。** 客户端和服务端都要理解同一套路由。React 常用 React Router；SSR 里要用 `StaticRouter`，不能用 `BrowserRouter`。
 
@@ -283,10 +285,10 @@ Qwik 的核心是[跳过水合](https://www.builder.io/blog/hydration-is-pure-ov
 
 用户第一次点按钮时，Qwik 才下载对应处理函数；之后不再下载，直接跑已加载的函数。TTI 很好，但生态不如 Next.js，除非对性能要求极高，一般不选。
 
-还有 Islands 这类切法，例如 [Astro](https://docs.astro.build/zh-cn/concepts/islands/)，这里不展开。
+此外，还有 [Astro](https://docs.astro.build/zh-cn/concepts/islands/) 等采用 Islands 架构的方案。
 
 ## 总结
 
 - **SSG & ISR**：加载最快（静态 HTML），SEO 最优，成本低；内容更新要重建。ISR 能按需增量更新，适合大规模内容站。
-- **SSR**：首屏快，动态内容灵活，SEO 友好；要服务器，成本更高。自己做时，同构、水合、路由和 store 是主要坑。
+- **SSR**：首屏快，动态内容灵活，SEO 友好；需要服务器，成本较高。自行实现时，同构、水合、路由和 store 是主要难点。
 - **CSR**：交互最好，后期跳转快；首屏慢，SEO 一般，要跑大量 JS。

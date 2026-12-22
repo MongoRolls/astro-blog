@@ -1,6 +1,6 @@
 ---
 commentKey: 24-01-17-cursor
-title: "Cursor 配置心得"
+title: "Cursor 配置与使用"
 excerpt: 'Cursor AI编程助手的完整使用指南，包含基础配置、高级实践和使用技巧'
 publishDate: '2024-01-17'
 author: MongoRolls
@@ -21,10 +21,10 @@ Cursor 是一个集成了AI功能的IDE（集成开发环境），它基于VSCod
 
 ### 核心优势
 
-- 搭配 **Claude** 使用，在智能补全、代码生成、bugfix等方面**非常好用**
+- 搭配 **Claude** 使用，可辅助智能补全、代码生成和问题修复。
 - 可以使用`@docs`、`@web`等命令，让AI使用类MCP工具获取最新信息，避免训练数据老旧问题
 - 使用 `.cursorrules` 文件设置prompt，可以有效提高AI的智能程度。参考：[Cursor Rules](https://cursor.directory/)
-- **Agent模式**，只需要点击accept、run，就可以自动执行完成任务✅
+- **Agent 模式**支持通过 Accept、Run 确认并执行任务。
 - 上下文窗口更大，可以阅读整个项目
 
 ![Cursor 使用示例](https://mongorolls-images.oss-cn-shenzhen.aliyuncs.com/blog/24-01-17-cursor/cursor-try.png)
@@ -192,7 +192,7 @@ Refer to Astro's official documentation for detailed information on components, 
 
 </details>
 
-甚至可以使用**CopyCode**网站，直接使用Figma设计稿生成提示词，配合**Composer**使用，能够生成90%的静态网站。
+**CopyCode** 也可以根据 Figma 设计稿生成提示词，配合 **Composer** 生成约 90% 的静态网站内容。
 
 ### 个人实践经验
 
@@ -215,7 +215,7 @@ Refer to Astro's official documentation for detailed information on components, 
 - `auto attached` - 引用与glob模式匹配的文件时包含
 
 **使用技巧：**
-有时候规则不太生效，可以直接使用@添加规则文件，这样有比较高的优先级。
+若规则未生效，可以通过 `@` 显式引用规则文件，提高其优先级。
 
 <details>
 <summary>点击查看思维链接</summary>
@@ -345,11 +345,11 @@ name: base-rules
 - 开启补全：`cmd + up cmd + up`
 - 关闭补全：`cmd + down cmd + down`
 
-这样就可以快速切换自动补全功能了。
+以上快捷键用于快速切换自动补全。
 
 ### 最佳实践建议
 
-**Cursor**虽然功能强大，但也需要注意以下几点：
+使用 **Cursor** 时，需要注意以下几点：
 
 1. **保持编程能力**：过度依赖AI补全可能会降低手写代码的能力
 2. **适度使用**：对于初学者来说，AI很容易给人一种"学会了"的错觉

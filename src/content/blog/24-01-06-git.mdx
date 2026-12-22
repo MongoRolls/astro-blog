@@ -1,6 +1,6 @@
 ---
 commentKey: 24-01-06-git
-title: "Git 常用操作与提交规范笔记"
+title: "Git 常用操作与提交规范"
 excerpt: 'Git基础概念、常用命令与commit规范的完整指南'
 publishDate: '2024-01-06'
 updatedDate: '2026-12-22'
@@ -79,7 +79,7 @@ git commit -m "提交信息描述"
 git pull [remote] [branch]
 ```
 
-这个命令用于从远程获取代码并合并。实际上，**git pull** 是 **git fetch** 和 **git merge** 的组合体。
+`git pull` 从远程获取代码并合并，可以理解为 `git fetch` 与 `git merge` 的组合。
 
 > [!CAUTION]
 > 使用 **git pull** 前先把本地修改的代码进行 **add** 和 **commit**，避免冲突造成代码丢失。
@@ -133,7 +133,7 @@ git stash clear        # 清除所有暂存
 
 ### Angular 团队规范
 
-提交规范主要是为了让开发者提交完整的更新信息，方便查阅。目前最流行的提交信息规范来自于 Angular 团队。
+提交规范旨在提供完整、易于查阅的更新信息。常见的提交信息规范源自 Angular 团队。
 
 规范要求提交内容要进行分类并填写内容，基本语法如下：
 
@@ -192,7 +192,7 @@ type(scope?): subject  # scope是可选的，支持多个范围
 
 要检查commit message是否符合要求，可以使用 [commitlint](https://github.com/conventional-changelog/commitlint) 工具，并配合 [husky](https://github.com/typicode/husky) 对每次提交的commit进行检查。
 
-当然规范不是强求，但commit message一定要能简要说明本次代码的改动主要部分，有利于他人与自己后期查看代码记录。
+提交信息不必拘泥于格式，但应简明说明本次改动，便于后续查阅历史记录。
 
 ## 进阶技巧
 
@@ -200,7 +200,7 @@ type(scope?): subject  # scope是可选的，支持多个范围
 
 **用 `git rebase -i` 合并多个提交**
 
-假设功能分支上最近 4 次提交都在做评论回复功能，上线前想把它们合成一次提交，可以用交互式变基：
+例如，功能分支最近 4 次提交都涉及评论回复功能，若需要在上线前合并为一次提交，可以使用交互式变基：
 
 ```bash
 git rebase -i HEAD~4
@@ -233,4 +233,4 @@ git reflog
 git worktree
 ```
 
-同时开发一个项目的两个分支，又不想使用stash或commit的情况下使用。
+同一项目需要并行开发多个分支，又不希望暂存或提交当前改动时，可以使用 `git worktree`。

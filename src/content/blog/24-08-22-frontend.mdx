@@ -1,6 +1,6 @@
 ---
 commentKey: frontend
-title: "一些前端日常开发踩坑与小技巧"
+title: "前端开发实践与常见问题"
 excerpt: 长期分享前端开发中遇到的问题和解决方案
 publishDate: "2024-08-22"
 isFeatured: true
@@ -21,7 +21,7 @@ seo:
 
 ### 执行 npm install 命令时网络错误
 
-一般是 vpn 导致的，可以复制代理指令到终端执行
+通常与 VPN 配置有关，可以在终端执行代理配置命令。
 
 - clash x
   <img
@@ -34,10 +34,12 @@ seo:
 export https_proxy=http://127.0.0.1:62780 http_proxy=http://127.0.0.1:62780 all_proxy=socks5://127.0.0.1:62780
 ```
 
-- clash for windows 一般开 tun mode 就可以了  
-  ps: window下npm总是各类err错误，对新手真不友好，不如mac
+- Clash for Windows 通常可通过启用 TUN 模式解决。
+  我在 Windows 上使用 npm 时遇到的错误较多，相比之下，macOS 上的开发体验更顺畅。
 
-### 关于figma设计稿基础知识
+<span id="关于figma设计稿基础知识"></span>
+
+### Figma 设计稿基础
 
 - 鼠标中键拖动
 - ctrl + 鼠标快速选择元素
@@ -68,15 +70,19 @@ export https_proxy=http://127.0.0.1:62780 http_proxy=http://127.0.0.1:62780 all_
 
 ### 项目突然启动失败
 
-- 可能是pull后其他人安装了新依赖,再安装依赖即可
+- 若拉取代码后新增了依赖，尝试重新安装依赖。
 
-- 还是不行,复制报错信息,到stackoverflow搜索
+- 若问题仍存在，可根据错误信息在 Stack Overflow 上检索解决方案。
 
-### 关于使用a标签时要注意的点
+<span id="关于使用a标签时要注意的点"></span>
+
+### 链接标签的安全属性
 
 使用a标签时，一般除了设置href属性，还要设置 target="\_blank"，rel="noopener noreferrer"这两个属性。target="\_blank" 用于在新窗口或者新标签页中打开链接，而不是在当前页面打开链接。rel="noopener noreferrer" 是一个安全属性，主要用于保护用户隐私安全。其中 noreferrer 指示浏览器在导航到目标资源时不要发送 `Referer header`（即告知目标站点来自哪个网站的信息），从而保护了用户浏览器的信息不被泄露。而 noopener 指示浏览器在接下来的新页面中取消对原页面的引用，防止被恶意页面通过 window.opener 访问到原页面中的权限，从而防止跨窗口脚本攻击。这两个属性的组合使用可以有效预防一些潜在安全问题，建议在开发过程中养成使用的习惯。
 
-### 关于版本号里尖角号（^）和波浪线（~）的区别
+<span id="关于版本号里尖角号和波浪线的区别"></span>
+
+### 语义化版本范围
 
 版本号的组成：2.4.1
 
@@ -93,7 +99,7 @@ export https_proxy=http://127.0.0.1:62780 http_proxy=http://127.0.0.1:62780 all_
 
 - 新电脑第一次clone 项目，需要配置ssh key <img src="https://mongorolls-images.oss-cn-shenzhen.aliyuncs.com/blog/24-08-22-frontend/gitcloneerr.png" alt="Git Clone SSH认证错误信息截图"/>
 
-[随便找个教程就可以了，大把](https://www.cnblogs.com/yulia/p/18027685.html)
+[SSH 密钥配置参考教程](https://www.cnblogs.com/yulia/p/18027685.html)
 
 - 网络问题
 
@@ -101,12 +107,16 @@ export https_proxy=http://127.0.0.1:62780 http_proxy=http://127.0.0.1:62780 all_
 export https_proxy=http://127.0.0.1:62780 http_proxy=http://127.0.0.1:62780 all_proxy=socks5://127.0.0.1:62780
 ```
 
-### 关于还原设计稿
+<span id="关于还原设计稿"></span>
+
+### 设计稿还原
 
 1. 最外层的container,一般宽高不要固定设置，设置 width:100%，max-width: 1920px;由子元素撑开即可。
 2. 移动端设计稿主要比例问题，一般 750px,适配移动端主要 px 转 rem 等等问题
 
-### 关于 markdown 笔记
+<span id="关于-markdown-笔记"></span>
+
+### Markdown 笔记
 
 <details>
 <summary>点击展开详情🔎</summary>
@@ -127,19 +137,23 @@ export https_proxy=http://127.0.0.1:62780 http_proxy=http://127.0.0.1:62780 all_
 
 </details>
 
-### 关于 markdown 笔记粘贴图片
+<span id="关于-markdown-笔记粘贴图片"></span>
+
+### Markdown 图片粘贴
 
 - vscode 原生就支持粘贴图片
 - 通过配置可以将图片粘贴到指定位置，如 `/public/blog/{article_name}` 目录下
 
-有一个比较重要的点就是
+VS Code 图片粘贴功能的配置示例如下：
 ![VS Code粘贴图片功能演示截图](https://mongorolls-images.oss-cn-shenzhen.aliyuncs.com/blog/24-08-22-frontend/image.png)
 
 #### 参考文章
 
 [stack-overflow 文章](https://stackoverflow.com/questions/75831497/how-can-i-paste-images-into-my-markdown-files-in-vs-code)
 
-### 关于 mac 5000端口
+<span id="关于-mac-5000端口"></span>
+
+### macOS 5000 端口占用
 
 - 5000 端口是 mac 的默认端口，如果想要使用其他端口，需要先关闭 5000 端口
 
@@ -147,7 +161,7 @@ export https_proxy=http://127.0.0.1:62780 http_proxy=http://127.0.0.1:62780 all_
 
 发现是 mac 的隔空播放接收器（airpaly reciever）在占用
 
-解决方案： 到设置里面关闭即可
+解决方法：在系统设置中关闭隔空播放接收器。
 
 ### javascript 下取整和位运算
 
@@ -159,11 +173,13 @@ export https_proxy=http://127.0.0.1:62780 http_proxy=http://127.0.0.1:62780 all_
 
 将数值转换为 32 位整数，然后将所有位向右移动指定的位数，左侧用 0 填充。当移动 0 位时 (>>> 0)，实际上没有发生位移，但会触发数值转换。
 
-### 调试hover类UI
+<span id="调试hover类ui"></span>
+
+### Hover 交互调试
 
 1. 使用 `setTimeout(()=> {debugger},3000);` 然后鼠标hover,等待debug暂停 (搭配 Snippets 更佳)
 2. 父元素断点调试：Elements 面板 -> 父元素右键 Break on -> subtree modifications
 
-文章推荐 -> [你不知道的 Chrome调试技巧](https://juejin.cn/book/6844733783166418958/section/6844733783216750600)
+延伸阅读：[你不知道的 Chrome调试技巧](https://juejin.cn/book/6844733783166418958/section/6844733783216750600)
 
 ###

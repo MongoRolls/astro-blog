@@ -1,6 +1,6 @@
 ---
 commentKey: 24-12-08-performance
-title: "Frontend Performance Metrics"
+title: "Frontend Performance Metrics and Optimization"
 excerpt: "Use FCP, LCP, and CLS to connect slow loads and layout shifts to fixes such as compression, image sizing, and script loading."
 publishDate: '2024-12-08'
 lang: en
@@ -20,11 +20,13 @@ seo:
 
 - [Google's official guide to performance metrics](https://developer.chrome.com/docs/lighthouse/performance/first-contentful-paint?hl=zh-cn)
 
-## Context
+<span id="context"></span>
 
-When asked about performance optimization in an interview, it is best to break the answer down by architectural area. Here are some key points:
+## Performance analysis framework
 
-Depth checks whether you understand the details deeply enough to solve them yourself. Breadth considers the entire requirements process, which can be broken down with 5W2H:
+In an interview, performance optimization can be discussed by architectural area.
+
+Depth concerns understanding and solving specific problems, while breadth concerns the complete requirements process. The 5W2H framework helps organize both:
 
 - **Optimization target (What)**: clarify the target, such as first-screen load speed.
 - **Requirement value (Why)**: consider the benefit through technical metrics (FMP, TTI) and business metrics (bounce rate, DAU, LT).
@@ -38,7 +40,7 @@ Depth checks whether you understand the details deeply enough to solve them your
 
 ## Performance optimization techniques
 
-Here are some ways to improve performance metrics:
+The following techniques address resource loading, layout stability, and script execution.
 
 ### Compress text
 

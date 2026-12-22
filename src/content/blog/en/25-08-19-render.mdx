@@ -84,7 +84,7 @@ The hard part is knowing which handlers to attach, which DOM nodes to attach the
 - **what**: handlers often close over component state, so JavaScript must run again to restore APP_STATE.
 - **where**: each handler must bind to the right node and event type.
 
-Framework internal state (FRAMEWORK_STATE) also has to come back: which components should re-render, which data to sync. In short, the client uses JavaScript to restore application and framework state so the page can interact again.
+Framework internal state (FRAMEWORK_STATE) must also be restored, including which components need re-rendering and which data needs synchronization. Hydration restores application and framework state in the client so that the page becomes interactive.
 
 > **SSR advantages:**
 >
@@ -99,7 +99,9 @@ Framework internal state (FRAMEWORK_STATE) also has to come back: which componen
 > - Server concurrency and performance need real capacity planning.
 > - TTI may get longer because the page waits for JS download and hydration.
 
-### Rolling your own SSR: isomorphism in practice
+<span id="rolling-your-own-ssr-isomorphism-in-practice"></span>
+
+### Isomorphic SSR in practice
 
 One older project did not have Next.js yet, so it implemented its own SSR framework.
 
@@ -141,7 +143,7 @@ Isomorphism, simply: the same code runs on client and server and should produce 
 
 A common failure is a hydration error: client and server DOMs disagree, and mounting breaks (this is tied to React's virtual DOM). Adding `suppressHydrationWarning` on a div only hides the warning.
 
-Isomorphism also brings these concrete problems:
+Isomorphic rendering also presents the following implementation challenges:
 
 **Routing.** Client and server must share the same routing logic. React apps usually use React Router; in SSR use `StaticRouter`, not `BrowserRouter`.
 
@@ -285,7 +287,7 @@ Qwik's core idea is [skipping hydration](https://www.builder.io/blog/hydration-i
 
 The first click downloads the handler; later clicks run the already loaded function. TTI is excellent, but the ecosystem is thinner than Next.js, so it is rarely the default unless performance is the top requirement.
 
-There are also Islands-style approaches, such as [Astro](https://docs.astro.build/zh-cn/concepts/islands/). That is out of scope here.
+Other approaches include the Islands architecture used by [Astro](https://docs.astro.build/zh-cn/concepts/islands/).
 
 ## Summary
 

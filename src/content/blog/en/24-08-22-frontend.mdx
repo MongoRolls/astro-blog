@@ -1,6 +1,6 @@
 ---
 commentKey: frontend
-title: "Everyday Frontend Gotchas and Small Tips"
+title: "Frontend Development Practices and Common Issues"
 excerpt: An ongoing collection of problems encountered in frontend development and their solutions.
 publishDate: "2024-08-22"
 isFeatured: true
@@ -38,7 +38,7 @@ export https_proxy=http://127.0.0.1:62780 http_proxy=http://127.0.0.1:62780 all_
 ```
 
 - With Clash for Windows, enabling TUN mode is usually enough.  
-  Note: npm produces all kinds of errors on Windows, which is not very beginner-friendly. macOS is nicer.
+  In my experience, npm produces more errors on Windows than on macOS, which makes development on macOS more straightforward.
 
 ### Figma design-file basics
 
@@ -74,11 +74,15 @@ You can specify types.
 - Someone may have installed new dependencies after a pull. Install the dependencies again.
 - If that does not work, copy the error message and search Stack Overflow.
 
-### Things to remember when using an `a` tag
+<span id="things-to-remember-when-using-an-a-tag"></span>
+
+### Link security attributes
 
 When using an `a` tag, in addition to setting `href`, you should generally set `target="_blank"` and `rel="noopener noreferrer"`. `target="_blank"` opens the link in a new window or tab instead of the current page. `rel="noopener noreferrer"` is a security attribute that helps protect user privacy. `noreferrer` tells the browser not to send the `Referer` header when navigating to the target resource, so the target site does not learn which site the user came from. `noopener` tells the browser to remove the reference to the original page from the new page, preventing a malicious page from accessing the original page through `window.opener` and reducing the risk of cross-window scripting attacks. Together, these attributes prevent several potential security issues and are worth making a habit during development.
 
-### The difference between `^` and `~` in version numbers
+<span id="the-difference-between--and--in-version-numbers"></span>
+
+### Semantic version ranges
 
 Version `2.4.1` consists of:
 
@@ -95,7 +99,7 @@ Both symbols help dependencies remain compatible while still receiving timely up
 
 - When cloning a project for the first time on a new computer, configure an SSH key. <img src="https://mongorolls-images.oss-cn-shenzhen.aliyuncs.com/blog/24-08-22-frontend/gitcloneerr.png" alt="Git Clone SSH authentication error"/>
 
-[Any tutorial will do; there are plenty](https://www.cnblogs.com/yulia/p/18027685.html)
+[SSH key configuration tutorial](https://www.cnblogs.com/yulia/p/18027685.html)
 
 - Network problems
 
@@ -134,7 +138,7 @@ The native HTML component can collapse content.
 - VS Code supports pasting images natively.
 - With configuration, you can paste images into a specified location, such as `/public/blog/{article_name}`.
 
-One important detail is:
+The following example demonstrates VS Code’s image-paste configuration:
 
 ![VS Code image-paste demo](https://mongorolls-images.oss-cn-shenzhen.aliyuncs.com/blog/24-08-22-frontend/image.png)
 

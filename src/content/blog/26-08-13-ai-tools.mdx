@@ -1,6 +1,6 @@
 ---
 commentKey: 26-08-13-ai-tools
-title: "日常 AI 工具栈与工作流分工"
+title: "AI 工具与开发工作流"
 excerpt: "现在主要让 Agent 改代码，用 Zed 看代码和审 diff，用叭哥说口述需求。"
 publishDate: '2026-08-13'
 updatedDate: '2026-12-18'
@@ -16,9 +16,9 @@ seo:
   pageType: article
 ---
 
-现在我基本不手写代码了。需求长了就直接说，实际改动交给 Agent，改完我再打开 Zed 看代码、审 diff。
+现在我很少手写代码。较长的需求通过语音输入，具体实现交给 Agent，完成后再用 Zed 阅读代码、审查 diff。
 
-| 场景 | 工具 | 我怎么用 |
+| 场景 | 工具 | 主要用途 |
 | --- | --- | --- |
 | 看代码 | [Zed](https://zed.dev/) | 翻文件、读实现、审 diff |
 | Agent 开发 | [Antigravity](https://antigravity.google)（Gemini）、[Claude Code](https://claude.com/product/claude-code) | 读仓库、拆任务、改代码和验证 |
@@ -36,19 +36,19 @@ seo:
 
 ## Antigravity、Claude Code 和 Gemini
 
-这几个我放在一类：需要 Agent 读仓库、拆步骤、动手改代码的时候用。想先看方案，或者改完要顺手开浏览器走一遍，我就开 Antigravity，用 Gemini 跑；已经在终端里，而且事情说得清楚，比如修一个能复现的 bug、补几条测试，就交给 Claude Code。
+这几款工具主要用于让 Agent 阅读仓库、拆解任务并修改代码。需要先确认方案或在浏览器中检查效果时，我会在 Antigravity 中使用 Gemini；当任务边界明确，例如修复可复现的 bug 或补充测试时，我会在终端中使用 Claude Code。
 
 ## Codex
 
-Codex 我主要用桌面 App，拿来跑跨文件改动，或者让几个互不影响的任务并行。一个问题在 Claude Code 里绕了半天，我也会拿给 Codex 再看一遍。有时候换个角度，比在原对话里追问十轮有用。仓库：[openai/codex](https://github.com/openai/codex)。
+我主要使用 Codex 桌面客户端处理跨文件改动，或并行执行相互独立的任务。当 Claude Code 在某个问题上反复尝试仍未解决时，我也会请 Codex 重新分析。有时换一个模型的视角，比在原对话里继续追问更有效。仓库：[openai/codex](https://github.com/openai/codex)。
 
 <span id="typeless"></span>
 
 ## 叭哥说
 
-现在给 Agent 交代需求，或者给博客起个头，我会先用 [叭哥说](https://bug.youdao.com/) 说一遍。背景是什么、哪里别动、改成什么样，直接说往往比打字更容易讲全。发之前扫一眼技术名词和代码标识符就行。
+在向 Agent 描述需求或起草博客时，我会先使用 [叭哥说](https://bug.youdao.com/) 口述。相比打字，语音更容易完整表达背景、修改范围及预期效果。发送前再检查技术名词和代码标识符。
 
-之前用 [Typeless](https://www.typeless.com/pricing)，它把口语整理得挺顺，但我拿到的免费额度只有约 2,000 字，多说几段长需求就不太够用。换叭哥说理由很简单：它目前免费，口述和整理文本这两件事已经够我用了。
+此前使用 [Typeless](https://www.typeless.com/pricing)，它的口语整理效果不错，但我获得的免费额度只有约 2,000 字，难以满足较长的需求输入。我选择叭哥说，是因为它目前免费，且语音输入与文本整理功能已足够使用。
 
 <span id="grok-bot"></span>
 
@@ -56,16 +56,20 @@ Codex 我主要用桌面 App，拿来跑跨文件改动，或者让几个互不�
 
 ## CC Switch
 
-[CC Switch](https://cc-switch.cc/) 把切供应商、MCP 和 Skills 做成了点几下就能完成的事，不用来回改终端配置。我在官方渠道、DeepSeek 和 GLM 之间切换，用的还是同一套 CLI。
+[CC Switch](https://cc-switch.cc/) 可以通过界面管理供应商、MCP 和 Skills，无需反复修改终端配置。我能在官方渠道、DeepSeek 与 GLM 之间切换，继续使用同一套 CLI。
 
 ## DeepSeek 开发者平台
 
 网页聊天和 [开发者 API](https://platform.deepseek.com/) 是两个入口。我拿 DeepSeek API 跑脚本，也在其他额度用紧时拿来兜底。它兼容 OpenAI 和 Anthropic 两套接口，接现有 CLI 不用重写一遍。地址和模型见 [官方文档](https://api-docs.deepseek.com/zh-cn/)，密钥只放环境变量。
 
-## 这套工具现在怎么叠
+<span id="这套工具现在怎么叠"></span>
 
-拿改一个页面举例：先用叭哥说把需求和边界讲清楚，让 Agent 去改。我在浏览器里看效果，再用 Zed 看 diff 有没有动到不该动的地方。项目约定写进 `AGENTS.md`，下次换工具也不用从头解释。
+## 工具协作流程
 
-## 最近的一些心得
+以页面改动为例：先用叭哥说描述需求和修改边界，再交给 Agent 实现。随后在浏览器中检查效果，并通过 Zed 审查 diff，确认没有无关改动。将项目约定记录在 `AGENTS.md`，切换工具时便无须重复说明。
 
-现在写代码快了，费心的反而是把问题说清楚，再看 diff 有没有改错地方。小任务用顺手的工具就行，拆不动的再换更强的模型。配了一个新工具之后，我会想想：这周它有没有让我少做一步？没有的话，也不用急着留。
+<span id="最近的一些心得"></span>
+
+## 使用经验与选择原则
+
+代码实现的速度提高后，主要精力逐渐转向准确描述问题与审查改动。小任务使用熟悉的工具，复杂任务再考虑更强的模型。我评估新工具的标准是：它是否实际减少了工作步骤？如果没有，就不必急于保留。

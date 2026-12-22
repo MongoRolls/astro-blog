@@ -1,6 +1,6 @@
 ---
 commentKey: 24-01-06-git
-title: "Git Everyday Commands and Commit Conventions"
+title: "Git Commands and Commit Conventions"
 excerpt: A complete guide to Git fundamentals, common commands, and commit conventions.
 publishDate: '2024-01-06'
 updatedDate: '2025-06-23'
@@ -83,7 +83,7 @@ git commit -m "Describe the change"
 git pull [remote] [branch]
 ```
 
-This command fetches and merges code from a remote. In fact, **`git pull`** combines **`git fetch`** and **`git merge`**.
+`git pull` fetches and merges remote changes, combining `git fetch` and `git merge`.
 
 > [!CAUTION]
 > Before using **`git pull`**, **add** and **commit** your local changes to avoid losing code during a conflict.
@@ -194,7 +194,7 @@ For more examples, see commit histories in mainstream open-source projects.
 
 Use [commitlint](https://github.com/conventional-changelog/commitlint), together with [husky](https://github.com/typicode/husky), to check whether commit messages meet the convention.
 
-Conventions are not mandatory, but a commit message should briefly explain the main change. This helps both you and others understand the history later.
+A commit message need not follow a rigid format, but it should briefly describe the main change so that the history remains easy to review.
 
 ## Advanced techniques
 

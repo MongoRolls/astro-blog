@@ -1,6 +1,6 @@
 ---
 commentKey: 24-06-12-regexp
-title: "Practical Regular Expressions Cheatsheet (RegExp)"
+title: "JavaScript Regular Expressions Reference"
 publishDate: 2024-06-12
 author: MongoRolls
 lang: en
@@ -133,7 +133,7 @@ The caret `^` and dollar sign `$` have special meanings in regular expressions. 
 
 The caret `^` matches the beginning of the text, while `$` matches the end.
 
-Together, they can achieve an **exact match**.
+Together, these anchors can restrict a match to the entire text.
 
 ### Multiline mode
 
@@ -218,7 +218,7 @@ For example, let us search for `[𝒳𝒴]` in the string `𝒳`.
 
 ### Greedy and lazy quantifiers
 
-Let us look at an example first:
+The following example illustrates greedy matching:
 
 ```javascript
 let regexp = /".+"/g;
@@ -228,7 +228,7 @@ let str = 'a "witch" and her "broom" is one';
 alert(str.match(regexp)); // "witch" and her "broom"
 ```
 
-…the result is clearly different from what we expected!
+The actual result differs from the expected match.
 
 **In greedy mode (the default), quantifiers repeat as many times as possible.**
 
@@ -295,7 +295,7 @@ For named parentheses, use `$<name>` as the reference.
 
 ### Non-capturing groups
 
-This is somewhat abstract; try it a few more times.
+
 
 Sometimes we need parentheses to apply a quantifier correctly, but we do not want their contents to appear in the result.
 
@@ -304,9 +304,9 @@ Sometimes we need parentheses to apply a quantifier correctly, but we do not wan
 
 ### Backreferences
 
-Suppose we want to match both `'...'` and `"..."`.
+Suppose the task is to match strings enclosed in single or double quotation marks.
 
-If the pattern is `['"](.*?)['"]`, we run into this problem:
+The pattern `['"](.*?)['"]` has the following limitation:
 
 ```javascript
 let str = `He said: "She's the one!".`;

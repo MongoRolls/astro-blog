@@ -1,6 +1,6 @@
 ---
 commentKey: 25-03-14-docker
-title: "Docker and CI/CD from a Frontend Perspective"
+title: "Docker and CI/CD in Frontend Development"
 excerpt: Docker packages the runtime; CI/CD packages build, test, and deploy. In frontend work the two usually show up together.
 publishDate: 2025-03-14
 updatedDate: 2026-08-28
@@ -19,13 +19,13 @@ seo:
   pageType: article
 ---
 
-Docker answers “it runs the same on every machine.” CI/CD answers “after a commit, build, test, and deploy happen automatically.” The `docker-build` stage in a GitLab pipeline is where the two meet.
+Docker provides a consistent application runtime, while CI/CD automates building, testing, and deployment after a code change. The `docker-build` stage in a GitLab pipeline is a common point of integration.
 
 ## Docker
 
 Docker is a container technology. It **isolates only an application's runtime, while containers can share the host operating system**. Think of it as a lighter virtual machine that still uses the machine's OS.
 
-For frontend projects it also slots into CI: a pipeline can run *Lint / Test / Security / Audit / Deploy / Artifact* and keep quality checks automated.
+In frontend projects, Docker can also integrate with CI pipelines, automating quality checks and tasks such as *Lint / Test / Security / Audit / Deploy / Artifact*.
 
 > Install Docker once, and the same app runs on macOS, Windows, and Linux. The same is true when several people need to run the project in different environments.
 
@@ -81,7 +81,7 @@ Most companies in China use GitLab and put the complex flow in a GitLab workflow
 
 Create `.github/workflows` and add a `.yml` / `.yaml` file. See [Learn YAML in Y minutes](https://learnxinyminutes.com/docs/yaml/) and the [workflow syntax docs](https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions).
 
-This example from [MongoRolls/auto-robot](https://github.com/MongoRolls/auto-robot) makes scheduled commits to fill the contribution graph. You need to configure it and enable Actions permissions.
+This example from [MongoRolls/auto-robot](https://github.com/MongoRolls/auto-robot) creates scheduled commits to update the GitHub contribution graph. It requires configuration and Actions permissions.
 
 ```yaml
 name: autocommit-robot

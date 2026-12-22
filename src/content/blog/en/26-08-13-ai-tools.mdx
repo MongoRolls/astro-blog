@@ -1,6 +1,6 @@
 ---
 commentKey: 26-08-13-ai-tools
-title: "Daily AI Tool Stack and Workflow Division"
+title: "AI Tools and Development Workflows"
 excerpt: "Agents make the changes, I read code and review diffs in Zed, and I dictate requests with NetEase’s 叭哥说."
 publishDate: '2026-08-13'
 updatedDate: '2026-12-18'
@@ -19,9 +19,9 @@ seo:
   pageType: article
 ---
 
-I rarely write code by hand now. I dictate longer requests, let an agent make the changes, then open Zed to read the code and review the diff.
+I rarely write code by hand now. I dictate longer requirements, let an agent implement the changes, and review the code and diffs in Zed.
 
-| Task | Tool | How I use it |
+| Task | Tool | Primary use |
 | --- | --- | --- |
 | Read code | [Zed](https://zed.dev/) | Browse files, read the implementation, and review diffs |
 | Agent-assisted development | [Antigravity](https://antigravity.google) (Gemini), [Claude Code](https://claude.com/product/claude-code) | Read the repo, break down tasks, make changes, and verify them |
@@ -39,11 +39,11 @@ I used Cursor a lot in 2024 and 2025, and even wrote a [Cursor Guide](/en/blog/2
 
 ## Antigravity, Claude Code, and Gemini
 
-I put these in the same bucket: tools I use when an agent needs to read the repo, break a task down, and make changes. I use Gemini in Antigravity when I want to see a plan first or try the result in a browser. If I'm already in the terminal and the job is clear, like fixing a reproducible bug or adding a few tests, I hand it to Claude Code.
+These tools are useful when an agent needs to read a repository, break down a task, and make changes. I use Gemini in Antigravity to review a plan or verify the result in a browser; for well-defined terminal tasks, such as fixing a reproducible bug or adding tests, I use Claude Code.
 
 ## Codex
 
-I mostly use the desktop app for changes that span several files or tasks I can run in parallel. If I've been going in circles in Claude Code, I'll give Codex the same problem. A fresh look is sometimes worth more than ten follow-ups in the original chat. Repo: [openai/codex](https://github.com/openai/codex).
+I primarily use the Codex desktop app for cross-file changes and independent tasks that can run in parallel. If repeated attempts in Claude Code do not resolve an issue, I ask Codex to examine it independently. A different model’s perspective can be more useful than continuing the original conversation. Repository: [openai/codex](https://github.com/openai/codex).
 
 <span id="typeless"></span>
 
@@ -65,10 +65,14 @@ I use [NetEase 叭哥说](https://bug.youdao.com/) to talk through a request for
 
 Web chat and the [developer API](https://platform.deepseek.com/) are separate. I use the API for scripts and as a fallback when other allowances run low. It supports OpenAI- and Anthropic-compatible endpoints, so I can use it with existing CLIs. See the [official docs](https://api-docs.deepseek.com/zh-cn/) for endpoints and models, and keep keys in environment variables.
 
-## How they fit together
+<span id="how-they-fit-together"></span>
 
-For a page change, I dictate what I want and what to leave alone, then let an agent make the edits. I check the result in the browser and review the diff in Zed to make sure nothing unrelated changed. Keeping project rules in `AGENTS.md` means I don't have to explain them from scratch every time I switch tools.
+## Tool collaboration workflow
 
-## Recent takeaways
+For a page change, I dictate the requirements and scope, then ask an agent to implement them. I check the result in the browser and review the diff in Zed to ensure no unrelated changes were made. Recording project conventions in `AGENTS.md` avoids repeating them when switching tools.
 
-Code is faster to write now. The work I have to pay attention to is explaining the problem and checking that the diff changed the right things. I use whatever's handy for small tasks and reach for a stronger model when I'm stuck. My test for a new tool is simple: did it save me a step this week? If not, I don't need to keep it around.
+<span id="recent-takeaways"></span>
+
+## Usage experience and selection principles
+
+As code implementation becomes faster, more of my attention goes to defining the problem accurately and reviewing the changes. I use familiar tools for small tasks and consider stronger models for complex work. My criterion for evaluating a new tool is whether it actually eliminates a step in my workflow. If not, there is no need to keep it.

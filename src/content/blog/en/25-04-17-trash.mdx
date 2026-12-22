@@ -1,6 +1,6 @@
 ---
 commentKey: 25-04-17-trash
-title: "How V8 Garbage Collection (GC) and Memory Leaks Work"
+title: "V8 Garbage Collection and Memory Leaks"
 excerpt: Starting from V8's garbage-collection mechanism, this post introduces its algorithms, timing, and optimization techniques.
 publishDate: 2025-04-17
 lang: en
@@ -27,7 +27,7 @@ V8 was named by its development team after the V8 engine.
 
 JavaScript is not machine language and cannot run directly as binary on a computer. V8 therefore **parses** it into an AST, then **compiles it into machine code or bytecode** (V8 should use machine code), so it can **execute and optimize it**.
 
-When memory is insufficient, a browser may freeze, show a blank page, or crash (although users can of course refresh), harming the user experience. On the server, Node performance degrades and services may be interrupted.
+Insufficient memory may cause browsers to freeze, display a blank page, or crash, affecting the user experience. On servers, Node performance may degrade or services may be interrupted.
 
 ### V8 memory limits
 
@@ -132,11 +132,11 @@ As the table shows, `mark-sweep` does not move objects, while the other two algo
 
 ### Memory leaks
 
-To avoid memory leaks, let us look at how code can create them.
+The following code examples illustrate common causes of memory leaks.
 
 **Closures**
 
-Closures are an important JavaScript concept; this post will not explain them in detail.
+Closures are an important JavaScript concept; this section focuses on their relationship to memory leaks.
 
 ```jsx
 function createCounter() {
@@ -225,4 +225,4 @@ In production code, `// console.log` statements are usually removed.
 
 ### Summary
 
-Many parts of this article connect to computer-systems concepts. Basic knowledge helps us understand the underlying principles, broaden our perspective, and improve our thinking.
+Understanding garbage collection and memory leaks requires a foundation in computer systems. These principles also help in analyzing more complex performance problems.

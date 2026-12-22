@@ -1,7 +1,7 @@
 ---
 commentKey: 24-06-12-regexp
 slug: regexp
-title: "常用正则表达式速查笔记（RegExp）"
+title: "JavaScript 正则表达式速查"
 publishDate: 2024-06-12
 author: MongoRolls
 tags:
@@ -33,14 +33,14 @@ seo:
 
 ### 创建方式
 
-主要两种
+正则表达式主要有两种创建方式：
 
 - RegExp `regexp = new RegExp('patten','flags)`
 - 字面量 `/abc/g`
 
 ### 修饰符
 
-常见
+常见修饰符如下：
 
 - _g_ : 返回全部匹配项
 - _i_ : 大小写不敏感
@@ -56,7 +56,7 @@ seo:
 
 返回匹配的字符数组
 
-没有`/g`的话，还有`.index` `.input`等额外方法
+未使用 `/g` 时，结果还包含 `.index`、`.input` 等属性。
 
 没有匹配项返回`null`
 
@@ -87,7 +87,7 @@ _replacement参数_
 
 `字符串.test(正则表达式)`
 
-至少有一个就返回`true`,否则返回`false`
+存在匹配项时返回 `true`，否则返回 `false`。
 
 ## 字符类与特殊字符
 
@@ -131,11 +131,11 @@ alert('A\nB'.match(/A.B/s)); // A\nB（匹配了！）
 
 插入符号 `^` 匹配文本开头，而美元符号 `$` 则匹配文本末尾。
 
-结合起来，就是可以实现**完美匹配**了
+结合两个锚点，可以限制匹配覆盖整个文本。
 
 ### 多行模式
 
-加上了就可以匹配多行开头，多行结尾了
+多行模式下，锚点可以匹配每一行的开头和结尾。
 
 ### 词边界
 
@@ -218,7 +218,7 @@ alert('A\nB'.match(/A.B/s)); // A\nB（匹配了！）
 
 ### 贪婪与惰性量词
 
-看一个样例先
+以下示例展示贪婪量词的匹配结果：
 
 ```javascript
 let regexp = /".+"/g;
@@ -228,7 +228,7 @@ let str = 'a "witch" and her "broom" is one';
 alert(str.match(regexp)); // "witch" and her "broom"
 ```
 
-……可以看出来它的运行结果与我们的预期不同！
+实际匹配结果与预期不同。
 
 **在贪婪模式下（默认情况），量词都会尽可能多地重复。**
 
@@ -295,7 +295,7 @@ alert(str.replace(regexp, '$2, $1')); // Bull, John
 
 ### 非捕获组
 
-有点抽象，回去多试试
+
 
 有时我们需要用括号才能正确应用量词，但我们不希望它们的内容出现在结果中
 
@@ -304,9 +304,9 @@ alert(str.replace(regexp, '$2, $1')); // Bull, John
 
 ### 反向引用
 
-引入一个任务，我们想要匹配这两种`'...'`，`"..."`
+假设需要匹配单引号或双引号包裹的字符串。
 
-如果使用的模版是`['"](.*?)['"]`，则会有下面的问题
+使用模式 `['"](.*?)['"]` 时会出现以下问题：
 
 ```javascript
 let str = `He said: "She's the one!".`;
@@ -317,6 +317,8 @@ let regexp = /['"](.*?)['"]/g;
 alert(str.match(regexp)); // "She'
 ```
 
-### 抓虫
+<span id="抓虫"></span>
+
+### MDX 调试记录
 
 `{n}`导致了mdx文件崩溃，因为是一个变量
