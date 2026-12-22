@@ -17,8 +17,7 @@ const { locale = defaultLocale } = Astro.props
 const t = useTranslations(locale)
 const siteConfig = getSiteConfig(locale)
 const posts = await getPublishedBlogPosts(locale)
-const randomPostUrls = posts.map(getPostUrl)
-const fallbackRandomUrl = randomPostUrls[0]
+const fallbackRandomUrl = posts[0] && getPostUrl(posts[0])
 
 const heroData = {
     title: locale === 'zh-CN' ? '你好，欢迎来到我的博客' : 'Hi there, welcome to my blog',
@@ -77,8 +76,7 @@ const heroData = {
                         <Button
                           href={fallbackRandomUrl}
                           class="w-full md:w-auto"
-                          data-random-post
-                          data-random-urls={randomPostUrls.join('\n')}
+                          data-random-post={locale}
                         >
                             {locale === 'zh-CN' ? '🎲 随便看看' : '🎲 Surprise me'}
                         </Button>

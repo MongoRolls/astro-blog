@@ -23,7 +23,6 @@ type Props = {
   prevPost: CollectionEntry<'blog'> | null
   nextPost: CollectionEntry<'blog'> | null
   relatedPosts?: CollectionEntry<'blog'>[]
-  randomPostUrls?: string[]
   locale?: Locale
 }
 
@@ -34,11 +33,11 @@ const {
   prevPost,
   nextPost,
   relatedPosts = [],
-  randomPostUrls = [],
   locale = defaultLocale,
 } = Astro.props
 const t = useTranslations(locale)
-const fallbackRandomUrl = randomPostUrls[0] ?? (prevPost ? getPostUrl(prevPost) : nextPost ? getPostUrl(nextPost) : '')
+const fallbackPost = prevPost ?? nextPost
+const fallbackRandomUrl = fallbackPost && getPostUrl(fallbackPost)
 const alternateUrls = {
     [locale]: getPostUrl(post),
     ...(translation ? { [translation.data.lang]: getPostUrl(translation) } : {}),
@@ -185,8 +184,7 @@ const { minutesRead } = remarkPluginFrontmatter;
                             <a
                               class="post-pager-random"
                               href={fallbackRandomUrl}
-                              data-random-post
-                              data-random-urls={randomPostUrls.join('\n')}
+                              data-random-post={locale}
                             >
                                 {t.post.randomPost}
                             </a>

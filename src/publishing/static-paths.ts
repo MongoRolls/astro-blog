@@ -14,7 +14,6 @@ export async function getBlogPostStaticPaths(locale: Locale) {
   const postsByPath = new Map(published.map(post => [new URL(getPostUrl(post), 'http://localhost').pathname, post]))
   const postCount = posts.length
   const relatedPosts = getRelatedPostLists(posts)
-  const postUrls = posts.map(getPostUrl)
 
   return posts.map((post, index) => ({
     params: { id: getRouteParameter(post, 'blog') },
@@ -25,7 +24,6 @@ export async function getBlogPostStaticPaths(locale: Locale) {
       prevPost: index + 1 !== postCount ? posts[index + 1] : null,
       nextPost: index !== 0 ? posts[index - 1] : null,
       relatedPosts: relatedPosts[index],
-      randomPostUrls: postUrls.filter((_, candidateIndex) => candidateIndex !== index),
     },
   }))
 }
