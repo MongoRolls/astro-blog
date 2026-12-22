@@ -32,7 +32,7 @@ function isMessage(value: unknown): value is Message {
     && typeof m.created === 'number' && Number.isFinite(new Date(m.created).getTime())
     && typeof m.owner === 'number')
 }
-function mount(el: HTMLElement) {
+export function mountComments(el: HTMLElement) {
   const thread = el.dataset.thread!
   const endpoint = `${el.dataset.api}/v1/threads/${thread}/comments`
   const lifecycle = new AbortController()
@@ -610,38 +610,6 @@ function mount(el: HTMLElement) {
     }
   }
   retry.addEventListener('click', () => load(), { signal })
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some(e => e.isIntersecting) || signal.aborted)
-        return
-      observer.disconnect()
-      void load()
-    },
-    { rootMargin: '400px 0px' },
-  )
-  if (location.hash.startsWith('#comment-'))
-    void load()
-  else observer.observe(el)
-  return () => {
-    observer.disconnect()
-    lifecycle.abort()
-  }
+  void load()
+  return () => lifecycle.abort()
 }
-let mounted: HTMLElement | null = null
-let dispose: (() => void) | undefined
-function init() {
-  const el = document.querySelector<HTMLElement>('.mc[data-thread]')
-  if (el === mounted)
-    return
-  dispose?.()
-  mounted = el
-  dispose = el ? mount(el) : undefined
-}
-document.addEventListener('astro:page-load', init)
-document.addEventListener('astro:before-swap', () => {
-  dispose?.()
-  dispose = undefined
-  mounted = null
-})
-init()
-export {}

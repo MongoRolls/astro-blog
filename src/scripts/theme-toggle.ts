@@ -93,4 +93,5 @@ export function initializeThemeToggle(signal: AbortSignal) {
   window.addEventListener('pageshow', sync, { signal })
   signal.addEventListener('abort', clearEffect, { once: true })
   sync()
+  button.disabled = false
 }

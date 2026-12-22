@@ -4,7 +4,7 @@ import { searchFirstPage } from './search-engine'
 const pageSize = 20
 
 export function initSearchDialog(signal: AbortSignal) {
-  const searchIcon = document.querySelector<HTMLElement>('#search-icon')
+  const searchIcon = document.querySelector<HTMLButtonElement>('#search-icon')
   const searchBox = document.querySelector<HTMLDialogElement>('#search-box')
   const searchContainer = document.querySelector<HTMLElement>('#search-container')
   const searchInput = document.querySelector<HTMLInputElement>('#search-input')
@@ -212,6 +212,7 @@ export function initSearchDialog(signal: AbortSignal) {
     }
   }
 
+  searchIcon.disabled = false
   searchIcon.addEventListener('click', () => openSearch(searchIcon), listenerOptions)
   searchClose?.addEventListener('click', closeSearch, listenerOptions)
   searchBox.addEventListener('cancel', (event) => {

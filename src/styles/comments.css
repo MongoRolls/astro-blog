@@ -357,3 +357,11 @@
   margin-inline: 0.12em;
   vertical-align: -0.55em;
 }
+
+/* 没有脚本时只保留评论说明，避免留下不可操作的编辑表单。 */
+@media (scripting: none) {
+  .mc [data-top-composer],
+  .mc [data-loading] {
+    display: none;
+  }
+}

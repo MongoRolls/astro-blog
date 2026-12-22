@@ -139,7 +139,8 @@ function toJsonLd(data: unknown) {
 <meta name="description" content={description} />
 {keywords.length > 0 && <meta name="keywords" content={keywords.join(', ')} />}
 {author && <meta name="author" content={author} />}
-<meta name="theme-color" content="#ffffff" />
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#16161d" media="(prefers-color-scheme: dark)" />
 <meta name="msapplication-TileColor" content={siteConfig.themeColor || '#425bc5'} />
 
 <!-- Open Graph / Facebook -->

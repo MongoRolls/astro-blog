@@ -24,16 +24,15 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
             <button
               class="menu-toggle items-center justify-center relative z-30 rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               type="button"
-              aria-label={t.nav.openMenu}
-              aria-expanded="false"
+              popovertarget="menu-items"
               aria-controls="menu-items"
-              data-label-open={t.nav.openMenu}
-              data-label-close={t.nav.closeMenu}
             >
-                <span class="menu-toggle-icon w-6 h-px relative bg-current" />
+                <span class="menu-toggle-icon w-6 h-px relative bg-current" aria-hidden="true" />
+                <span class="sr-only menu-open-label">{t.nav.openMenu}</span>
+                <span class="sr-only menu-close-label">{t.nav.closeMenu}</span>
             </button>
 
-            <ul id="menu-items" class="menu flex items-center gap-1">
+            <ul id="menu-items" popover="auto" class="menu flex items-center gap-1">
                 {navLinks.map(link => (
                     <li class="nav-item py-1">
                         <NavLink
@@ -86,7 +85,18 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
     }
     .home-link :global(.signature-container) { display: block; }
     .home-link[data-signature-static] { --signature-animation: none; }
-    .menu-toggle { display: none; }
+    .menu-toggle, .menu-close-label { display: none; }
+    .menu[popover] {
+        position: static;
+        inset: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        overflow: visible;
+        color: inherit;
+        background: transparent;
+        display: flex;
+    }
     .nav-actions { margin-right: -0.5rem; }
 
     @container (width < 48rem) {
@@ -94,20 +104,23 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
         .home-link :global(.signature-container) { width: min(96px, 30vw); height: 44px; }
         .nav-actions { margin-right: 0; }
         /* 容器查询随放大字号一起切换。 */
-        .menu {
-            @apply flex-col items-stretch gap-1 absolute top-full left-1/2 mt-3 px-2 py-2 bg-main border border-main/10 invisible opacity-0 rounded-xl;
+        .menu[popover] {
+            position: fixed;
+            inset: calc(1.125rem + env(safe-area-inset-top, 0px) + 44px + 0.75rem) auto auto 50%;
+            @apply flex-col items-stretch gap-1 px-2 py-2 bg-main border border-main/10 rounded-xl;
             width: min(20rem, calc(100vw - 2rem));
-            margin-left: 0;
-            translate: none;
-            z-index: 20;
+            margin: 0;
+            overflow-y: auto;
             box-shadow: var(--card-shadow);
-            transform: translate(-50%, -0.5rem) scale(0.98);
-            transform-origin: top center;
-            transition:
-                opacity 0.18s ease,
-                transform 0.18s ease,
-                visibility 0s linear 0.18s;
+            transform: translateX(-50%);
         }
+        .menu[popover]:not(:popover-open) { display: none; }
+        .menu[popover]:popover-open { display: flex; }
+        @media (prefers-reduced-motion: no-preference) {
+            .menu[popover]:popover-open { animation: menu-appear 180ms ease-out; }
+        }
+        .nav:has(.menu:popover-open) .menu-open-label { display: none; }
+        .nav:has(.menu:popover-open) .menu-close-label { display: block; }
         .menu .nav-item {
             width: 100%;
             padding: 0;
@@ -127,18 +140,10 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
             color: rgb(var(--color-brand));
             background: transparent;
         }
-        .menu.is-visible {
-            @apply visible opacity-100;
-            transform: translate(-50%, 0) scale(1);
-            transition:
-                opacity 0.18s ease,
-                transform 0.18s ease,
-                visibility 0s;
-        }
         .menu-toggle-icon {
             transition: width 0.1s cubic-bezier(0.4, 0, 0.2, 1) 0.3s;
         }
-        .menu-toggle.is-active .menu-toggle-icon {
+        .nav:has(.menu:popover-open) .menu-toggle .menu-toggle-icon {
             @apply w-0;
             transition: width 0.1s cubic-bezier(0.4, 0, 0.2, 1);
         }
@@ -156,17 +161,17 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
         .menu-toggle-icon:after {
             @apply mt-1.5;
         }
-        .menu-toggle.is-active .menu-toggle-icon:before,
-        .menu-toggle.is-active .menu-toggle-icon:after {
+        .nav:has(.menu:popover-open) .menu-toggle .menu-toggle-icon:before,
+        .nav:has(.menu:popover-open) .menu-toggle .menu-toggle-icon:after {
             @apply mt-0;
             transition:
                 margin 0.2s cubic-bezier(0.4, 0, 0.2, 1) 0.1s,
                 transform 0.2s cubic-bezier(0.4, 0, 0.2, 1) 0.3s;
         }
-        .menu-toggle.is-active .menu-toggle-icon:before {
+        .nav:has(.menu:popover-open) .menu-toggle .menu-toggle-icon:before {
             @apply rotate-45;
         }
-        .menu-toggle.is-active .menu-toggle-icon:after {
+        .nav:has(.menu:popover-open) .menu-toggle .menu-toggle-icon:after {
             @apply -rotate-45;
         }
     }
@@ -211,6 +216,10 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
         transition: background-color 150ms ease;
     }
 
+    .nav-actions :global(button.nav-action:disabled) {
+        visibility: hidden;
+    }
+
     .nav-actions :global(.nav-action:hover) {
         background: var(--link-bg-hover);
     }
@@ -230,35 +239,41 @@ const navLinks = getSiteConfig(locale).headerNavLinks || [];
     }
 
     @container (width < 48rem) {
-        .menu { max-height: calc(100dvh - 7rem); overflow-y: auto; }
+        .menu[popover] { max-height: calc(100dvh - 7rem); }
         .nav-actions :global(.nav-action) {
             width: 44px;
             height: 44px;
         }
     }
-    @media (scripting: none) {
-        .nav { flex-wrap: wrap; }
-        .menu-toggle, .nav-actions :global(button.nav-action) { display: none; }
+    @keyframes menu-appear {
+        from { opacity: 0; transform: translate(-50%, -0.5rem) scale(0.98); }
+        to { opacity: 1; transform: translateX(-50%) scale(1); }
+    }
 
+    /* Native popovers work even if the site's scripts are disabled or fail.
+       Older browsers keep the same navigation links visible. */
+    @supports not selector(:popover-open) {
         @container (width < 48rem) {
-            .menu {
+            .nav { flex-wrap: wrap; }
+            .menu-toggle { display: none; }
+            .menu[popover] {
+                display: flex;
                 position: static;
                 flex-flow: row wrap;
                 justify-content: center;
                 order: 1;
                 width: 100%;
                 max-height: none;
-                margin: 0;
                 padding: 0;
                 border: 0;
                 background: transparent;
                 box-shadow: none;
-                visibility: visible;
-                opacity: 1;
                 transform: none;
-                translate: none;
             }
             .menu .nav-item { width: auto; }
         }
+    }
+    @media (scripting: none) {
+        .nav-actions :global(button.nav-action) { display: none; }
     }
 </style>

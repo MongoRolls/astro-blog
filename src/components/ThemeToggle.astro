@@ -13,6 +13,7 @@ const t = useTranslations(locale)
   id="theme-toggle"
   class="nav-action"
   type="button"
+  disabled
   data-light={locale === 'en' ? 'Switch to light mode' : '切换到浅色'}
   data-dark={locale === 'en' ? 'Switch to dark mode' : '切换到深色'}
   aria-label={t.theme}

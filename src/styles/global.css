@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark {
+  &:where(.dark, .dark *) { @slot; }
+  @media (scripting: none) and (prefers-color-scheme: dark) { @slot; }
+}
 
 @font-face {
   font-family: "Fira Code";
@@ -55,6 +58,30 @@
   --border-color-card: rgb(var(--color-border-card));
 }
 
+@utility dark-palette {
+  color-scheme: dark;
+  --color-text-main: 230 224 221;
+  --color-text-p: 204 198 196;
+  --color-text-muted: 169 163 161;
+  --color-bg-main: 22 22 29;
+  --color-bg-muted: 33 33 40;
+  --color-bg-card: 40 40 48;
+  --color-primary: 137 180 250;
+  --color-primary-dark: 180 190 254;
+  --color-primary-glow: 180 190 254;
+  --color-brand: 180 190 254;
+  --color-post-title: 180 190 254;
+  --color-secondary: 203 166 247;
+  --color-border-main: 169 163 161;
+  --color-border-card: 52 52 60;
+  --card-shadow: 0 8px 24px rgb(17 17 27 / 0.25);
+  --card-shadow-hover: 0 14px 32px rgb(17 17 27 / 0.4);
+  --card-border-blur: 12px;
+  --link-fg: rgb(205 214 244);
+  --link-bg-hover: rgb(180 190 254 / 0.1);
+  --link-bg-active: rgb(180 190 254 / 0.17);
+}
+
 @layer base {
   :root {
     color-scheme: light;
@@ -93,28 +120,10 @@
     --link-bg-active: rgba(55, 53, 47, 0.12);
   }
 
-  html.dark {
-    color-scheme: dark;
-    --color-text-main: 230 224 221;
-    --color-text-p: 204 198 196;
-    --color-text-muted: 169 163 161;
-    --color-bg-main: 22 22 29;
-    --color-bg-muted: 33 33 40;
-    --color-bg-card: 40 40 48;
-    --color-primary: 137 180 250;
-    --color-primary-dark: 180 190 254;
-    --color-primary-glow: 180 190 254;
-    --color-brand: 180 190 254;
-    --color-post-title: 180 190 254;
-    --color-secondary: 203 166 247;
-    --color-border-main: 169 163 161;
-    --color-border-card: 52 52 60;
-    --card-shadow: 0 8px 24px rgb(17 17 27 / 0.25);
-    --card-shadow-hover: 0 14px 32px rgb(17 17 27 / 0.4);
-    --card-border-blur: 12px;
-    --link-fg: rgb(205 214 244);
-    --link-bg-hover: rgb(180 190 254 / 0.1);
-    --link-bg-active: rgb(180 190 254 / 0.17);
+  html.dark { @apply dark-palette; }
+
+  @media (scripting: none) and (prefers-color-scheme: dark) {
+    :root { @apply dark-palette; }
   }
 
   /* 基础字体设置，确保页面默认使用自定义的中英文字体 */
@@ -566,7 +575,6 @@ main :where(h2[id], h3[id], [data-article-fragment-anchor][id]) {
 
 @supports (text-autospace: normal) {
   :root {
-    color-scheme: light;
     text-autospace: normal;
   }
 }
@@ -584,19 +592,26 @@ main :where(h2[id], h3[id], [data-article-fragment-anchor][id]) {
 
 /* Semantic accents also cover titles outside the Markdown typography wrapper. */
 ::selection { background: rgb(var(--color-brand) / 0.25); color: rgb(var(--color-text-main)); }
-html.dark .prose { --tw-prose-invert-bullets: rgb(var(--color-text-muted)); --tw-prose-invert-hr: rgb(var(--color-border-card)); }
-html.dark .prose a { color: rgb(var(--color-primary)); text-decoration-color: rgb(var(--color-primary) / 0.4); }
-html.dark .prose summary { color: rgb(var(--color-brand)); }
-html.dark .prose :not(pre) > code {
-  background: rgb(var(--color-bg-muted) / 0.8);
-  color: rgb(var(--color-primary));
-  border-color: rgb(var(--color-border-card));
+@utility dark-prose-styles {
+  & .prose { --tw-prose-invert-bullets: rgb(var(--color-text-muted)); --tw-prose-invert-hr: rgb(var(--color-border-card)); }
+  & .prose a { color: rgb(var(--color-primary)); text-decoration-color: rgb(var(--color-primary) / 0.4); }
+  & .prose summary { color: rgb(var(--color-brand)); }
+  & .prose :not(pre) > code {
+    background: rgb(var(--color-bg-muted) / 0.8);
+    color: rgb(var(--color-primary));
+    border-color: rgb(var(--color-border-card));
+  }
+  & .astro-code,
+  & .astro-code span {
+    color: var(--shiki-dark) !important;
+    background-color: var(--shiki-dark-bg) !important;
+    font-style: var(--shiki-dark-font-style) !important;
+    font-weight: var(--shiki-dark-font-weight) !important;
+    text-decoration: var(--shiki-dark-text-decoration) !important;
+  }
 }
-html.dark .astro-code,
-html.dark .astro-code span {
-  color: var(--shiki-dark) !important;
-  background-color: var(--shiki-dark-bg) !important;
-  font-style: var(--shiki-dark-font-style) !important;
-  font-weight: var(--shiki-dark-font-weight) !important;
-  text-decoration: var(--shiki-dark-text-decoration) !important;
+
+html.dark { @apply dark-prose-styles; }
+@media (scripting: none) and (prefers-color-scheme: dark) {
+  :root { @apply dark-prose-styles; }
 }

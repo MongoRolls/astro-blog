@@ -57,14 +57,22 @@ const hasTableOfContents = isBlogPostPath
           root.classList.toggle('dark', dark)
           const tint = document.querySelector('meta[name="theme-color"]')
           tint.content = dark ? '#16161d' : '#ffffff'
+          tint.media = 'all'
+          const alternateTint = document.querySelectorAll('meta[name="theme-color"]')[1]
+          if (alternateTint)
+            alternateTint.media = 'not all'
 
           document.addEventListener('astro:before-swap', ({ newDocument }) => {
             const next = newDocument.documentElement
             next.classList.toggle('dark', root.classList.contains('dark'))
             if (root.dataset.themeOverride)
               next.dataset.themeOverride = root.dataset.themeOverride
-            newDocument.querySelector('meta[name="theme-color"]').content
-              = document.querySelector('meta[name="theme-color"]').content
+            const nextTints = newDocument.querySelectorAll('meta[name="theme-color"]')
+            const currentTint = document.querySelector('meta[name="theme-color"]')
+            nextTints[0].content = currentTint.content
+            nextTints[0].media = 'all'
+            if (nextTints[1])
+              nextTints[1].media = 'not all'
           })
         })()
         </script>
@@ -89,7 +97,6 @@ const hasTableOfContents = isBlogPostPath
         <CodeBlockCopy locale={locale} />
         <script>
           import { initBackToTop } from '../scripts/back-to-top'
-          import { initCodeBlockCopy } from '../scripts/code-block-copy'
           import { initNavigation } from '../scripts/navigation'
           import { initSearchDialog } from '../scripts/search-dialog'
           import { initializeThemeToggle } from '../scripts/theme-toggle'
@@ -103,7 +110,12 @@ const hasTableOfContents = isBlogPostPath
             initializeThemeToggle(signal)
             initNavigation(signal)
             initBackToTop(signal)
-            initCodeBlockCopy(signal)
+            if (document.querySelector('.prose pre')) {
+              void import('../scripts/code-block-copy').then(({ initCodeBlockCopy }) => {
+                if (!signal.aborted)
+                  initCodeBlockCopy(signal)
+              }).catch(() => {})
+            }
           })
           document.addEventListener('astro:before-swap', () => controls?.abort())
         </script>

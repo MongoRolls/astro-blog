@@ -26,6 +26,8 @@
 | 构建期内容处理 | `astro.config.mjs`、`src/utils/remark-*`；不能仅凭运行时引用判断代码是否无用 |
 | 图片与 OSS | `src/config/env.ts`、`src/config/image.ts`、`scripts/oss-sync.mjs` 及下方约束 |
 
+新增与重构 UI 遵循 [原生优先前端规范](../docs/frontend-spec.md)：优先静态 HTML、原生控件和 CSS，无法可靠实现时才写必要的 JavaScript，并验证渐进增强与资源体积。
+
 UI 变更复用现有基础组件和主题变量，保留键盘操作、焦点恢复、`aria-*`、减少动态效果偏好及 Astro 页面切换时的事件清理。新增设计令牌时同步更新 `UI-THEME.md`；布局变更检查桌面目录栏和移动端边距。
 
 ## 图片与环境

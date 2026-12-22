@@ -15,7 +15,7 @@ const thread = `${locale}:${commentKey}`
 {endpoint && (
   <section class="mc" data-readonly={readOnly ? 'true' : 'false'} data-thread={thread} data-api={endpoint} aria-labelledby="discussion" lang={locale}>
     <h2 id="discussion">{english ? 'Comments' : '评论'}</h2>
-    <div data-top-composer>
+    <div data-top-composer inert>
       <div id="comment-composer" data-composer>
         <form novalidate hidden={readOnly}>
           <div data-target hidden><h3></h3><button type="button" data-cancel>{english ? 'Cancel' : '取消'}</button></div>
@@ -74,5 +74,90 @@ const thread = `${locale}:${commentKey}`
   </section>
 )}
 <script>
-  import '../scripts/comments'
+  let current: HTMLElement | null = null
+  let stop: (() => void) | undefined
+
+  function init() {
+    const el = document.querySelector<HTMLElement>('.mc[data-thread]')
+    if (el === current)
+      return
+    stop?.()
+    current = el
+    if (!el)
+      return
+
+    const lifecycle = new AbortController()
+    const { signal } = lifecycle
+    const composer = el.querySelector<HTMLElement>('[data-top-composer]')!
+    const loading = el.querySelector<HTMLElement>('[data-loading] span')!
+    const retry = el.querySelector<HTMLButtonElement>('[data-loading] button')!
+    const t = (zh: string, en: string) => el.lang === 'en' ? en : zh
+    let dispose: (() => void) | undefined
+    let pending = false
+    let moduleFailed = false
+    let observer: IntersectionObserver | undefined
+
+    async function activate() {
+      if (pending || dispose || moduleFailed || signal.aborted)
+        return
+      pending = true
+      observer?.disconnect()
+      loading.textContent = t('加载评论中…', 'Loading comments…')
+      retry.hidden = true
+      try {
+        const { mountComments } = await import('../scripts/comments')
+        if (signal.aborted || !el?.isConnected)
+          return
+        dispose = mountComments(el)
+        composer.inert = false
+      }
+      catch {
+        if (!signal.aborted) {
+          moduleFailed = true
+          loading.textContent = t('暂时无法加载评论。', 'Comments unavailable.')
+          retry.textContent = t('重新加载页面', 'Reload page')
+          retry.hidden = false
+        }
+      }
+      finally {
+        pending = false
+      }
+    }
+
+    stop = () => {
+      lifecycle.abort()
+      observer?.disconnect()
+      dispose?.()
+    }
+    retry.addEventListener('click', () => {
+      if (moduleFailed)
+        location.reload()
+      else if (!dispose)
+        void activate()
+    }, { signal })
+    el.addEventListener('pointerdown', () => void activate(), { signal, passive: true })
+    el.addEventListener('focusin', () => void activate(), { signal })
+    window.addEventListener('hashchange', () => {
+      if (location.hash.startsWith('#comment-') || location.hash === '#discussion')
+        void activate()
+    }, { signal })
+    if (location.hash.startsWith('#comment-') || location.hash === '#discussion' || !('IntersectionObserver' in window)) {
+      void activate()
+    }
+    else {
+      observer = new IntersectionObserver((entries) => {
+        if (entries.some(entry => entry.isIntersecting))
+          void activate()
+      }, { rootMargin: '400px 0px' })
+      observer.observe(el)
+    }
+  }
+
+  document.addEventListener('astro:page-load', init)
+  document.addEventListener('astro:before-swap', () => {
+    stop?.()
+    stop = undefined
+    current = null
+  })
+  init()
 </script>
