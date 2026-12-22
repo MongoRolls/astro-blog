@@ -53,7 +53,7 @@ const { minutesRead } = remarkPluginFrontmatter;
 <BaseLayout locale={locale} alternateUrls={alternateUrls} languageFallbackPath="/blog/" title={seo?.title ?? title} description={summary} image={ogImage} pageType="article" keywords={keywords} author={author} publishDate={publishDate} updatedDate={updatedDate} tags={tags} headings={headings}>
     <div class="relative lg:flex lg:gap-10">
         <!-- 主要内容 -->
-        <article data-pagefind-body class="w-full lg:max-w-[674px]">
+        <article data-pagefind-body class="w-full min-w-0">
             <header class="mb-8">
                 {coverImage && (
                     <figure class="post-cover">

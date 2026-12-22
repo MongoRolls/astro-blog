@@ -52,14 +52,6 @@ const years = Map.groupBy(entries, entry => entry.date.slice(0, 4))
 </BaseLayout>
 
 <style>
-    :global(body):has(.archive) {
-        --content-width: 44rem;
-    }
-
-    :global(main):has(.archive) {
-        max-width: calc(44rem + 2 * 10rem);
-    }
-
     .archive {
         font-family: system-ui, "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
         line-height: 1.55;
@@ -116,8 +108,17 @@ const years = Map.groupBy(entries, entry => entry.date.slice(0, 4))
         white-space: nowrap;
     }
 
+    a {
+        text-decoration: none;
+    }
+
     a:is(:hover, :focus-visible) {
-        text-decoration: underline;
-        text-underline-offset: 0.2em;
+        color: rgb(var(--color-brand));
+    }
+
+    a:focus-visible {
+        outline: 2px solid rgb(var(--color-brand));
+        outline-offset: 3px;
+        border-radius: 2px;
     }
 </style>
