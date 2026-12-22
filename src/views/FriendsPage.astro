@@ -36,11 +36,12 @@ const sections = [
     description: locale === 'zh-CN' ? '单向收藏，平时常去翻阅的独立博客与技术周刊' : 'One-way blogroll of independent sites and tech weeklies I follow',
     cards: readingBlogs.map(blog => ({
       name: blog.name[locale],
-      subtitle: blog.domain,
+      subtitle: blog.author === blog.name[locale] ? blog.domain : `${blog.author} · ${blog.domain}`,
       description: blog.note[locale],
       href: blog.href,
       tags: blog.tags[locale],
       tone: blog.tone,
+      avatar: blog.avatar,
       monogram: blog.monogram,
       rssHref: blog.rss,
       badgeLabel: blog.rss ? undefined : 'Site',
