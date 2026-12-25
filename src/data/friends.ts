@@ -371,27 +371,6 @@ export const readingBlogs: readonly ReadingBlogItem[] = [
     },
   },
   {
-    id: 'windrunnermax',
-    monogram: 'WM',
-    avatar: '/friends/windrunnermax.webp',
-    author: 'WindRunnerMax',
-    tone: 'lavender',
-    name: {
-      'zh-CN': 'WindRunnerMax',
-      'en': 'WindRunnerMax',
-    },
-    domain: 'blog.touchczy.top',
-    href: 'https://blog.touchczy.top',
-    tags: {
-      'zh-CN': ['前端开发', '富文本编辑器', '学习笔记'],
-      'en': ['Frontend', 'Rich Text Editors', 'Study Notes'],
-    },
-    note: {
-      'zh-CN': 'EveryDay 个人博客与学习笔记，收录前端基础、浏览器、React、富文本编辑器及工程实践。',
-      'en': 'The EveryDay blog and learning notes on frontend fundamentals, browsers, React, rich text editors, and engineering.',
-    },
-  },
-  {
     id: 'peterchen97',
     monogram: '茶',
     avatar: '/friends/peterchen97.webp',
