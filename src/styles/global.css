@@ -263,8 +263,16 @@
     padding: 1rem;
     box-shadow: none;
     margin: 1.4rem 0;
-    overflow: auto;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-x: hidden;
+    overflow-y: auto;
     max-height: 75vh;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--color-text-muted) / 0.35) transparent;
     border: 1px solid rgb(var(--color-border-main) / 0.12);
     background-color: rgb(var(--color-bg-muted) / 0.9);
     line-height: 1.6;
@@ -274,6 +282,8 @@
     font-family: var(--font-mono);
     font-size: 0.95em;
     font-weight: 500;
+    white-space: inherit;
+    overflow-wrap: inherit;
   }
 
   .prose :where(summary):not(:where(.not-prose, .not-prose *)) {
@@ -427,7 +437,7 @@
   margin-bottom: 0.75em;
 }
 
-/* 小屏正文：长内容在各自容器内换行或滚动，保留代码原始格式。 */
+/* 小屏正文：长代码自动折行，宽表格在自身区域横向滚动。 */
 @media (max-width: 767px) {
   .prose {
     overflow-wrap: anywhere;
@@ -464,9 +474,7 @@
   }
 
   .prose :where(pre):not(:where(.not-prose, .not-prose *)) {
-    max-width: 100%;
     padding: 1rem 0.875rem;
-    overflow-wrap: normal;
   }
 
   .prose :where(table):not(:where(.not-prose, .not-prose *)) {

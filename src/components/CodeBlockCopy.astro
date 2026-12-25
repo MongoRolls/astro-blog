@@ -18,11 +18,14 @@ const t = useTranslations(locale)
 <style>
   :global(.prose .code-block-wrapper) {
     position: relative;
+    min-width: 0;
+    max-width: 100%;
     margin-block: 1.7142857em;
   }
 
   :global(.prose .code-block-wrapper > pre) {
     margin-block: 0;
+    padding-inline-end: 3.25rem;
   }
 
   :global(.code-copy-button) {
