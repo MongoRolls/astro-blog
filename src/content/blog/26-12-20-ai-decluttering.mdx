@@ -11,7 +11,7 @@ seo:
   image:
     src: '26-12-20-ai-decluttering/cover.webp'
     alt: '黏土小机器人把贴着红心的黑胶唱片放进五个彩色唱片筐中的一个。'
-  description: '我怎么用 AI 整理歌单、笔记和 B 站收藏，定时收集各个平台的资讯，跟进博客更新，以及处理浏览器里的重复操作。'
+  description: '我怎么用 AI 整理歌单、笔记和 B 站收藏，定时收集各个平台的资讯，跟进博客更新，以及通过 AI 操作浏览器和其他应用。'
   pageType: article
 ---
 
@@ -37,20 +37,20 @@ import { resolveBlogImageSrc } from '../../config/image'
 
 我现在较少使用 RSS。有时过了一段时间，想了解某个博客的近期更新，就让 AI 列出这段时间发布的文章，再从中选择感兴趣的内容阅读。
 
-## 03 浏览器里的重复操作
+<span id="03-浏览器里的重复操作"></span>
 
-工作中，偶尔要在后台给一批记录改同一个设置。碰上不支持批量操作的页面，就得逐条点进去，修改、保存，再退回列表。最费神的是中途被打断，回来还得确认刚才改到了哪一条。
+## 03 屏幕操作
 
-作为前端开发，我也可以编写脚本处理这些操作。但有些任务并不经常出现，编写和调试脚本的成本可能高于手动完成的成本。
+以前我比较常用 [ego lite](https://www.egolite.app/)，它本身就是一个浏览器，Codex、Claude Code 可以直接操作我已经登录的网页。像整理收藏、批量修改后台记录、录入信息这些事，我只需要说明操作的范围和规则，不必自己逐条点击，也不用特意写脚本。
 
-最近，ChatGPT 桌面端推出了 **Skydive**。用语音或文字说明要做的事，它就能看着屏幕，替我在浏览器和其他应用里点击、输入。
+最近，ChatGPT 桌面端推出了 **Skydive**。和浏览器操作不同，它能直接看着整个屏幕，在浏览器和其他应用里点击、输入和滚动。我可以一边用语音说明需求，一边看它操作。
 
 <figure>
   <img src={resolveBlogImageSrc('26-12-20-ai-decluttering/skydive.webp')} alt="ChatGPT 桌面端左下角，鼠标悬停在头像旁的 Skydive 按钮上" loading="lazy" />
   <figcaption>ChatGPT 桌面端的 Skydive 入口 · <a href="https://openai.com/index/meet-skydive/">OpenAI 官方介绍</a></figcaption>
 </figure>
 
-对于这类操作，我只需要说明修改范围和规则，最后核对结果。即便 AI 的操作速度略慢，我也愿意等待。
+现在电脑上大部分日常操作，Skydive 都可以代劳。最让我惊讶的是，很多时候它比我自己动手还要快。我只需要把事情说清楚，最后核对一下结果。
 
 <span id="04-还没整理的微信备注"></span>
 
