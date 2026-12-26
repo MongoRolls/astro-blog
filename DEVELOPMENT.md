@@ -18,6 +18,14 @@ pnpm build
 pnpm preview
 ```
 
+## 评论区验证
+
+- `pnpm dev` 在未设置 `PUBLIC_COMMENTS_URL` 时通过本地代理只读预览公开评论。生产构建默认使用正式接口。要禁用评论可将该变量显式设为空字符串。只读构建使用 `PUBLIC_COMMENTS_READONLY=1 pnpm build`。
+- `pnpm test:comments` 检查讨论串结构、版本、草稿、署名链接与贴纸。`pnpm verify` 还会运行 lint、类型检查、生产构建和首载预算检查。
+- 写入测试请使用隔离服务。构建时将 `PUBLIC_COMMENTS_URL` 指向本机接口，预览站点的来源须在该服务的允许列表中。相邻评论服务仓库的 `python3 cloud-go/ci/integration.py --local` 独立验证 Go 接口与临时数据库，结束后自动退出。
+
+手动回归时，先在中英文文章之间切换，再试主评论和两个不同的回复框。草稿应按语言、文章、回复对象隔离，邮箱不写入会话存储。按 Esc 依次退出贴纸选择、预览或回复，Ctrl / ⌘ + Enter 可提交。断线后原样重试应复用提交编号，收到回执后只重取列表。检查直达链接 `#comment-<id>` 时也要覆盖首次加载失败和原评论已撤回的情况。
+
 ## 项目结构
 
 ```text

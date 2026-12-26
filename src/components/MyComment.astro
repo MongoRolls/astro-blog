@@ -15,6 +15,7 @@ const thread = `${locale}:${commentKey}`
 {endpoint && (
   <section class="mc" data-readonly={readOnly ? 'true' : 'false'} data-thread={thread} data-api={endpoint} aria-labelledby="discussion" lang={locale}>
     <h2 id="discussion">{english ? 'Comments' : '评论'}</h2>
+    <p data-missing-comment role="status" hidden>{english ? 'This comment is no longer visible.' : '这条评论暂时不可见。'}</p>
     <div data-top-composer inert hidden>
       <div id="comment-composer" data-composer>
         <form novalidate hidden={readOnly}>
@@ -23,22 +24,23 @@ const thread = `${locale}:${commentKey}`
             <legend class="sr-only">{english ? 'Optional author details' : '选填署名信息'}</legend>
             <label class="comment-identity-field">
               <span>{english ? 'Name' : '昵称'}</span>
-              <input name="nick" aria-label={english ? 'Nickname (optional)' : '昵称（选填）'} placeholder={english ? 'Optional' : '选填'} autocomplete="nickname" maxlength="32" />
+              <input name="nick" aria-label={english ? 'Nickname (optional)' : '昵称（选填）'} placeholder={english ? 'Optional' : '选填'} aria-describedby="comment-feedback" autocomplete="nickname" maxlength="32" />
             </label>
             <label class="comment-identity-field">
               <span>{english ? 'Email' : '邮箱'}</span>
-              <input name="email" aria-label={english ? 'Email (optional, private)' : '邮箱（选填，不公开）'} placeholder={english ? 'Private' : '不公开'} type="email" autocomplete="off" maxlength="254" />
+              <input name="email" aria-label={english ? 'Email (optional, private)' : '邮箱（选填，不公开）'} placeholder={english ? 'Private' : '不公开'} type="email" aria-describedby="comment-feedback" autocomplete="off" maxlength="254" />
             </label>
             <label class="comment-identity-field">
               <span>{english ? 'Website' : '网址'}</span>
-              <input name="website" aria-label={english ? 'Website (optional, public)' : '域名（选填，公开）'} placeholder={english ? 'Optional' : '选填'} type="url" autocomplete="url" maxlength="2048" aria-describedby="comment-website-hint" />
+              <input name="website" aria-label={english ? 'Website (optional, public)' : '网址（选填，公开）'} placeholder={english ? 'Public link' : '公开链接'} type="url" autocomplete="url" maxlength="2048" aria-describedby="comment-website-hint comment-feedback" />
             </label>
             <small id="comment-website-hint" class="sr-only">{english ? 'Linked from your nickname. Start with https:// or http://.' : '公开为署名链接，请以 https:// 或 http:// 开头。'}</small>
           </fieldset>
           <textarea aria-label={english ? 'Comment' : '评论内容'} required aria-describedby="comment-length comment-feedback" rows="2" placeholder={english ? 'Share a thought or suggest an addition…' : '聊聊你的看法，或补充一条建议…'}></textarea>
+          <div id="comment-preview" data-preview hidden tabindex="0" role="region" aria-label={english ? 'Comment preview' : '评论预览'}></div>
           <input name="company" hidden tabindex="-1" autocomplete="off" aria-hidden="true" />
           <footer class="comment-toolbar">
-            <button type="submit" disabled>{english ? 'Post' : '发布'}</button>
+            <button type="submit" disabled aria-keyshortcuts="Control+Enter Meta+Enter">{english ? 'Post' : '发布'}</button>
             <div class="comment-sticker-tools">
               <button type="button" data-sticker-toggle aria-expanded="false" aria-controls="comment-sticker-picker" disabled aria-label={english ? 'Stickers' : '贴纸'} title={english ? 'Stickers' : '贴纸'}>
                 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
@@ -52,6 +54,7 @@ const thread = `${locale}:${commentKey}`
                 <a class="comment-sticker-credit" href="https://smoji.zsh.moe/" target="_blank" rel="noopener noreferrer">{english ? 'Stickers via Smoji' : '表情来源：Smoji'}</a>
               </div>
             </div>
+            <button type="button" data-preview-toggle disabled aria-expanded="false" aria-controls="comment-preview">{english ? 'Preview' : '预览'}</button>
             <small id="comment-length" data-length>0/500</small>
           </footer>
           <div class="comment-note">
@@ -115,6 +118,8 @@ const thread = `${locale}:${commentKey}`
       catch {
         if (!signal.aborted) {
           moduleFailed = true
+          if (location.hash.startsWith('#comment-'))
+            el?.scrollIntoView()
           loading.textContent = t('暂时无法加载评论。', 'Comments unavailable.')
           retry.textContent = t('重新加载页面', 'Reload page')
           retry.hidden = false

@@ -396,6 +396,19 @@ export function commentLength(value: string) {
   return Array.from(text).length
 }
 
+export function stickerImage(id: string, label: string, size: number) {
+  const image = new Image(size, size)
+  image.alt = label
+  image.referrerPolicy = 'no-referrer'
+  image.loading = 'lazy'
+  image.decoding = 'async'
+  image.addEventListener('error', () => {
+    image.replaceWith(image.classList.contains('comment-sticker') ? `[${label}]` : label)
+  }, { once: true })
+  image.src = commentStickerPath(id)
+  return image
+}
+
 export function appendCommentBody(target: HTMLElement, value: string, english: boolean) {
   let start = 0
   for (const match of value.matchAll(markerPattern)) {
@@ -403,16 +416,21 @@ export function appendCommentBody(target: HTMLElement, value: string, english: b
     if (!sticker || match.index === undefined)
       continue
     target.append(value.slice(start, match.index))
-    const image = document.createElement('img')
+    const image = stickerImage(sticker.id, english ? sticker.en : sticker.zh, 48)
     image.className = 'comment-sticker'
-    image.src = commentStickerPath(sticker.id)
-    image.alt = english ? sticker.en : sticker.zh
-    image.width = image.height = 48
-    image.referrerPolicy = 'no-referrer'
-    image.loading = 'lazy'
-    image.decoding = 'async'
     target.append(image)
     start = match.index + match[0].length
   }
   target.append(value.slice(start))
+}
+
+export function stickerDeletionRange(value: string, caret: number, key: 'Backspace' | 'Delete') {
+  if (key === 'Backspace' ? value[caret - 1] !== ']' : value[caret] !== '[')
+    return
+  for (const match of value.matchAll(markerPattern)) {
+    const start = match.index!
+    const end = start + match[0].length
+    if ((key === 'Backspace' ? end : start) === caret && stickersByID.has(match[1]!))
+      return [start, end] as const
+  }
 }
