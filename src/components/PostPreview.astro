@@ -99,8 +99,9 @@ const formattedWords = formatWordCount(words)
 <style>
   .post-feed-item {
     display: flex;
-    flex-direction: column;
-    gap: 1.1rem;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 1.75rem;
   }
 
   .post-feed-item + .post-feed-item {
@@ -110,12 +111,15 @@ const formattedWords = formatWordCount(words)
   }
 
   .feed-copy {
+    flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
   }
 
   .feed-cover {
-    width: 100%;
+    flex: none;
+    width: 32%;
+    aspect-ratio: 3 / 2;
     overflow: hidden;
     border-radius: 0.55rem;
     background: rgb(var(--color-bg-muted));
@@ -124,8 +128,7 @@ const formattedWords = formatWordCount(words)
   img {
     display: block;
     width: 100%;
-    height: auto;
-    aspect-ratio: 1200 / 630;
+    height: 100%;
     object-fit: cover;
   }
 
@@ -186,27 +189,20 @@ const formattedWords = formatWordCount(words)
     color: rgb(var(--color-brand) / 0.75);
   }
 
-  .post-feed-item:first-of-type h2 {
-    font-size: clamp(1.35rem, 1rem + 1vw, 1.625rem);
-  }
-
-  @media (min-width: 601px) {
-    .post-feed-item:not(:first-of-type) {
-      flex-direction: row-reverse;
-      align-items: center;
-      gap: 1.75rem;
+  @media (max-width: 600px) {
+    .post-feed-item {
+      align-items: flex-start;
+      gap: 0.875rem;
     }
 
-    .post-feed-item:not(:first-of-type) .feed-copy {
-      flex: 1;
+    .post-feed-item + .post-feed-item {
+      padding-top: 1.25rem;
+      margin-top: 1.25rem;
     }
 
-    .post-feed-item:not(:first-of-type) .feed-cover {
-      width: 32%;
-    }
-
-    .post-feed-item:not(:first-of-type) img {
-      aspect-ratio: 3 / 2;
+    .feed-cover {
+      width: 28%;
+      max-width: 9rem;
     }
   }
 </style>
