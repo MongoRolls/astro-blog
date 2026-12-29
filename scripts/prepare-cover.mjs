@@ -3,7 +3,7 @@
  *   pnpm cover:prepare <input-image> <content-id> [--name cover.webp] [--quality 84] [--site-og]
  *
  * 默认输出到 public/blog/{content-id}/cover.webp（供 pnpm oss:sync 上传到 blog/{content-id}/cover.webp）。
- * 使用 --site-og 时输出到 public/cover-images/og-default.webp。
+ * 使用 --site-og 时更新站点默认分享图。
  */
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
@@ -11,7 +11,7 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import sharp from 'sharp'
-import { COVER_HEIGHT, COVER_WIDTH, MAX_COVER_BYTES } from '../src/config/image-assets.mjs'
+import { COVER_HEIGHT, COVER_WIDTH, DEFAULT_OG_IMAGE, MAX_COVER_BYTES } from '../src/config/image-assets.mjs'
 import { writeFileAtomic } from '../src/utils/write-file-atomic.mjs'
 
 const QUALITY_FALLBACKS = [84, 78, 72, 66, 60, 54, 48, 40]
@@ -80,7 +80,7 @@ async function main() {
 
   const resolvedInput = path.resolve(input)
   const outputPath = siteOg
-    ? path.join(rootDirectory, 'public/cover-images/og-default.webp')
+    ? path.join(rootDirectory, 'public', DEFAULT_OG_IMAGE)
     : path.join(rootDirectory, 'public/blog', contentId, name)
 
   const result = await encodeWebpUnderBudget(resolvedInput, quality)
@@ -97,7 +97,7 @@ async function main() {
     console.log(`  frontmatter seo.image.src: ${JSON.stringify(`${contentId}/${name}`)}`)
   }
   else {
-    console.log('  OSS key : blog/cover-images/og-default.webp')
+    console.log(`  Site URL: /${DEFAULT_OG_IMAGE}`)
   }
 }
 

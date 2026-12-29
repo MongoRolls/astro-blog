@@ -3,12 +3,10 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { imageSource } from './env'
-import { OSS_PREFIX, ossAsset } from './image-assets.mjs'
+import { DEFAULT_OG_IMAGE, OSS_PREFIX, ossAsset } from './image-assets.mjs'
 
 export { COVER_HEIGHT, COVER_WIDTH, ossAsset } from './image-assets.mjs'
 
-const LOCAL_DEFAULT_OG_IMAGE = '/cover-images/og-default.webp'
-const OSS_DEFAULT_OG_IMAGE = ossAsset('cover-images/og-default.webp')
 const OSS_HERO_IMAGE = ossAsset('site/blog-cover.webp')
 const EXTERNAL_OR_ROOT_RE = /^(?:https?:\/\/|\/)/
 
@@ -66,8 +64,8 @@ export function resolveBlogImageSrc(rawSrc?: string, options?: { source?: ImageS
   return ossAsset(normalizedKey)
 }
 
-export function getDefaultOgImageSrc(options?: { source?: ImageSource }) {
-  return resolveSource(options) === 'local' ? LOCAL_DEFAULT_OG_IMAGE : OSS_DEFAULT_OG_IMAGE
+export function getDefaultOgImageSrc() {
+  return `/${DEFAULT_OG_IMAGE}`
 }
 
 export function getPostCoverSrc(data: CoverFields, options?: { source?: ImageSource }) {
@@ -99,7 +97,7 @@ export function getPostOgImage(
   if (cover)
     return { src: cover.src, alt: cover.alt }
   return {
-    src: getDefaultOgImageSrc(options),
+    src: getDefaultOgImageSrc(),
     alt: fallbackAlt,
   }
 }

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { parseFrontmatter } from 'astro/markdown'
 import sharp from 'sharp'
-import { COVER_HEIGHT, COVER_WIDTH, MAX_COVER_BYTES, ossAsset } from '../src/config/image-assets.mjs'
+import { COVER_HEIGHT, COVER_WIDTH, DEFAULT_OG_IMAGE, MAX_COVER_BYTES, ossAsset } from '../src/config/image-assets.mjs'
 import { getContentSlug } from '../src/publishing/metadata.ts'
 
 const rootDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -135,7 +135,7 @@ async function auditStagedCovers(posts) {
     const key = path.relative(stagedBlogDirectory, file).split(path.sep).join('/')
     return /^cover.*\.webp$/i.test(path.basename(file)) || configured.has(key)
   })
-  targets.push(path.join(rootDirectory, 'public/cover-images/og-default.webp'))
+  targets.push(path.join(rootDirectory, 'public', DEFAULT_OG_IMAGE))
   const errors = []
   let checked = 0
 
