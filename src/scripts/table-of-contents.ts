@@ -1,15 +1,7 @@
 interface TocEntry {
   link: HTMLAnchorElement
   heading: HTMLElement
-  sectionIndex: number
   top: number
-}
-
-interface TocSectionRef {
-  element: HTMLElement
-  chapter: TocEntry
-  branch: HTMLElement | null
-  toggle: HTMLButtonElement | null
 }
 
 interface ScrollMetrics {
@@ -18,53 +10,14 @@ interface ScrollMetrics {
   endY: number
 }
 
-function collectTocRefs(nav: HTMLElement) {
-  const sectionElements = Array.from(nav.querySelectorAll<HTMLElement>('.toc-section'))
-  const sections: TocSectionRef[] = []
+function collectEntries(nav: HTMLElement) {
   const entries: TocEntry[] = []
-
-  for (const element of sectionElements) {
-    const chapterLink = element.querySelector<HTMLAnchorElement>('.toc-chapter[data-heading-id]')
-    const chapterHeading = chapterLink?.dataset.headingId
-      ? document.getElementById(chapterLink.dataset.headingId)
-      : null
-
-    if (!chapterLink || !chapterHeading)
-      continue
-
-    const sectionIndex = sections.length
-    const chapter: TocEntry = {
-      link: chapterLink,
-      heading: chapterHeading,
-      sectionIndex,
-      top: 0,
-    }
-    entries.push(chapter)
-
-    const branch = element.querySelector<HTMLElement>('.toc-branch')
-    const toggle = element.querySelector<HTMLButtonElement>('.toc-toggle')
-    const childLinks = branch
-      ? Array.from(branch.querySelectorAll<HTMLAnchorElement>('[data-heading-id]'))
-      : []
-
-    for (const childLink of childLinks) {
-      const childHeading = childLink.dataset.headingId
-        ? document.getElementById(childLink.dataset.headingId)
-        : null
-      if (childHeading) {
-        entries.push({
-          link: childLink,
-          heading: childHeading,
-          sectionIndex,
-          top: 0,
-        })
-      }
-    }
-
-    sections.push({ element, chapter, branch, toggle })
+  for (const link of nav.querySelectorAll<HTMLAnchorElement>('a[data-heading-id]')) {
+    const heading = document.getElementById(link.dataset.headingId ?? '')
+    if (heading)
+      entries.push({ link, heading, top: 0 })
   }
-
-  return { sections, entries }
+  return entries
 }
 
 function measureLayout(entries: TocEntry[], content: HTMLElement): ScrollMetrics {
@@ -95,37 +48,17 @@ function computeReadingProgress(scrollY: number, metrics: ScrollMetrics, maxScro
 }
 
 function resolveActiveEntry(entries: TocEntry[], scrollY: number, offset: number, maxScroll: number) {
-  if (scrollY >= maxScroll - 4)
+  if (maxScroll > 0 && scrollY >= maxScroll - 4)
     return entries.at(-1)!
 
   const probe = scrollY + offset + 8
-  let active = entries[0]
+  let active: TocEntry | undefined
   for (const entry of entries) {
     if (entry.top > probe)
       break
     active = entry
   }
   return active
-}
-
-function syncBranches(
-  sections: TocSectionRef[],
-  activeChapterIndex: number,
-  overrides: Map<number, boolean>,
-) {
-  sections.forEach(({ element, branch, toggle }, index) => {
-    element.toggleAttribute('data-current', index === activeChapterIndex)
-    if (!branch || !toggle)
-      return
-
-    // 保留键盘焦点所在子目录的展开状态，避免焦点丢失
-    const expanded = branch.contains(document.activeElement)
-      || (overrides.get(index) ?? index === activeChapterIndex)
-    branch.toggleAttribute('data-collapsed', !expanded)
-    branch.inert = !expanded
-    branch.setAttribute('aria-hidden', String(!expanded))
-    toggle.setAttribute('aria-expanded', String(expanded))
-  })
 }
 
 function keepLinkVisible(scroller: HTMLElement, nav: HTMLElement, targetLink: HTMLAnchorElement) {
@@ -137,17 +70,17 @@ function keepLinkVisible(scroller: HTMLElement, nav: HTMLElement, targetLink: HT
     scroller.scrollTop += rect.top - viewport.top - scroller.clientHeight / 2
 }
 
-export function mountTableOfContents(nav: HTMLElement, signal: AbortSignal, overrides: Map<number, boolean>) {
+export function mountTableOfContents(nav: HTMLElement, signal: AbortSignal) {
   const scroller = nav.querySelector<HTMLElement>('.toc-scroll')
-  const outline = nav.querySelector<HTMLElement>('.toc-outline')
+  const outline = nav.querySelector<HTMLElement>('.toc-list')
   const progress = nav.querySelector<HTMLElement>('.toc-progress')
   const percentLabel = nav.querySelector<HTMLElement>('.toc-percent')
   const topButton = nav.querySelector<HTMLButtonElement>('.toc-top')
   if (!scroller || !outline || !progress || !percentLabel || !topButton)
     return
 
-  const { sections, entries } = collectTocRefs(nav)
-  if (!entries.length || !sections.length)
+  const entries = collectEntries(nav)
+  if (!entries.length)
     return
 
   const content = entries[0].heading.closest<HTMLElement>('.prose')
@@ -158,10 +91,8 @@ export function mountTableOfContents(nav: HTMLElement, signal: AbortSignal, over
   let frame = 0
   let dirty = true
   let outlineChanged = true
-  let branchesDirty = true
   let previousPercent = -1
   let metrics: ScrollMetrics = { offset: 96, startY: 0, endY: 1 }
-  let activeChapterIndex = -1
   let activeLink: HTMLAnchorElement | undefined
 
   const update = () => {
@@ -181,35 +112,19 @@ export function mountTableOfContents(nav: HTMLElement, signal: AbortSignal, over
       progress.style.setProperty('--remaining', String(100 - percent))
     }
 
-    const currentEntry = resolveActiveEntry(entries, scrollY, metrics.offset, maxScroll)
-    const chapterIndex = currentEntry.sectionIndex
-    if (chapterIndex !== activeChapterIndex) {
-      if (activeChapterIndex !== -1)
-        overrides.delete(chapterIndex)
-      activeChapterIndex = chapterIndex
-      branchesDirty = true
-    }
-
-    if (branchesDirty) {
-      branchesDirty = false
-      syncBranches(sections, chapterIndex, overrides)
+    const currentLink = resolveActiveEntry(entries, scrollY, metrics.offset, maxScroll)?.link
+    if (activeLink !== currentLink) {
+      activeLink?.removeAttribute('aria-current')
+      activeLink = currentLink
+      activeLink?.setAttribute('aria-current', 'location')
       outlineChanged = true
     }
 
-    const activeSection = sections[chapterIndex]
-    const visibleLink = currentEntry.link.closest<HTMLElement>('.toc-branch')?.inert
-      ? activeSection.chapter.link
-      : currentEntry.link
-
-    const activeChanged = activeLink !== visibleLink
-    if (activeChanged) {
-      activeLink?.removeAttribute('aria-current')
-      activeLink = visibleLink
-      activeLink.setAttribute('aria-current', 'location')
-    }
-
-    if (activeChanged || outlineChanged) {
-      keepLinkVisible(scroller, nav, visibleLink)
+    if (outlineChanged) {
+      if (activeLink)
+        keepLinkVisible(scroller, nav, activeLink)
+      else
+        scroller.scrollTop = 0
       outlineChanged = false
     }
   }
@@ -229,21 +144,6 @@ export function mountTableOfContents(nav: HTMLElement, signal: AbortSignal, over
     refreshOutline()
   }
 
-  const refreshBranches = () => {
-    branchesDirty = true
-    schedule()
-  }
-
-  sections.forEach(({ toggle }, index) => {
-    toggle?.addEventListener('click', () => {
-      overrides.set(index, toggle.getAttribute('aria-expanded') !== 'true')
-      outlineChanged = true
-      refreshBranches()
-    }, { signal })
-  })
-
-  nav.addEventListener('focusin', refreshBranches, { signal })
-  nav.addEventListener('focusout', refreshBranches, { signal })
   topButton.addEventListener('click', () => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     window.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' })
@@ -256,11 +156,6 @@ export function mountTableOfContents(nav: HTMLElement, signal: AbortSignal, over
   contentObserver.observe(content)
 
   const outlineObserver = new ResizeObserver(refreshOutline)
-  // 两组分支等高地一开一合时，大纲总高度可能不变，结束后仍须保持当前链接可见。
-  outline.addEventListener('transitionend', (event) => {
-    if (event.propertyName === 'grid-template-rows')
-      refreshOutline()
-  }, { signal })
   outlineObserver.observe(outline)
 
   document.fonts?.ready.then(() => {
@@ -277,14 +172,5 @@ export function mountTableOfContents(nav: HTMLElement, signal: AbortSignal, over
     cancelAnimationFrame(frame)
     delete nav.dataset.ready
     activeLink?.removeAttribute('aria-current')
-    for (const { element, branch, toggle } of sections) {
-      element.removeAttribute('data-current')
-      if (branch && toggle) {
-        branch.inert = false
-        branch.removeAttribute('data-collapsed')
-        branch.removeAttribute('aria-hidden')
-        toggle.setAttribute('aria-expanded', 'true')
-      }
-    }
   }, { once: true })
 }

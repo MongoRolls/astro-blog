@@ -38,72 +38,37 @@ const { headings, locale = defaultLocale } = Astro.props
 const t = useTranslations(locale)
 const groups = buildTocGroups(headings)
 const headingTitle = locale === 'en' ? 'On this page' : t.common.content
-const togglePrefix = locale === 'en' ? 'Toggle subsections: ' : '展开或收起子章节：'
 const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
 ---
 
 {groups.length > 0 && (
-  <nav data-pagefind-ignore class="toc" aria-label={t.common.content}>
+  <nav data-pagefind-ignore class="toc hidden lg:block" aria-label={t.common.content}>
     <div class="toc-panel">
       <div class="toc-header">
         <span class="toc-title">{headingTitle}</span>
       </div>
 
       <div class="toc-scroll">
-        <div class="toc-outline">
-          <ul class="toc-list">
-            {groups.map(({ heading, children }, index) => (
-              <li class="toc-section">
-                <div class="toc-row">
-                  <a
-                    class="toc-link toc-chapter"
-                    href={`#${heading.slug}`}
-                    data-heading-id={heading.slug}
-                  >
-                    {heading.text}
-                  </a>
-                  {children.length > 0 && (
-                    <button
-                      class="toc-toggle"
-                      type="button"
-                      aria-label={`${togglePrefix}${heading.text}`}
-                      aria-expanded="true"
-                      aria-controls={`toc-children-${index}`}
-                    >
-                      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
-                        <path
-                          d="m5 6 3 3 3-3"
-                          stroke="currentColor"
-                          stroke-width="1.5"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        />
-                      </svg>
-                    </button>
-                  )}
-                </div>
-
-                {children.length > 0 && (
-                  <div class="toc-branch" id={`toc-children-${index}`}>
-                    <ul class="toc-children">
-                      {children.map(child => (
-                        <li>
-                          <a
-                            class="toc-link toc-sublink"
-                            href={`#${child.slug}`}
-                            data-heading-id={child.slug}
-                          >
-                            {child.text}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul class="toc-list">
+          {groups.map(({ heading, children }) => (
+            <li class="toc-section">
+              <a class="toc-link toc-chapter" href={`#${heading.slug}`} data-heading-id={heading.slug}>
+                {heading.text}
+              </a>
+              {children.length > 0 && (
+                <ul class="toc-children">
+                  {children.map(child => (
+                    <li>
+                      <a class="toc-link toc-sublink" href={`#${child.slug}`} data-heading-id={child.slug}>
+                        {child.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
       </div>
 
       <div class="toc-footer">
@@ -144,9 +109,9 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
 <style>
   .toc {
     --toc-accent: rgb(var(--color-brand));
-    height: 100%;
     min-width: 0;
-    padding-inline-start: 1.5rem;
+    max-width: 21rem;
+    padding-inline: clamp(0.75rem, 6vw - 3rem, 2.25rem) 0.75rem;
   }
 
   .toc-panel {
@@ -159,7 +124,7 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
 
   .toc-header {
     flex-shrink: 0;
-    padding: 0 0.25rem 0.65rem 0;
+    padding: 0 0 0.5rem 0.75rem;
   }
 
   .toc-title {
@@ -174,7 +139,7 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
-    padding: 0.125rem 0.25rem 0.25rem 0;
+    padding-block: 0.125rem 0.25rem;
   }
 
   .toc-scroll:is(:hover, :focus-within) {
@@ -188,32 +153,27 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
     margin: 0;
   }
 
-  .toc-row {
-    display: flex;
-    align-items: flex-start;
-  }
-
   .toc-link {
     position: relative;
     display: block;
     min-width: 0;
-    padding: 0.25rem 0.35rem 0.25rem 0.75rem;
+    padding: 0.25rem 0 0.25rem 0.75rem;
     color: rgb(var(--color-text-muted));
     font-size: 0.875rem;
-    line-height: 1.45;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    text-wrap: balance;
+    line-break: strict;
     text-decoration: none;
     overflow-wrap: anywhere;
     transition: color 150ms ease;
   }
 
-  .toc-chapter {
-    flex: 1;
-  }
-
   .toc-link::before {
     content: "";
     position: absolute;
-    inset-block: 0.32rem;
+    inset-block-start: 0.45rem;
+    height: 1.05em;
     inset-inline-start: 0;
     width: 2px;
     border-radius: 9999px;
@@ -234,62 +194,20 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
     background-color: var(--toc-accent);
   }
 
-  .toc-branch {
-    display: grid;
-    grid-template-rows: 1fr;
-    opacity: 1;
-    transition: grid-template-rows 220ms ease, opacity 180ms ease;
-  }
-
   .toc-children {
-    min-height: 0;
-    overflow: hidden;
     padding-inline-start: 1rem;
   }
 
-  .toc-branch[data-collapsed] {
-    grid-template-rows: 0fr;
-    opacity: 0;
-  }
-
-  .toc-toggle {
+  /* 脚本未就绪或不支持 :has() 时保留完整目录。 */
+  .toc[data-ready] .toc-section:not(:has([aria-current])) > .toc-children:not(:focus-within) {
     display: none;
-    flex: 0 0 1.5rem;
-    min-height: 1.75rem;
-    align-items: center;
-    justify-content: center;
-    background: none;
-    border: 0;
-    border-radius: 0.25rem;
-    color: rgb(var(--color-text-muted));
-    cursor: pointer;
-    opacity: 0;
-    transition: color 150ms ease, opacity 150ms ease;
   }
 
-  .toc[data-ready] .toc-toggle {
-    display: flex;
-  }
-
-  .toc:is(:hover, :focus-within) .toc-toggle,
-  .toc-toggle:focus-visible {
-    opacity: 1;
-  }
-
-  .toc-toggle:hover {
-    color: var(--toc-accent);
-  }
-
-  .toc-toggle svg {
-    transition: transform 200ms ease;
-  }
-
-  .toc-toggle[aria-expanded='false'] svg {
-    transform: rotate(-90deg);
+  .toc-section:has([aria-current]) > .toc-chapter {
+    color: rgb(var(--color-text-main));
   }
 
   .toc-link:focus-visible,
-  .toc-toggle:focus-visible,
   .toc-top:focus-visible {
     outline: 2px solid var(--toc-accent);
     outline-offset: -1px;
@@ -363,19 +281,14 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
     color: var(--toc-accent);
   }
 
-  @media (hover: none), (pointer: coarse) {
-    .toc-toggle { opacity: 1; }
-  }
-
   @media (pointer: coarse) {
-    .toc-toggle,
     .toc-top {
       min-height: 44px;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .toc-link, .toc-link::before, .toc-toggle, .toc-toggle svg, .toc-branch, .toc-ring {
+    .toc-link, .toc-link::before, .toc-ring {
       transition: none;
     }
   }
@@ -406,7 +319,6 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
     if (!nav)
       return
 
-    const overrides = new Map<number, boolean>()
     let active: AbortController | undefined
     // 跟随侧栏实际宽度，避免在 JS 中另行维护桌面断点。
     const visibility = new ResizeObserver(([entry]) => {
@@ -418,7 +330,7 @@ const progressLabel = locale === 'en' ? 'Reading progress' : '阅读进度'
       if (active)
         return
       active = new AbortController()
-      mountTableOfContents(nav, active.signal, overrides)
+      mountTableOfContents(nav, active.signal)
     })
     visibility.observe(nav)
     dispose = () => {
