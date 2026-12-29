@@ -1,0 +1,80 @@
+---
+commentKey: 26-12-29-ai-3d-animation
+title: '用 AI 做 3D 动画，别只看最后一帧'
+excerpt: '两段落杯动画，最后一帧看起来一模一样。把时间往回拨半秒，其中一只杯子还悬着 3 毫米。'
+publishDate: '2026-12-29'
+author: MongoRolls
+tags:
+  - AI
+  - 工具
+seo:
+  description: '读 Movez 的 GPT-6.3 Astra 3D 工作流，用 Blender 实测一个落杯镜头，再看 Three.js 和 Unreal Engine 里怎么复查同一段动作。'
+  pageType: article
+---
+
+> **来源与转载说明**　本文参考 Movez（@0xMovez）于 2026 年 12 月 18 日在 X 发布的 <Link href={'https://x.com/0xMovez/status/2133949526553567667'} showIcon={false}>GPT-6.3 Astra: how to build a realistic 3D Studio (full prompting course)</Link>，也可阅读<Link href={'https://movez.substack.com/p/gpt-63-astra-how-to-build-a-realistic'} showIcon={false}>作者的 Substack 版本</Link>。本文为独立解读，非全文翻译或转载。下文的落杯实验由本站制作。
+
+假设这段动画要配一声轻响。杯子从空中落到桌上，半秒时响一声，接下来镜头停在杯子上。
+
+如果 AI 只交来最后一帧，你能判断声音配早了吗？
+
+Movez 在文中介绍了他用 GPT-6.3 Astra 做 3D 场景的办法。比如在浏览器里，把相机和物体的运动都交给同一个时间变量控制。这样 AI 就能反复渲染同一刻的画面，自己看图、找问题，改完再用同一机位复查。人可以趁场景还只有大致轮廓的时候，先确认构图。
+
+这里还有个容易忽略的问题。**该看哪一帧，取决于你想检查什么。** 这次我想知道，声音响起时杯底有没有碰到桌面。
+
+## 把时间往回拨半秒
+
+用 Blender 4.3.2 做个小实验。桌面水平，高度为 0。杯子竖直放置，只沿 Z 轴移动。动画每秒 24 帧，从第 1 帧开始计时，过半秒正好是第 13 帧。
+
+第一版故意留了一个错误。杯底在第 1 帧离桌面 40 毫米，第 13 帧还差 3 毫米，到第 25 帧才落稳。三个关键帧之间用线性插值。第二版只把第 13 帧的间隙改成 0，相机、灯光和材质都没动。
+
+两版各渲染了三帧。下表的距离取自杯子网格最低点的世界坐标，单位为毫米。
+
+| 帧（时刻） | 间隙（修改前 → 修改后） |
+| --- | --- |
+| 13（0.50 秒） | 3 → 0 |
+| 19（0.75 秒） | 1.5 → 0 |
+| 25（1.00 秒） | 0 → 0 |
+
+我把两版的第 25 帧逐像素做了比较。两张 1000 × 810 的图，**没有一个像素的颜色不同**。
+
+再看第 13 帧。第一只杯子下面已经有一团深色的影子，乍看也像是放好了。第 19 帧那 1.5 毫米更说明问题。声音响过四分之一秒，杯子还在往下挪。
+
+想重做这个实验，用一个直立的圆柱体代替杯子就行。把物体原点放在底面中心，按上面的高度给 Z 轴打关键帧，插值设为线性。将两个版本分别存为 `before.blend` 和 `after.blend`，用 [Blender 命令行](https://docs.blender.org/manual/en/latest/advanced/command_line/render.html)把同一组帧输出到不同文件。
+
+```bash
+blender -b before.blend -o '//before-####' -F PNG -f 13,19,25
+blender -b after.blend -o '//after-####' -F PNG -f 13,19,25
+```
+
+线性插值方便核对数字。要让杯子看起来像被人轻轻放下，手松开前还得有个减速的过程。调完速度曲线，再检查一遍落桌的时刻。
+
+## 怎么把问题说给 AI 听
+
+看到杯子像是悬空，第一反应可能是把阴影加深一点。可这次阴影已经够深了。我会把修改意见写成这样。
+
+> 第 13 帧是落杯声的位置。保留镜头和光线，先量一下杯底离桌面多远。杯子应该在这一帧碰到桌面，之后停住。改完把第 13、19、25 帧的前后对照放在一起。
+
+这个要求还少了一项检查。假如杯子第 15 帧穿过桌面，到第 19 帧又回来了，三张图就会把它漏掉。好在检查坐标不用重新渲染。下面这几行在 Blender 的脚本编辑器里就能跑，假设杯子是名为 `Cup` 的单个网格，没有变形或几何修改器，场景单位为米。
+
+```python
+import bpy
+
+cup = bpy.data.objects["Cup"]
+for frame in range(13, 26):
+    bpy.context.scene.frame_set(frame)
+    z = min((cup.matrix_world @ v.co).z for v in cup.data.vertices)
+    print(frame, round(z * 1000, 3))
+```
+
+修改后，这 13 帧的间隙都是 0。杯子有没有贴住桌面可以交给程序核对。放下来的动作是轻是重，仍然要连起来看。
+
+## 换一个工具，保留同一个问题
+
+下面三条链接分别指向 Movez 引用的独立 X 帖子。选工具时，我会先看下一次修改要在哪里检查。
+
+- **网页交互**。像 <Link href={'https://x.com/TokenGremlin/status/2132062028676112460'} showIcon={false}>Token Gremlin 的赛车场景</Link>，要回到浏览器里看。用 Three.js 播放关键帧动画时，可以用 [AnimationMixer.setTime()](https://threejs.org/docs/pages/AnimationMixer.html) 跳到指定秒数，再用 [Playwright](https://playwright.dev/docs/screenshots) 截图。受玩家输入影响的部分还得重放操作。
+- **单个镜头**。以 <Link href={'https://x.com/dhruvalgolakiya/status/2132175187894555069'} showIcon={false}>Dhruval 的悬崖场景</Link>为例，我会先看岩石的轮廓，再看云影落在哪里。用 Blender 固定相机，先渲染一张去掉纹理的灰模，能更快看清远近两层岩壁有没有挤成一团。
+- **连续运镜**。像 <Link href={'https://x.com/kevin_t_ngo/status/2132139799821820360'} showIcon={false}>Kevin Ngo 的飞行镜头</Link>，单帧很难看出遮挡持续了多久。可以在 Unreal Engine 的 Sequencer 里保留相机轨迹，用 [Movie Render Queue](https://dev.epicgames.com/documentation/en-us/unreal-engine/movie-render-pipeline-in-unreal-engine) 输出同一小段序列，前后连着看。
+
+下次让 AI 做一段动画，我会先在时间轴上标一个点。杯子在哪一帧落桌，车轮在哪一帧离地，或者门在哪一帧刚好挡住走廊尽头的人。哪怕先用几个方块把这一刻演对了，也值得再往下做。

@@ -1,0 +1,83 @@
+---
+commentKey: 26-12-29-ai-3d-animation
+title: 'Checking AI-Assisted 3D Animation Beyond the Last Frame'
+excerpt: 'Two animations end with a mug resting on a table. Rewind half a second and one mug is still 3 mm in the air.'
+publishDate: '2026-12-29'
+author: MongoRolls
+lang: en
+route: 26-12-29-ai-3d-animation
+translationKey: 26-12-29-ai-3d-animation
+tags:
+  - AI
+  - Tools
+seo:
+  description: 'A Blender experiment inspired by Movez’s GPT-6.3 Astra workflow, with ways to check the same motion in Three.js and Unreal Engine.'
+  pageType: article
+---
+
+> **Source and republication note**　Movez (@0xMovez) published <Link href={'https://x.com/0xMovez/status/2133949526553567667'} showIcon={false}>GPT-6.3 Astra: how to build a realistic 3D Studio (full prompting course)</Link> on X on December 18, 2026. The author also published a <Link href={'https://movez.substack.com/p/gpt-63-astra-how-to-build-a-realistic'} showIcon={false}>Substack edition</Link>. This is independent commentary with an original mug experiment. It does not reproduce or translate the full article.
+
+Imagine a shot of a mug being set down on a table. You’ve cued a soft clink half a second in. The camera lingers on the mug.
+
+If an AI assistant hands you the last frame, can you tell whether the clink came too early?
+
+One detail stood out to me in Movez’s account of working with GPT-6.3 Astra. In a browser scene, he drives the camera and the objects from the same clock. The assistant can render a particular moment, inspect the image, make an edit and revisit that moment from the same angle. The person directing the shot can check the composition while the scene is still a rough sketch.
+
+That leaves an interesting choice. **Which frame would actually answer your question?** Here, I want to know whether the base of the mug has reached the table when the clink sounds.
+
+## Rewind half a second
+
+For this test in Blender 4.3.2, the tabletop is level at zero height. The mug stays upright and moves only along the Z axis. At 24 frames per second, with frame 1 at time zero, the cue falls on frame 13.
+
+I deliberately made the first take late. The base starts 40 mm above the table at frame 1, hovers 3 mm above it at frame 13 and touches down at frame 25. The three keyframes use linear interpolation. In the second take I changed only the gap at frame 13 to zero, keeping the camera, lighting and materials fixed.
+
+I rendered three frames from each take and measured the lowest point of the mug mesh in world coordinates. The gaps below are in millimetres.
+
+| Frame (time) | Gap (before → after) |
+| --- | --- |
+| 13 (0.50 s) | 3 → 0 |
+| 19 (0.75 s) | 1.5 → 0 |
+| 25 (1.00 s) | 0 → 0 |
+
+I compared the two renders of frame 25 pixel by pixel. Across both 1000 × 810 images, **every single pixel matched**.
+
+Back at frame 13, the dark shadow under the first mug makes it look almost grounded. The 1.5 mm gap at frame 19 gives it away. A quarter of a second after the clink, the mug is still moving down.
+
+To try this, use an upright cylinder with its origin at the centre of its base. Key its Z position at the heights above and set the interpolation to linear. Save the two takes as `before.blend` and `after.blend`. Use [Blender’s command line](https://docs.blender.org/manual/en/latest/advanced/command_line/render.html) to render matching frames to separate files.
+
+```bash
+blender -b before.blend -o '//before-####' -F PNG -f 13,19,25
+blender -b after.blend -o '//after-####' -F PNG -f 13,19,25
+```
+
+Linear interpolation makes the arithmetic easy to check. To give the gesture a lighter touch, ease the mug into the landing as a hand would. Check the contact time again after editing the curve.
+
+## What to tell the assistant
+
+When an object seems to float, it’s tempting to darken the shadow. This mug already has a convincing shadow. Here’s the note I’d give the assistant.
+
+> The clink is cued at frame 13. Keep the camera and lights fixed. Measure the gap between the mug and the table. The base should first touch the table on that frame and stay there. Show both takes side by side at frames 13, 19 and 25.
+
+There’s a hole in that request. The mug could sink through the table on frame 15 and pop back up by frame 19. All three pictures would pass. Fortunately, checking coordinates doesn’t require another render. Run this in Blender’s text editor with a single mesh named `Cup`, no deformations or geometry modifiers, and scene units in metres.
+
+```python
+import bpy
+
+cup = bpy.data.objects["Cup"]
+for frame in range(13, 26):
+    bpy.context.scene.frame_set(frame)
+    z = min((cup.matrix_world @ v.co).z for v in cup.data.vertices)
+    print(frame, round(z * 1000, 3))
+```
+
+In the revised take the gap was zero on all 13 frames. A program can check whether the mug stays on the table. To judge how gently it lands, I still want to see the motion.
+
+## The same question in other tools
+
+The examples below link to individual X posts cited by Movez. I’d choose a tool based on where I need to review the next edit.
+
+- **Browser interaction.** For something like <Link href={'https://x.com/TokenGremlin/status/2132062028676112460'} showIcon={false}>Token Gremlin’s racing scene</Link>, go back to the browser. For a keyframed animation in Three.js, use [AnimationMixer.setTime()](https://threejs.org/docs/pages/AnimationMixer.html) to seek to a time in seconds, then take a [Playwright screenshot](https://playwright.dev/docs/screenshots). Replay any player input that affects the scene.
+- **A single shot.** For a setting like <Link href={'https://x.com/dhruvalgolakiya/status/2132175187894555069'} showIcon={false}>Dhruval’s cliff scene</Link>, I’d check the rock silhouettes before working on cloud shadows. In Blender, lock the camera and render the rocks in plain grey. Can you still pick out the nearer ridge against the one behind it?
+- **A moving camera.** In a sequence like <Link href={'https://x.com/kevin_t_ngo/status/2132139799821820360'} showIcon={false}>Kevin Ngo’s flight scene</Link>, a still won’t tell you how long an object blocks the view. Save the camera path in Unreal Engine’s Sequencer and use [Movie Render Queue](https://dev.epicgames.com/documentation/en-us/unreal-engine/movie-render-pipeline-in-unreal-engine) to export the same short stretch for each review.
+
+Next time I ask an assistant to animate a shot, I’ll start with a mark on the timeline. It could be the moment the mug lands, a wheel leaves the ground or a closing door hides someone at the end of a corridor. A few moving boxes are enough to tell me if that moment works.
