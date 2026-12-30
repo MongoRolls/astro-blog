@@ -13,39 +13,44 @@ seo:
   pageType: article
 ---
 
-最近看到纸鹿的[《我的macOS与AI环境配置偏好》](https://blog.zhilu.site/2026/macos-ai-setup)，想顺便整理一下自己的工作环境。与其列一份装机清单，不如记录哪些工具真正用得上，以及它们如何配合。
+最近看到纸鹿的[《我的macOS与AI环境配置偏好》](https://blog.zhilu.site/2026/macos-ai-setup)，也想记录一下自己的工作环境。
+
+这几年开发工具变了不少，尤其是 AI 编程工具。现在我更关注工具能不能解决实际问题，配置本身反而不需要太复杂。
 
 ## 01 终端
 
-- [Kaku](https://github.com/tw93/Kaku)：面向 AI 编程的 macOS 终端。
-- [Oh My Zsh](https://ohmyz.sh/)：管理 Zsh 的主题、插件和日常配置。
+终端用的是 [Kaku](https://github.com/tw93/Kaku)，基于 WezTerm，默认配置已经比较完善，字体、主题和分屏都不需要从头折腾。搭配 [Oh My Zsh](https://ohmyz.sh/) 管理 Shell 的插件和配置。
+
+对于现在的开发工作，终端除了运行命令，也成了和 AI 交互的地方。能在同一个窗口里看代码、执行命令、处理报错，是比较舒服的一件事。
 
 ## 02 开发环境
 
 ### Node.js
 
-- [fnm](https://github.com/Schniz/fnm)：管理和切换 Node.js 版本。
-- [Node.js](https://nodejs.org/)：JavaScript 运行环境。
-- [pnpm](https://pnpm.io/)：项目的包管理工具。
+使用 [fnm](https://github.com/Schniz/fnm) 管理 [Node.js](https://nodejs.org/) 版本，项目基本统一使用 [pnpm](https://pnpm.io/) 管理依赖。不同项目需要不同的 Node.js 版本时，可以直接切换，不必重新配置整套环境。
 
 ### AI 编程
 
-- [Antigravity CLI](https://antigravity.google/docs/getting-started/?tab=cli)：通过 `agy` 在终端使用 Google 的编程 Agent。
-- [Codex CLI](https://github.com/openai/codex)：在终端进行代码编写、修改和检查。
-- [Codex](https://chatgpt.com/codex)：桌面端与云端的项目开发。
-- [CC Switch](https://github.com/farion1231/cc-switch) + [Pi](https://pi.dev/)：管理模型服务配置，配合可扩展的终端编程 Agent 使用。
+目前主要用这几款工具：
+
+- [Antigravity CLI](https://antigravity.google/docs/getting-started/?tab=cli)，也就是 `agy`，Google 的终端编程 Agent。
+- [Codex CLI](https://github.com/openai/codex)，直接在终端中操作项目，写代码、跑命令和检查改动。
+- [Codex](https://chatgpt.com/codex)，除了本地项目，也可以开独立的云端会话。多个项目分开处理，长会话通过 handoff 交接给新会话。
+- [CC Switch](https://github.com/farion1231/cc-switch) + [Pi](https://pi.dev/)，前者管理模型服务配置，后者提供一个轻量、可扩展的编程 Agent。
+
+CLI 和桌面端各有所长，不需要只选一个。对于不依赖本地环境的任务，放到云端处理也能减少对电脑的占用。
 
 ## 03 窗口与显示
 
-- [Crisp](https://github.com/didriksg/Crisp)：调整外接显示器的亮度、分辨率和 HiDPI 缩放。
-- [AltTab](https://github.com/lwouis/alt-tab-macos)：在 macOS 上使用类似 Windows 的窗口切换方式。
+外接显示器使用 [Crisp](https://github.com/didriksg/Crisp)，可以在菜单栏调整亮度、分辨率和 HiDPI 缩放。
+
+[AltTab](https://github.com/lwouis/alt-tab-macos) 则解决窗口切换的问题。macOS 默认的 Command + Tab 是按应用切换，AltTab 可以像 Windows 一样在不同窗口之间切换。
 
 ## 04 日常工具
 
-- [ClipNest](https://github.com/MongoRolls/clipnest)：自己开发的 macOS 剪贴板历史记录工具。
-- [叭哥说](https://bug.youdao.com/)：AI 语音输入，将口语整理成文字。
-- [UU 远程](https://apps.apple.com/cn/app/id1642306791)：跨设备远程控制电脑。
+- [ClipNest](https://github.com/MongoRolls/clipnest)：自己做的剪贴板历史记录工具，查找和复用之前复制过的内容。
+- [叭哥说](https://bug.youdao.com/)：AI 语音输入工具。特别适合向 AI 描述需求，不必把每一句话都敲出来。
+- [Snipaste](https://www.snipaste.com/)：截图、标注和贴图。截图可以直接悬浮在屏幕上，方便对照界面或者参考图片。
+- [UU 远程](https://apps.apple.com/cn/app/id1642306791)：跨设备远程操作电脑。
 
-## 参考
-
-- 纸鹿：[我的macOS与AI环境配置偏好](https://blog.zhilu.site/2026/macos-ai-setup)
+环境配置也不是一次性的事情，之后遇到值得留下来的工具，再慢慢补充到这篇文章里。
